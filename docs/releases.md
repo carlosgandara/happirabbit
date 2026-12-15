@@ -33,9 +33,9 @@ A routine production request still uses the protected pull request, owner approv
 | --- | --- | --- |
 | routine | Recognized UI templates, styles, navigation, the exact approved tracking paragraph removal and listed supporting files | storage_verification, rollback, staging_smoke, affected_tests, reference_comparison |
 | account | Recognized account and authentication files, optionally with routine changes | All routine reports plus registration_recovery |
-| commercial | Commercial launch, terms, privacy, schema, tracking, release tooling, unclassified files or mixed work including these | All account reports plus backup_restore, independent_review, legal_review, support_verification |
+| commercial | Commercial launch, terms, privacy, schema, tracking, release tooling, unclassified files or mixed work including these | All account reports plus backup_restore, independent_review |
 
-Legal review and monitored mailbox confirmation can remain pending for routine and account fixes. They remain mandatory for commercial launch. For affected account flows verify real registration and recovery from each entry point. Inspect behavior as well as paths. For example, hiding an agreement in CSS requires commercial review. Use RELEASE_SCOPE=account or RELEASE_SCOPE=commercial locally and in the protected GitHub environment to raise the scope. An unset value selects automatic classification. A lower setting cannot downgrade a stricter diff. Remove temporary overrides after the run. A commercial launch always uses the commercial override, including when the last change is cosmetic.
+Legal review and monitored mailbox confirmation are advisory for all scopes. Neither requires an evidence report or blocks deployment. For affected account flows verify real registration and recovery from each entry point. Inspect behavior as well as paths. For example, hiding an agreement in CSS requires commercial review. Use RELEASE_SCOPE=account or RELEASE_SCOPE=commercial locally and in the protected GitHub environment to raise the scope. An unset value selects automatic classification. A lower setting cannot downgrade a stricter diff. Remove temporary overrides after the run. A commercial launch always uses the commercial override, including when the last change is cosmetic.
 
 For every production candidate compare user ownership, per-account activity counts and active timers before and after deployment. Document any concurrent user writes. Stop and investigate unexpected differences. Record security and affected workflow checks in affected_tests. Run the existing source checks and container smoke test for all scopes. Routine CI runs interface and module regressions. Higher scopes run the full suite. Keep the protected job and explicit owner approval in all cases.
 
@@ -47,8 +47,6 @@ After the owner's explicit final release command, obtain an independent review a
 
 The owner supplies RELEASE_EVIDENCE as a GitHub release-approval environment variable and the same JSON in the local audit environment. Use a JSON object with commit (40 lowercase hex characters), verified_at (UTC ISO 8601 timestamp) and an HTTPS report reference for each required key in the scope table. The complete commercial list follows.
 
-- legal_review
-- support_verification
 - affected_tests
 - backup_restore
 - rollback

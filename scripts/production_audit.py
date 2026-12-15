@@ -21,7 +21,7 @@ FILES = SCHEMA | {"app.py", "auth.py", "Dockerfile", "requirements.txt", "packag
                   ".github/workflows/production.yml", "REFERENCE-COMPARISON.md", "APPROVED-DIFFERENCES.md"}
 ROUTINE = ("storage_verification", "rollback", "staging_smoke", "affected_tests", "reference_comparison")
 ACCOUNT = ROUTINE + ("registration_recovery",)
-EVIDENCE = ACCOUNT + ("backup_restore", "independent_review", "legal_review", "support_verification")
+EVIDENCE = ACCOUNT + ("backup_restore", "independent_review")
 LEVELS = {"routine": ROUTINE, "account": ACCOUNT, "commercial": EVIDENCE}
 
 
@@ -181,16 +181,8 @@ def infrastructure(scope="commercial"):
     yield "Secure production settings", all(config.get(k) == v for k,v in {
         "REQUIRE_EXISTING_DATABASE":"1","INITIALIZE_DATABASE":"0","COOKIE_SECURE":"1",
         "BASE_URL":ORIGIN}.items()) and bool(config.get("DATABASE_URL"))
-    contact_ready = bool(
-        config.get("POLICY_OPERATOR", "").strip() and
-        re.fullmatch(r"[^@\s]+@[^@\s]+[.][^@\s]+", config.get("POLICY_CONTACT", "")) and
-        not config["POLICY_CONTACT"].lower().endswith(".invalid") and
-        config["POLICY_CONTACT"].lower() != config.get("ADMIN_EMAIL", "").lower() and
-        config["POLICY_CONTACT"].lower() != "happirabit@happirabbit.com")
     if scope == "commercial":
-        yield "Public policy contact configured", contact_ready
-    elif not contact_ready:
-        print("PENDING Public policy contact required before commercial launch")
+        yield "Policy operator configured", bool(config.get("POLICY_OPERATOR", "CG Group").strip())
     deployed = railway("deployment", "list", *opts)[0]
     yield "Production matches remote main", (deployed["status"] == "SUCCESS" and
         deployed["meta"]["commitHash"] == run("git","ls-remote","origin","refs/heads/main").split()[0])

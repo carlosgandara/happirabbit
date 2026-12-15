@@ -74,3 +74,13 @@ class Safeguards(unittest.TestCase):
         record["registration_recovery"] = "https://example.invalid/account"
         self.assertTrue(gate.evidence_ok(record, sha, now, "account"))
         self.assertFalse(gate.evidence_ok(record, sha, now, "commercial"))
+
+    def test_commercial_reports_without_mailbox_or_legal_documents(self):
+        now = datetime.now(timezone.utc)
+        sha = "b"*40
+        reports = ("storage_verification", "rollback", "staging_smoke", "affected_tests",
+                   "reference_comparison", "registration_recovery", "backup_restore", "independent_review")
+        record = dict.fromkeys(reports, "https://example.invalid/report")
+        record.update(commit=sha, verified_at=now.isoformat())
+        self.assertTrue(gate.evidence_ok(record, sha, now, "commercial"))
+        self.assertEqual(set(gate.EVIDENCE), set(reports))

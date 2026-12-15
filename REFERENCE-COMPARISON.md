@@ -45,3 +45,6 @@ The requested release requires safe rollback and reliable IP attribution. Keep 6
 
 ### Routine production updates
 Owner approved separating routine updates from commercial launch checks. At 400d127 all candidates needed identical evidence and public contact checks. Keep branch protections, staging, owner approval, storage, rollback, security and startup checks. Scope registration evidence to account-affecting work and commercial review to launch or material commercial changes. Test mixed changes and missing evidence. No customer-facing changes in this adjustment.
+
+### Release evidence revision
+Owner explicitly removed the public mailbox and legal documentation gates from 1c79b59. Keep these as operational follow-ups. Preserve operator configuration, technical checks, GitHub environment approval and the eight remaining commercial reports. No changes to published text, user workflows or data.

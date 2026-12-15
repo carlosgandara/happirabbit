@@ -38,3 +38,15 @@ Revision 400d127 started and served the expected policy. Brevo returned HTTP 401
 
 ### 2026-12-14 · Missing history after consolidation · resolved for reported account
 A verified user saw empty history in the combined service. The earlier import covered one selected account. Source data remained in the standalone databases. Matched verified issuer and subject across all three accounts, encrypted and verified a consistent snapshot of each affected data set, rehearsed on a copy and merged only missing records in a serializable transaction. A fresh production read matched source activities, timer history, goals and progress with preserved active session. Before cutover reconcile each authorized account separately, never match on email alone, and distinguish a partial import from a complete migration.
+
+2026-12-14 follow-up on 1c79b59. Staging startup and registration page passed. Brevo returned HTTP 401 for the new outbound IP 152.55.181.255. Previous IP authorization does not cover this address. Keep open until authorized and delivery verified.
+
+### 2026-12-14 · Commercial release 1c79b59194a0f52c52e15d4bf4c63d82ca69a916 · open
+Production remains at 6f67c73. Clean commercial audit passed source, branch protections, deployment identity and storage isolation. Failed public policy contact and current release evidence. Independent source reviewer passed the committed source with a hold on promotion. Draft PR 1 has no protected full run. Staging registration returned an email delivery error confirmed by Brevo HTTP 401. Verify staging outbound authorization then repeat disposable registration, recovery, provider callbacks and persistence. Confirm monitored mailbox, operator and counsel decision, retention and scheduled purge. Require owner-reviewed reports before promotion.
+Read-only application backup encrypted outside the repository and restored locally. All 22 application tables, their ownership links and sequence values matched. Rehearsed migration 002, rollback SQL, previous sign-in page and restricted-role closure using a synthetic account. Test role simulated app privileges. Production migration credentials, hosted schema ownership and production grants still need verification. Repeat the backup and compare per-account data immediately before promotion.
+
+### 2026-12-14 · Staging email authorization resolved
+Registration failed with Brevo 401 after a deployment changed the outbound IP. Following owner authorization of that IP, the same staged revision delivered verification and recovery messages to a disposable inbox. Verified the email link, password change, login, timer save, signed-out protection and journal persistence on return. Recheck after outbound address changes. This verifies email flows on staging only.
+Staging 1c79b59 passed this retry. Commercial hold remains for public contact, legal and operational review, Google flows and protected release evidence.
+
+Owner updated the release rules after 1c79b59. Pending mailbox verification and legal documentation are advisory. Historical audit results above describe the previous rules. Other technical gates and deployment approval remain in force.

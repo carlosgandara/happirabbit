@@ -9,6 +9,7 @@ import sys
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from urllib.request import urlopen
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = "carlosgandara/happirabbit"
@@ -93,10 +94,27 @@ def railway(*args):
     return json.loads(run(shutil.which("railway.cmd") or "railway", *args, "--json"))
 
 
+def identity_host(settings):
+    endpoint = settings.get("NEON_AUTH_BASE_URL", "").strip()
+    if not endpoint and settings.get("NEON_AUTH_LINKING") != "1":
+        return None
+    url = urlsplit(endpoint)
+    if (url.scheme != "https" or not url.hostname or url.username is not None
+            or url.query or url.fragment or url.port not in (None, 443)
+            or not re.fullmatch(r"[a-z0-9.-]+", url.hostname)):
+        raise ValueError("Invalid identity provider endpoint")
+    return url.hostname.rstrip(".")
+
+
 def settings_ok(test, config):
+    try:
+        staging_host = identity_host(test)
+        production_host = identity_host(config)
+    except ValueError:
+        return False
     return (
         test.get("RAILWAY_PROJECT_ID") == PROJECT and test.get("RAILWAY_ENVIRONMENT_NAME") == "staging"
-        and test.get("NEON_AUTH_BASE_URL") != config.get("NEON_AUTH_BASE_URL")
+        and (not staging_host or staging_host != production_host)
         and all(test.get(k) and test[k] != config.get(k) for k in ("SECRET_KEY","JWT_SECRET_KEY"))
         and all(c.get("ENABLE_EMAIL") != "1" or (c.get("BREVO_API_KEY") and c.get("EMAIL_FROM")) for c in (test, config)))
 
@@ -137,7 +155,6 @@ def infrastructure():
         yield "Staged candidate", False
         return
     test = railway("variables", *stage_opts)
-    from urllib.parse import urlsplit
     def database(c):
         url = urlsplit(c.get("DATABASE_URL", ""))
         return ((url.hostname or "").replace("-pooler", ""), url.path)

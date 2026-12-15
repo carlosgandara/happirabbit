@@ -9,12 +9,15 @@ class Safeguards(unittest.TestCase):
             self.assertFalse(gate.staged_revision(origin, "a"*40))
 
     def test_shared_mail_keeps_identity_isolated(self):
-        prod = dict(ENABLE_EMAIL="1", EMAIL_FROM="test@example.invalid", BREVO_API_KEY="dummy",
+        prod = dict(NEON_AUTH_LINKING="1", ENABLE_EMAIL="1", EMAIL_FROM="test@example.invalid", BREVO_API_KEY="dummy",
                     NEON_AUTH_BASE_URL="https://prod.invalid", SECRET_KEY="a", JWT_SECRET_KEY="b")
         stage = dict(prod, RAILWAY_PROJECT_ID=gate.PROJECT, RAILWAY_ENVIRONMENT_NAME="staging",
                      NEON_AUTH_BASE_URL="https://stage.invalid", SECRET_KEY="c", JWT_SECRET_KEY="d")
         self.assertTrue(gate.settings_ok(stage, prod))
         self.assertFalse(gate.settings_ok(dict(stage, BREVO_API_KEY=""), prod))
+        for url in ("", "http://stage.invalid", "https://PROD.invalid:443/", "https://prod.invalid/auth"):
+            self.assertFalse(gate.settings_ok(dict(stage, NEON_AUTH_BASE_URL=url), prod))
+        self.assertFalse(gate.settings_ok(stage, dict(prod, NEON_AUTH_BASE_URL="")))
         for field in ("NEON_AUTH_BASE_URL", "SECRET_KEY", "JWT_SECRET_KEY"):
             self.assertFalse(gate.settings_ok(dict(stage, **{field: prod[field]}), prod))
 

@@ -35,3 +35,6 @@ Owner approved separating routine updates from commercial launch checks. At 400d
 
 ### Release evidence revision
 Owner explicitly removed the public mailbox and legal documentation gates from 1c79b59. Keep these as operational follow-ups. Preserve operator configuration, technical checks, GitHub environment approval and the eight remaining commercial reports. No changes to published text, user workflows or data.
+
+### Automatic GitHub environment
+Owner requested removal of the separate GitHub deployment approval click. Replace the required reviewer check from 6894c11 with verification of automatic execution and disabled administrator bypass. Keep the protected environment, branch rules, evidence checks and independent release review.

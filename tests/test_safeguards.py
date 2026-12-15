@@ -84,3 +84,10 @@ class Safeguards(unittest.TestCase):
         record.update(commit=sha, verified_at=now.isoformat())
         self.assertTrue(gate.evidence_ok(record, sha, now, "commercial"))
         self.assertEqual(set(gate.EVIDENCE), set(reports))
+
+    def test_automatic_environment(self):
+        env = dict(can_admins_bypass=False, protection_rules=[])
+        self.assertTrue(gate.automatic_environment(env))
+        self.assertFalse(gate.automatic_environment(dict(env, can_admins_bypass=True)))
+        env["protection_rules"].append({"type": "required_reviewers"})
+        self.assertFalse(gate.automatic_environment(env))

@@ -42,7 +42,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Require fresh owner-reviewed evidence for this revision
+      - name: Require fresh release evidence for this revision
         id: audit
         env:
           RELEASE_SCOPE: ${{ vars.RELEASE_SCOPE }}

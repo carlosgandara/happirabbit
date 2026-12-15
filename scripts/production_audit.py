@@ -157,6 +157,11 @@ def settings_ok(test, config):
         and all(c.get("ENABLE_EMAIL") != "1" or (c.get("BREVO_API_KEY") and c.get("EMAIL_FROM")) for c in (test, config)))
 
 
+def automatic_environment(environment):
+    return (environment["can_admins_bypass"] is False
+            and all(rule["type"] != "required_reviewers" for rule in environment["protection_rules"]))
+
+
 def infrastructure(scope="commercial"):
     with urlopen("https://api.github.com/repos/" + REPO + "/rules/branches/main", timeout=10) as r:
         rules = {x["type"]: x.get("parameters", {}) for x in json.load(r)}
@@ -168,10 +173,7 @@ def infrastructure(scope="commercial"):
         and "release-approval" in rules.get("required_deployments", {}).get("required_deployment_environments", []))
     with urlopen("https://api.github.com/repos/" + REPO + "/environments/release-approval", timeout=10) as r:
         environment = json.load(r)
-    reviewers = [v["reviewer"]["login"] for rule in environment["protection_rules"]
-                 if rule["type"] == "required_reviewers" for v in rule["reviewers"]]
-    yield "Owner approval with admin bypass disabled", (
-        environment["can_admins_bypass"] is False and reviewers == [REPO.split("/")[0]])
+    yield "Automatic deployment environment with admin bypass disabled", automatic_environment(environment)
     envs = railway("environment", "list")["environments"]
     yield "Staging environment exists", any(x["name"] == "staging" for x in envs)
     opts = ("-s", "happirabbit", "-e", "production")
@@ -247,7 +249,7 @@ def main():
     if not ok:
         print("PRODUCTION RELEASE BLOCKED")
     else:
-        print("Requested checks passed. Owner authorization is a separate requirement.")
+        print("Requested checks passed.")
     return 0 if ok else 1
 
 

@@ -83,3 +83,9 @@ Before release, have a second agent independently inspect the actual candidate a
 - For routine deployments, retain required storage checks and automatic safeguards, verify the deployed revision and startup, and report the result. If a mandatory gate requires final release work, report that specific blocker without bypassing it or automatically starting final release.
 - At final release, verify reference compliance for the combined changes, obtain one independent review, run full automated checks through the required release pipeline, deploy and verify the production revision and critical workflows. Reuse passing results for the same revision. Do not duplicate full suites locally or through the reviewer.
 - Keep mandatory release gates enabled. If the candidate changes after review, refresh affected evidence and rerun required checks before deployment. For cosmetic-only releases, limit independent review to changed files.
+
+## Production safeguards
+
+Before changing an application, verify the existing architecture, linked environments, security, storage, migrations, monitoring and recovery. Run python scripts/production_audit.py for a read-only readiness report. Record gaps. An incomplete release does not stop isolated development. Never infer a passing check from a document or the existence of a file.
+
+Keep development on feature branches and isolated storage. Do not push directly to main or upload production builds using the Railway CLI. Keep local checks scoped. Only after the user explicitly commands final release may you prepare final evidence and request the owner's release-approval decision. Never approve your own work, fabricate evidence, disable protection or use a different deployment path to bypass a failure. Follow docs/releases.md and check the deployed revision after merge.

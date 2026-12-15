@@ -452,7 +452,8 @@ def health():
     db.session.execute(db.select(User.id).limit(1))
     from modules.admin.models import Activity
     db.session.execute(db.select(Activity.id).limit(1))
-    return jsonify(status="ok")
+    from modules.admin.diagnostics import RELEASE
+    return jsonify(status="ok", revision=RELEASE)
 
 
 @auth.get("/neon-signup-preview")

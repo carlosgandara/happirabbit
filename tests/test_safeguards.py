@@ -43,3 +43,34 @@ class Safeguards(unittest.TestCase):
         self.assertFalse(gate.evidence_ok(record, sha, now-timedelta(minutes=5)))
         for field in gate.EVIDENCE:
             self.assertFalse(gate.evidence_ok({k:v for k,v in record.items() if k != field}, sha, now))
+
+    def test_release_scope(self):
+        menu = ["VERSION", "templates/_family.html", "static/css/family.css"]
+        self.assertEqual(gate.release_scope(menu), "routine")
+        self.assertEqual(gate.release_scope(menu, "commercial"), "commercial")
+        self.assertEqual(gate.release_scope(menu, "account"), "account")
+        self.assertEqual(gate.release_scope(menu + ["auth.py"], "routine"), "account")
+        notice = menu + ["templates/_consent_notice.html"]
+        self.assertEqual(gate.release_scope(notice, notice_removal=True), "routine")
+        self.assertEqual(gate.release_scope(notice), "commercial")
+        for name in ("templates/privacy.html", "templates/terms.html", "models.py",
+                     "modules/consent.py", "migrations/003_change.sql", "unrecognized.py",
+                     ".github/workflows/production.yml"):
+            self.assertEqual(gate.release_scope(menu + ["auth.py", name], "routine"), "commercial")
+        self.assertEqual(gate.release_scope([]), "commercial")
+        with self.assertRaises(ValueError):
+            gate.release_scope(menu, "skip")
+
+    def test_routine_evidence_preserves_required_checks(self):
+        sha = "a"*40
+        now = datetime.now(timezone.utc)
+        record = dict.fromkeys(gate.ROUTINE, "https://example.invalid/test")
+        record.update(commit=sha, verified_at=now.isoformat())
+        self.assertTrue(gate.evidence_ok(record, sha, now, "routine"))
+        for key in ("storage_verification", "rollback", "staging_smoke", "affected_tests", "reference_comparison"):
+            partial = {k:v for k,v in record.items() if k != key}
+            self.assertFalse(gate.evidence_ok(partial, sha, now, "routine"))
+        self.assertFalse(gate.evidence_ok(record, sha, now, "account"))
+        record["registration_recovery"] = "https://example.invalid/account"
+        self.assertTrue(gate.evidence_ok(record, sha, now, "account"))
+        self.assertFalse(gate.evidence_ok(record, sha, now, "commercial"))

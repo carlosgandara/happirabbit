@@ -19,8 +19,46 @@ SCHEMA = {"models.py", "modules/admin/models.py", "modules/schema.py"}
 FILES = SCHEMA | {"app.py", "auth.py", "Dockerfile", "requirements.txt", "package-lock.json",
                   "railway.toml", "VERSION", "migrations/001_baseline.md", "tests/test_platform.py",
                   ".github/workflows/production.yml", "REFERENCE-COMPARISON.md", "APPROVED-DIFFERENCES.md"}
-EVIDENCE = ("backup_restore", "rollback", "staging_smoke", "independent_review",
-            "reference_comparison", "registration_recovery", "storage_verification")
+ROUTINE = ("storage_verification", "rollback", "staging_smoke", "affected_tests", "reference_comparison")
+ACCOUNT = ROUTINE + ("registration_recovery",)
+EVIDENCE = ACCOUNT + ("backup_restore", "independent_review", "legal_review", "support_verification")
+LEVELS = {"routine": ROUTINE, "account": ACCOUNT, "commercial": EVIDENCE}
+
+
+def release_scope(paths, requested="auto", notice_removal=False):
+    """A request can raise the minimum review level, never lower it."""
+    if requested not in ("auto", *LEVELS):
+        raise ValueError("Unknown release scope")
+    level = "commercial" if not paths else "routine"
+    for path in paths:
+        if path == "templates/_consent_notice.html" and notice_removal:
+            continue
+        if path in {"VERSION", "README.md", "REFERENCE-COMPARISON.md", "APPROVED-DIFFERENCES.md",
+                    "docs/error-solutions.md", "templates/_family.html", "templates/base.html",
+                    "templates/home.html", "templates/dashboard.html", "templates/index.html"}:
+            continue
+        if re.fullmatch(r"static/css/[a-z-]+[.]css|templates/(weekly|dots|reminders)/[a-z_]+[.]html", path):
+            continue
+        if path in {"auth.py", "templates/account.html", "templates/neon_signup_preview.html",
+                    "templates/profile_security.html", "templates/verify_email_message.html"}:
+            level = "account"
+            continue
+        return "commercial"
+    if requested == "commercial" or level == "commercial":
+        return "commercial"
+    return "account" if requested == "account" else level
+
+
+def candidate_scope(base):
+    paths = run("git", "diff", "--no-renames", "--name-only", base, "HEAD").splitlines()
+    notice = "templates/_consent_notice.html"
+    removal = False
+    if notice in paths:
+        # Only the exact approved removal preserves the existing arbitration notice.
+        objects = run("git", "diff", "--raw", "--no-abbrev", "--no-renames", base, "HEAD", "--", notice).split()
+        removal = objects[:5] == [":100644", "100644", "c4179acbac80edf7878e8ebf77f81508fbead5c0",
+                                  "6aa290c853c65b99f2944c2b9155dd85c966186a", "M"]
+    return release_scope(paths, os.getenv("RELEASE_SCOPE") or "auto", removal)
 
 
 def run(*cmd):
@@ -52,13 +90,13 @@ def migrations_changed(changes):
     return True
 
 
-def evidence_ok(record, sha, now):
+def evidence_ok(record, sha, now, scope="commercial"):
     if not re.fullmatch("[a-f0-9]{40}", sha) or record.get("commit") != sha:
         return False
     when = datetime.fromisoformat(record["verified_at"].replace("Z", "+00:00"))
     return (timedelta(0) <= now - when <= timedelta(hours=24)
             and all(isinstance(record.get(key), str) and
-                    re.fullmatch(r"https://[^\s]+", record[key]) for key in EVIDENCE))
+                    re.fullmatch(r"https://[^\s]+", record[key]) for key in LEVELS[scope]))
 
 
 def staged_revision(origin, sha):
@@ -119,7 +157,7 @@ def settings_ok(test, config):
         and all(c.get("ENABLE_EMAIL") != "1" or (c.get("BREVO_API_KEY") and c.get("EMAIL_FROM")) for c in (test, config)))
 
 
-def infrastructure():
+def infrastructure(scope="commercial"):
     with urlopen("https://api.github.com/repos/" + REPO + "/rules/branches/main", timeout=10) as r:
         rules = {x["type"]: x.get("parameters", {}) for x in json.load(r)}
     checks = rules.get("required_status_checks", {})
@@ -143,12 +181,16 @@ def infrastructure():
     yield "Secure production settings", all(config.get(k) == v for k,v in {
         "REQUIRE_EXISTING_DATABASE":"1","INITIALIZE_DATABASE":"0","COOKIE_SECURE":"1",
         "BASE_URL":ORIGIN}.items()) and bool(config.get("DATABASE_URL"))
-    yield "Public policy contact configured", bool(
+    contact_ready = bool(
         config.get("POLICY_OPERATOR", "").strip() and
         re.fullmatch(r"[^@\s]+@[^@\s]+[.][^@\s]+", config.get("POLICY_CONTACT", "")) and
         not config["POLICY_CONTACT"].lower().endswith(".invalid") and
         config["POLICY_CONTACT"].lower() != config.get("ADMIN_EMAIL", "").lower() and
         config["POLICY_CONTACT"].lower() != "happirabit@happirabbit.com")
+    if scope == "commercial":
+        yield "Public policy contact configured", contact_ready
+    elif not contact_ready:
+        print("PENDING Public policy contact required before commercial launch")
     deployed = railway("deployment", "list", *opts)[0]
     yield "Production matches remote main", (deployed["status"] == "SUCCESS" and
         deployed["meta"]["commitHash"] == run("git","ls-remote","origin","refs/heads/main").split()[0])
@@ -176,10 +218,14 @@ def main():
     parser.add_argument("--ci", action="store_true", help="Run candidate checks inside the protected job")
     parser.add_argument("--source-only", action="store_true")
     args = parser.parse_args()
+    scope = candidate_scope(args.base)
+    print("Release scope", scope)
+    if not args.source_only:
+        print("Required reports", ", ".join(LEVELS[scope]))
     ok = True
     groups = [("Source", source(args.base))]
     if not (args.ci or args.source_only):
-        groups.append(("Live infrastructure and staging", infrastructure()))
+        groups.append(("Live infrastructure and staging", infrastructure(scope)))
     for name, group in groups:
         try:
             for title, result in group:
@@ -198,11 +244,14 @@ def main():
     if not args.source_only:
         try:
             record = json.loads(os.getenv("RELEASE_EVIDENCE", "{}"))
-            valid = evidence_ok(record, run("git","rev-parse","HEAD"), datetime.now(timezone.utc))
+            valid = evidence_ok(record, run("git","rev-parse","HEAD"), datetime.now(timezone.utc), scope)
         except Exception:
             valid = False
         print("PASS" if valid else "FAIL", "Current revision release evidence")
         ok &= valid
+    if args.ci and ok and os.getenv("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf8") as output:
+            print(f"scope={scope}", file=output)
     if not ok:
         print("PRODUCTION RELEASE BLOCKED")
     else:

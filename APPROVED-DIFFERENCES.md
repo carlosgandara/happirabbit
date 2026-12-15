@@ -26,3 +26,9 @@ On December 14, 2026 the user requested a modular monolith, one repository, logi
 
 ## Consent evidence, 2026-12-14
 Baseline aae0a92 records versions and UTC in auth.py, removes them on both closure paths in modules/timer/routes.py and gates admin access in modules/admin. Owner requested durable evidence including IP, device fingerprint and timestamp, with separate justification for technical retention. Preserve the two confirmations, account flows and sidebar. Add transactional receipts, restricted history and expiry. Verify denial, closure, retries, legacy data and expiry locally. Review proposed California-based periods before deployment. No hosted changes authorized here.
+
+### Final review of 400d127
+The requested release requires safe rollback and reliable IP attribution. Keep 6f67c73 closure compatible with migration 002 via a rollback-only PostgreSQL script. Do not trust proxy headers by default or store the Railway edge as the visitor. No new UI or permissions.
+
+### Routine production updates
+Owner approved separating routine updates from commercial launch checks. At 400d127 all candidates needed identical evidence and public contact checks. Keep branch protections, staging, owner approval, storage, rollback, security and startup checks. Scope registration evidence to account-affecting work and commercial review to launch or material commercial changes. Test mixed changes and missing evidence. No customer-facing changes in this adjustment.

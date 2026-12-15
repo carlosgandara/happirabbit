@@ -20,3 +20,8 @@ Production service happirabbit failed at build time. Railpack listed only README
 ## 2026-12-14 · Open Brevo authorization on both Railway environments
 
 Staging and production started with the owner-approved shared sending key and separate databases. Both startup probes returned HTTP 401 with rejected outbound addresses. Email registration and recovery remain unverified. Check the current deployment logs for each rejected IP and authorize those addresses in Brevo. After any redeploy, confirm current egress before testing delivery with a disposable account. Never log API keys or email links.
+
+## 2026-12-14 · Module forms rejected after sign-in
+
+Staging returned HTTP 400 Invalid form token on Create dot. The shared form macro and three individual forms used token instead of csrf_token. Weekly also checked the old name. Existing tests supplied both. Use the shared server check, submit actual rendered hidden fields and verify missing tokens fail. Confirm the deployed workflow before promotion. Registration, verification and recovery delivery succeeded on staging before the fix. Production mail remains unverified.
+The rendered form test also exposed an outdated week endpoint comparison hiding Add a goal. Updated it to weekly.week. Local form creation passed for all three modules and missing tokens returned 400.

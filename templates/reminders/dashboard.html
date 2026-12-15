@@ -6,7 +6,7 @@
 <article class="reminder {{'urgent' if r.due<=now else ''}}">
 <div class="row"><div><small>{{"Due · " if r.due<=now else ""}}{{"Today" if due.date()==(now|moment).date() else due.strftime("%a, %b %d")}} · {{due.strftime("%I:%M %p").lstrip("0")}}</small>
 <h2>{{r.name}}</h2></div><a href="/reminders/reminders?edit={{r.id}}">Edit</a></div>
-<form class="actions" method="post"><input type="hidden" name="token" value="{{csrf_token()}}"><input type="hidden" name="id" value="{{r.id}}"><input type="hidden" name="revision" value="{{r.revision}}">
+<form class="actions" method="post"><input type="hidden" name="csrf_token" value="{{csrf_token()}}"><input type="hidden" name="id" value="{{r.id}}"><input type="hidden" name="revision" value="{{r.revision}}">
 <button name="action" value="done">Done</button>
 {% if r.due<=now %}<button name="action" value="snooze" class="light">Snooze 10 min</button>{% endif %}
 <button name="action" value="skip" class="light">Skip</button>

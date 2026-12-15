@@ -10,7 +10,6 @@ from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 from flask import send_from_directory, Flask, abort, redirect, render_template, request, session, url_for
 from flask import Blueprint
-from auth import csrf_token
 from .backup import backups
 from .reports import reports
 
@@ -164,11 +163,8 @@ def home():
     if week > current or week.year < 1900:
         abort(400)
     end = week + timedelta(days=6)
-    token = csrf_token()
     with closing(connect()) as db, db:
         if request.method == "POST":
-            if request.form.get("token") != token:
-                abort(403)
             lock(db)
             action = request.form.get("action")
             if action == "create":
@@ -253,7 +249,7 @@ def home():
                               (context.uid, str(week), str(end))).fetchall()
     return render_template("weekly/index.html", goals=goals, dashboard=dashboard, journal=journal, daily=daily, history=history, accomplishments=accomplishments,
                            days=days, archived=archived, colors=COLORS,
-                           today=today, logs=logs, token=token, units=units,
+                           today=today, logs=logs, units=units,
                            week=week, end=end, last=min(today,end), current=current,
                            previous=week-timedelta(days=7), following=week+timedelta(days=7),
                            done=sum(g["total"] >= g["target"] for g in goals))

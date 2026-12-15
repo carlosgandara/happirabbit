@@ -51,7 +51,7 @@
 {% else %}<p>No goals for this week.</p>{% endfor %}
 {% endif %}
 {% endif %}
-{% if request.endpoint == "week" and week==current %}
+{% if request.endpoint == "weekly.week" and week==current %}
 {% if archived %}<section><details><summary>Archived goals</summary>
 {% for item in archived %}<form class="row" method="post">{{fields('restore',item.id)}}{{item.name}} <button class="light">Restore</button></form>{% endfor %}
 </details></section>{% endif %}

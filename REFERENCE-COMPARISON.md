@@ -26,3 +26,5 @@ December 14, 2026. Supersedes the prior distributed sign-in approach. The revisi
 2026-12-14. User requested automated production safeguards. Baseline 6f67c73 had a single unprotected main branch, automatic production deployment, startup schema guards and isolated tests. Add release checks and owner approval before merge. Preserve storage, authentication and tooling. Require evidence before promoting any candidate.
 
 2026-12-14. Owner explicitly authorized the same Brevo sending credential for staging and production. Compare database, session keys and Neon Auth independently. Require mail configuration when enabled. Preserve all other release checks.
+
+2026-12-14. Release verification uncovered rejected form posts. Restore the shared auth.py csrf_token field in all module forms. Keep server protection and compare rendered submissions with Timer Tracker.

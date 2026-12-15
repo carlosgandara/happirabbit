@@ -7,7 +7,7 @@
 {{value|fmt('dollars' if unit=='dollars' else 'count')}} of {{target|fmt({'visits':'visit','pages':'page','times':'time'}.get(unit,unit) if target==100 else unit)}}
 {%- endmacro %}
 {% macro fields(action,id=0) %}
-<input type="hidden" name="token" value="{{csrf_token()}}">
+<input type="hidden" name="csrf_token" value="{{csrf_token()}}">
 <input type="hidden" name="action" value="{{action}}">
 <input type="hidden" name="id" value="{{id}}">
 {% endmacro %}

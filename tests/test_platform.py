@@ -29,7 +29,6 @@ class Platform(unittest.TestCase):
     def post(self,path,**fields):
         with self.client.session_transaction() as session:
             fields.setdefault("csrf_token",session["csrf_token"])
-            fields.setdefault("token",session["csrf_token"])
         return self.client.post(path,data=fields)
 
     def register(self,email,admin=False):
@@ -90,7 +89,13 @@ class Platform(unittest.TestCase):
             ("/weekly/week",dict(name="Read",unit="pages",target=20)),
             ("/dots/dots",dict(name="Coffee",color="#99e1c6")),
             ("/reminders/reminders",dict(name="Call",when=(datetime.now(UTC)+timedelta(days=2)).strftime("%Y-%m-%dT%H:%M"),cadence="daily"))]:
-            self.assertEqual(self.post(path,action="create",**data).status_code,303,path)
+            html=self.client.get(path).get_data(as_text=True)
+            form=next(f for f in re.findall(r'<form\b.*?</form>',html,re.S)
+                      if 'name="action" value="create"' in f)
+            inputs=dict(re.findall(r'<input type="hidden" name="(\w+)" value="([^"]*)"',form))
+            self.assertIn("csrf_token",inputs)
+            self.assertEqual(self.client.post(path,data=data).status_code,400)
+            self.assertEqual(self.client.post(path,data={**inputs,**data}).status_code,303,path)
         for base,label in [("/weekly",b"Read"),("/dots",b"Coffee"),("/reminders",b"Call")]:
             self.assertIn(label,self.client.get(base+"/").data)
             for tail in ("/report","/backup","/import"):

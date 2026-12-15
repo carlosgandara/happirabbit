@@ -1,1 +1,6 @@
-<p>Version {{ version }} · Effective December 14, 2026</p>
+<p class="policy-meta">{{ config.POLICY_OPERATOR }} · happirabbit.com · Version {{ version }}</p>
+{% if config.POLICY_CONTACT == 'happirabit@happirabbit.com' or config.POLICY_CONTACT.endswith('.invalid') %}
+<p class="policy-draft"><strong>Draft for review.</strong> Updated December 14, 2026. The contact address below is a placeholder. Please do not send personal information to it.</p>
+{% else %}
+<p>Last updated December 14, 2026</p>
+{% endif %}

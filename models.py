@@ -27,6 +27,25 @@ class PolicyAcceptance(db.Model):
     accepted_at = db.Column(db.DateTime, nullable=False)
 
 
+class ConsentReceipt(db.Model):
+    __tablename__ = "consent_receipts"
+    id = db.Column(db.String(48), primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), index=True)
+    account_id = db.Column(db.Integer, nullable=False)
+    email = db.Column(db.String(254), nullable=False, index=True)
+    terms = db.Column(db.String(32), nullable=False)
+    privacy = db.Column(db.String(32), nullable=False)
+    accepted_at = db.Column(db.DateTime, nullable=False, index=True)
+    age_confirmed = db.Column(db.Boolean)
+    method = db.Column(db.String(16), nullable=False)
+    ip = db.Column(db.String(45))
+    device = db.Column(db.String(64))
+    client = db.Column(db.String(64))
+    closed_at = db.Column(db.DateTime)
+    expires = db.Column(db.DateTime, index=True)
+    device_expires = db.Column(db.DateTime, index=True)
+
+
 class AccountToken(db.Model):
     __tablename__ = "account_tokens"
     digest = db.Column(db.String(64), primary_key=True)

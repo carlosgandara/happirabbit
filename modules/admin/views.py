@@ -1,11 +1,28 @@
 from datetime import timedelta
 from flask import render_template, request, abort, g
 from sqlalchemy import func, or_
-from models import db, User
+from models import db, User, ConsentReceipt
 from auth import utcnow
 from .models import Activity as A, Failure as F
 
 def register(app):
+    @app.route("/admin/consent", methods=["GET", "POST"])
+    def admin_consent():
+        if not g.get("admin"):
+            abort(403)
+        now = utcnow()
+        email = request.form.get("email", "").strip().lower()[:254]
+        page = max(1, min(request.form.get("page", 1, type=int), 5000))
+        records = ConsentReceipt.query.filter(or_(ConsentReceipt.expires.is_(None),
+                                                   ConsentReceipt.expires > now))
+        if email:
+            records = records.filter_by(email=email)
+        rows = records.order_by(ConsentReceipt.accepted_at.desc(), ConsentReceipt.id.desc()
+                                ).offset((page - 1) * 20).limit(21).all()
+        return render_template("admin/consent.html", rows=rows[:20], more=len(rows)>20,
+                               page=page, email=email, now=now)
+
+
     @app.get("/admin")
     @app.get("/admin/live", endpoint="admin_refresh")
     def admin_dashboard():

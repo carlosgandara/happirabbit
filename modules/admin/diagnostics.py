@@ -47,6 +47,8 @@ def save(kind,page,action,*,status=None,seconds=0,elapsed=0,problem=None,uid=Non
                 connection.execute(Failure.__table__.insert().values(event_id=result.inserted_primary_key[0],
                     category=category,location=location[:700],release=RELEASE))
             if secrets.randbelow(64)==0:
+                from modules.consent import purge
+                purge(connection, utcnow())
                 ids=db.select(Activity.id).where(Activity.at<utcnow()-timedelta(days=30)).order_by(Activity.at).limit(500)
                 connection.execute(db.delete(Activity).where(Activity.id.in_(ids)))
     except Exception as exc:
@@ -127,7 +129,7 @@ def install(app):
             if request.method=="GET" and not request.is_json:
                 return redirect("/choose",303)
             abort(403)
-        if request.endpoint in ("admin_dashboard","admin_refresh") and not g.admin:
+        if request.endpoint in ("admin_dashboard","admin_refresh","admin_consent") and not g.admin:
             abort(403)
 
     @app.route("/choose",methods=["GET","POST"])

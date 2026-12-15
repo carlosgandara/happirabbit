@@ -34,7 +34,7 @@ REFRESH_AGE = timedelta(days=30)
 VERIFICATION_AGE = timedelta(hours=1)
 AUTH_WINDOW_SECONDS = 15 * 60
 ACCOUNT_FAILURE_LIMIT = 5
-TERMS_VERSION = "happi-3"
+TERMS_VERSION = "happi-6"
 PRIVACY_VERSION = TERMS_VERSION
 DEFAULT_ACTIVITIES = (
     ("blue", "#4f8cf7", "Work"), ("green", "#38a169", "Rest"),
@@ -67,12 +67,17 @@ def policy_error(fields=None):
     return None
 
 
-def record_policy_acceptance(user_id):
+def record_policy_acceptance(user_id, method):
+    from modules.consent import capture
+    at = utcnow()
     insert = postgres_insert if db.engine.dialect.name == "postgresql" else sqlite_insert
     acceptance = insert(PolicyAcceptance).values(
-        user_id=user_id, terms_version=TERMS_VERSION, privacy_version=PRIVACY_VERSION, accepted_at=utcnow(),
+        user_id=user_id, terms_version=TERMS_VERSION, privacy_version=PRIVACY_VERSION, accepted_at=at,
     )
-    db.session.execute(acceptance.on_conflict_do_nothing())
+    # A retry replaces the unverified signup token. Preserve each submission separately.
+    result = db.session.execute(acceptance.on_conflict_do_nothing().returning(PolicyAcceptance.user_id))
+    if result.scalar_one_or_none() is not None or method == "password":
+        capture(db.session.get(User, user_id), TERMS_VERSION, PRIVACY_VERSION, at, method)
 
 
 def sign_access(login):
@@ -154,6 +159,8 @@ def install_auth(app):
 
     @app.after_request
     def apply_auth_headers(response):
+        from modules.consent import set_browser_cookie
+        set_browser_cookie(response)
         if g.get("rotated_tokens") and not g.get("signed_out"):
             set_auth_cookies(response, g.rotated_tokens)
         if request.endpoint and request.endpoint != "static":
@@ -263,7 +270,7 @@ def accept_policies():
     if request.method == "POST":
         if error := policy_error():
             return render_form("Review account terms", error, 400)
-        record_policy_acceptance(login_session.user_id)
+        record_policy_acceptance(login_session.user_id, "review")
         db.session.commit()
         return redirect(url_for("home"), code=303)
     return render_form("Review account terms")
@@ -312,7 +319,7 @@ def register():
         where=User.verified.is_(False),
     ).returning(User.id)).scalar_one_or_none()
     if user_id is not None:
-        record_policy_acceptance(user_id)
+        record_policy_acceptance(user_id, "password")
         user = db.session.get(User, user_id)
         if not email_token(user, "verify", VERIFICATION_AGE, "Verify your email for Happi Rabbit",
                            "Welcome to Happi Rabbit! Open the link below to verify your email. "
@@ -452,7 +459,8 @@ def health():
     db.session.execute(db.select(User.id).limit(1))
     from modules.admin.models import Activity
     db.session.execute(db.select(Activity.id).limit(1))
-    return jsonify(status="ok")
+    from modules.admin.diagnostics import RELEASE
+    return jsonify(status="ok", revision=RELEASE)
 
 
 @auth.get("/neon-signup-preview")
@@ -536,7 +544,7 @@ def neon_account(mode):
                 db.session.add(user)
                 db.session.flush()
                 db.session.add(NeonIdentity(user_id=user.id, issuer=issuer, subject=subject))
-                record_policy_acceptance(user.id)
+                record_policy_acceptance(user.id, "Google")
                 add_default_activities(user.id)
                 return start_tracker_session(user, jsonify(location=url_for("home")))
             except IntegrityError:

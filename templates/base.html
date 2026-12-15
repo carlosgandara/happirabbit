@@ -2,12 +2,12 @@
 <html lang="en">
 {% set module = (request.blueprint or '').split('.')[0] %}
 {% set feature = module in ['weekly','dots','reminders'] %}
-{% set active = module if feature else 'home' if request.endpoint=='home' else 'admin' if request.endpoint in ['admin_dashboard','admin_refresh'] else 'account' if request.endpoint in ['profile','change_password','delete_profile','import_profile'] else 'timer' %}
+{% set active = module if feature else 'home' if request.endpoint=='home' else 'admin' if request.endpoint in ['admin_dashboard','admin_refresh','admin_consent'] else 'account' if request.endpoint in ['profile','change_password','delete_profile','import_profile'] else 'timer' %}
 {% macro progress_text(value,target,unit) -%}
 {{value|fmt('dollars' if unit=='dollars' else 'count')}} of {{target|fmt({'visits':'visit','pages':'page','times':'time'}.get(unit,unit) if target==100 else unit)}}
 {%- endmacro %}
 {% macro fields(action,id=0) %}
-<input type="hidden" name="token" value="{{csrf_token()}}">
+<input type="hidden" name="csrf_token" value="{{csrf_token()}}">
 <input type="hidden" name="action" value="{{action}}">
 <input type="hidden" name="id" value="{{id}}">
 {% endmacro %}

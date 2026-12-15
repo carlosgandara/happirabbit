@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="suite ops">
+  <div class="ops-head"><div><small>HAPPI RABBIT / ADMIN</small><h1>Consent history</h1></div>
+    <a href="/admin">Activity &amp; diagnostics</a></div>
+  <section>
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{csrf_token()}}">
+      <input type="email" name="email" value="{{email}}" placeholder="Exact email address" aria-label="Account email" autocomplete="off">
+      <button>Search</button><a href="/admin/consent">Reset</a>
+    </form>
+    <p>Times in UTC. A submission records a checkbox confirmation. It does not verify age or prove who used the browser.</p>
+    {% for row in rows %}
+    <details class="consent-record">
+      <summary>{{row.accepted_at.strftime('%Y-%m-%d %H:%M:%S')}} · {{row.email}} · {{row.method}}{% if row.closed_at %} · Closed{% endif %}</summary>
+      <p>Account #{{row.account_id}} · Receipt {{row.id}}</p>
+      <p>Terms {{row.terms}} · Privacy {{row.privacy}} · 18+ {{'confirmed' if row.age_confirmed else 'unavailable'}}</p>
+      {% if row.device_expires and row.device_expires <= now %}
+      <p>Device evidence expired.</p>
+      {% else %}
+      <p>IP {{row.ip or 'unavailable'}} · {{row.client or 'Browser unavailable'}}</p>
+      <p>Browser fingerprint <code>{{row.device or 'unavailable'}}</code></p>
+      {% endif %}
+      {% if row.closed_at %}<p>Closed {{row.closed_at}} · Receipt expires {{row.expires}}</p>{% endif %}
+    </details>
+    {% else %}<p>No matching acceptances.</p>{% endfor %}
+    {% if page>1 or more %}
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{csrf_token()}}">
+      <input type="hidden" name="email" value="{{email}}">
+      {% if page>1 %}<button name="page" value="{{page-1}}">Previous</button>{% endif %}
+      {% if more %}<button name="page" value="{{page+1}}">Next</button>{% endif %}
+    </form>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

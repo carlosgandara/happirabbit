@@ -82,7 +82,7 @@ Run `python -B app.py` and open [the sign-in page](http://127.0.0.1:5250/login).
 
 Run `python -B -m unittest discover -s tests -p test_platform.py` for isolated platform checks. They use temporary SQLite storage and simulated email. Verify live email and Google separately.
 
-Railway watches GitHub main. Before pushing, verify the target database and existing records. Keep the existing database guard enabled and initialization disabled. Never commit credentials, private exports or database files.
+Run `python scripts/production_audit.py` to check release readiness. Follow the [production safeguards](docs/releases.md) for staging, approval, migrations and recovery. Railway watches GitHub main. Before pushing, verify the target database and existing records. Keep the existing database guard enabled and initialization disabled. Never commit credentials, private exports or database files.
 
 The Dockerfile builds browser assets with Node and runs Gunicorn as an unprivileged user. Build locally with `docker build -t happirabbit .`. For a hosted instance, supply runtime settings through the host and forward HTTPS traffic to PORT. Check the deployed commit, startup logs and `/health`. Then verify sign-in, account isolation and expected records in each tool. A health response alone cannot confirm delivery or data completeness.
 
@@ -90,6 +90,7 @@ The Dockerfile builds browser assets with Node and runs Gunicorn as an unprivile
 
 Export each module separately before replacing data. Review the import preview and keep downloaded files private. Account deletion affects all four modules. For an error, record the support ID, approximate time and affected page. Never send passwords, tokens or private exports in a bug report.
 
+- [Privacy requests and administrator access](docs/privacy-operations.md)
 - [Authentication checks](docs/authentication.md)
 - [Providers, backups and rollback](docs/external-services.md)
 - [Known issues and fixes](docs/error-solutions.md)

@@ -17,6 +17,12 @@ def database_uri(database_url):
 
 
 class Config:
+    CONSENT_YEARS = int(os.getenv("CONSENT_YEARS", "4"))
+    CONSENT_DEVICE_YEARS = int(os.getenv("CONSENT_DEVICE_YEARS", "4"))
+    if not 1 <= CONSENT_DEVICE_YEARS <= CONSENT_YEARS <= 99:
+        raise ValueError("Check consent retention periods")
+    BEHIND_RAILWAY = bool(os.getenv("RAILWAY_ENVIRONMENT_ID"))
+    TRUST_EDGE_IP = os.getenv("TRUST_EDGE_IP") == "1"
     NEON_AUTH_PREVIEW = os.getenv("NEON_AUTH_PREVIEW") == "1"
     NEON_AUTH_LINKING = os.getenv("NEON_AUTH_LINKING") == "1"
     NEON_AUTH_BASE_URL = os.getenv("NEON_AUTH_BASE_URL", "")
@@ -28,7 +34,7 @@ class Config:
     BREVO_API_KEY = os.getenv("BREVO_API_KEY")
     EMAIL_FROM = os.getenv("EMAIL_FROM")
     POLICY_OPERATOR = os.getenv("POLICY_OPERATOR", "CG Group")
-    POLICY_CONTACT = os.getenv("POLICY_CONTACT", "happirabbit@happyrabbit.com")
+    POLICY_CONTACT = os.getenv("POLICY_CONTACT", "happirabit@happirabbit.com")
     COOKIE_SECURE = os.getenv("COOKIE_SECURE", "1") == "1"
     INITIALIZE_DATABASE = os.getenv("INITIALIZE_DATABASE") == "1"
     DATABASE_URL = os.getenv("DATABASE_URL")

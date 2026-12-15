@@ -16,3 +16,7 @@ The sender probe returned HTTP 401 with an IP rejection. Check the outbound addr
 ## 2026-12-14 · Open Railway build failure
 
 Production service happirabbit failed at build time. Railpack listed only README.md from the initial GitHub commit c5f7f78. The application and Dockerfile are absent from that revision. Linking the CLI verified the project and service only. Before deploying, configure and verify storage and runtime secrets, publish the application source excluding secrets, then verify build, startup and saved records. Check repository contents before enabling future builds.
+
+## 2026-12-14 · Open Brevo authorization on both Railway environments
+
+Staging and production started with the owner-approved shared sending key and separate databases. Both startup probes returned HTTP 401 with rejected outbound addresses. Email registration and recovery remain unverified. Check the current deployment logs for each rejected IP and authorize those addresses in Brevo. After any redeploy, confirm current egress before testing delivery with a disposable account. Never log API keys or email links.

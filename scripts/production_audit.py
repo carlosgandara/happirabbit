@@ -93,6 +93,14 @@ def railway(*args):
     return json.loads(run(shutil.which("railway.cmd") or "railway", *args, "--json"))
 
 
+def settings_ok(test, config):
+    return (
+        test.get("RAILWAY_PROJECT_ID") == PROJECT and test.get("RAILWAY_ENVIRONMENT_NAME") == "staging"
+        and test.get("NEON_AUTH_BASE_URL") != config.get("NEON_AUTH_BASE_URL")
+        and all(test.get(k) and test[k] != config.get(k) for k in ("SECRET_KEY","JWT_SECRET_KEY"))
+        and all(c.get("ENABLE_EMAIL") != "1" or (c.get("BREVO_API_KEY") and c.get("EMAIL_FROM")) for c in (test, config)))
+
+
 def infrastructure():
     with urlopen("https://api.github.com/repos/" + REPO + "/rules/branches/main", timeout=10) as r:
         rules = {x["type"]: x.get("parameters", {}) for x in json.load(r)}
@@ -133,11 +141,8 @@ def infrastructure():
     def database(c):
         url = urlsplit(c.get("DATABASE_URL", ""))
         return ((url.hostname or "").replace("-pooler", ""), url.path)
-    yield "Distinct staging credentials and storage", (
-        test.get("RAILWAY_PROJECT_ID") == PROJECT and test.get("RAILWAY_ENVIRONMENT_NAME") == "staging"
-        and all(database(test)) and database(test) != database(config)
-        and all(test.get(k) and test[k] != config.get(k) for k in ("SECRET_KEY","JWT_SECRET_KEY"))
-        and all(not test.get(k) or test[k] != config.get(k) for k in ("BREVO_API_KEY","NEON_AUTH_BASE_URL")))
+    yield "Isolated storage and identity, configured email", (
+        all(database(test)) and database(test) != database(config) and settings_ok(test, config))
     yield "Staged candidate", (stage[0]["status"] == "SUCCESS" and
         stage[0]["meta"]["commitHash"] == sha and staged_revision(test["BASE_URL"], sha))
 

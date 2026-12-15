@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+{% set module = (request.blueprint or '').split('.')[0] %}
+{% set feature = module in ['weekly','dots','reminders'] %}
+{% set active = module if feature else 'home' if request.endpoint=='home' else 'admin' if request.endpoint in ['admin_dashboard','admin_refresh'] else 'account' if request.endpoint in ['profile','change_password','delete_profile','import_profile'] else 'timer' %}
+{% macro progress_text(value,target,unit) -%}
+{{value|fmt('dollars' if unit=='dollars' else 'count')}} of {{target|fmt({'visits':'visit','pages':'page','times':'time'}.get(unit,unit) if target==100 else unit)}}
+{%- endmacro %}
+{% macro fields(action,id=0) %}
+<input type="hidden" name="token" value="{{csrf_token()}}">
+<input type="hidden" name="action" value="{{action}}">
+<input type="hidden" name="id" value="{{id}}">
+{% endmacro %}
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>Happi Rabbit</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='rabbit.svg') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/'+module+'.css' if feature else 'css/style.css') }}">
+    {% block page_styles %}{% endblock %}
+    <link rel="stylesheet" href="/static/css/family.css">
+    {% if event_page %}<meta name="event-page" content="{{event_page}}">
+    <script id="control-names" type="application/json">{{controls|tojson}}</script>
+    <script src="/static/js/activity.js" defer></script>{% endif %}
+</head>
+<body>
+    {% if g.user_id and request.endpoint != 'choose_mode' %}{% include "_family.html" %}{% endif %}
+    {% if feature %}
+    <header><nav data-loading-navigation>
+    <a class="brand" href="/"><img src="/static/{{module}}.svg" width="49" alt="">{{ {'weekly':'Weekly Rabbit','dots':'RabbitDot','reminders':'Rabbit Reminder'}[module] }}</a>
+    {% set tabs={'weekly':[('home','Dashboard'),('week','Goals'),('journal','Journal'),('accomplishments','Accomplishments')], 'dots':[('home','Dashboard'),('dots','Dots'),('journal','Journal'),('patterns','Patterns')], 'reminders':[('home','Dashboard'),('reminders','Reminders'),('history','History')]} %}
+    {% for key,title in tabs[module] %}<a href="{{url_for(module+'.'+key)}}{% if module=='weekly' and key=='journal' and week %}?week={{week}}{% endif %}" {% if key in ['history','journal'] %}data-dashboard-link{% endif %} {% if request.endpoint==module+'.'+key %}aria-current="page"{% endif %}>{{title}}</a>{% endfor %}
+    </nav></header>
+    {% elif active!='home' or not g.user_id %}
+    <nav class="nav" data-loading-navigation><a href="/" class="brand">{% if g.user_id and active=="timer" and request.endpoint!="choose_mode" %}<img src="/static/timer.svg" width="36" alt=""> Time Tracker{% else %}<img src="/static/rabbit.svg" width="34" alt=""> Happi Rabbit{% endif %}</a>
+    {% if g.user_id and request.endpoint!='choose_mode' %}<div class="nav-links">
+    <a href="/timer">Timer</a><a href="/dashboard" data-dashboard-link>Weekly Journal</a><a href="/settings">Activities</a>
+    {% if g.can_admin %}<a href="/choose">Switch mode</a>{% endif %}</div>{% endif %}</nav>
+    {% endif %}
+    <main {% if g.user_id %}data-private-history{% endif %} {% if feature %}data-zone="{{g.user.zone}}"{% endif %}>
+        {% block body %}{% endblock %}
+        {% block content %}{% endblock %}
+    </main>
+    {% if g.user_id %}
+    <div class="navigation-loading" data-navigation-loading hidden>
+        <div class="navigation-loading-card" role="status">
+            <svg viewBox="0 0 120 112" aria-hidden="true" focusable="false">
+                <g stroke="#392439" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M23 66Q23 21 60 9q37 12 37 57Z" fill="#554560"/>
+                    <path d="M39 47q4-20 21-23 18 4 21 23-2 17-21 17T39 47Z" fill="#e7e0ed"/>
+                    <path d="M48 43h6m12 0h6m-16 8h8" fill="none"/>
+                    <circle cx="60" cy="76" r="31" fill="#efa991"/>
+                    <circle cx="60" cy="76" r="25" fill="#fff9ed"/>
+                    <path d="M60 55v4m0 34v4M39 76h4m34 0h4" fill="none" stroke-width="2"/>
+                    <path d="M60 76l-8 7" fill="none"/>
+                    <path class="navigation-loading-hand" d="M60 76V61" fill="none" stroke="#a0263f"/>
+                    <circle cx="60" cy="76" r="2" fill="#392439"/>
+                </g>
+            </svg>
+            <span>Loading…</span>
+        </div>
+    </div>
+    {% endif %}
+    <script src="{{ url_for('static', filename='js/'+module+'.js' if feature else 'js/app.js') }}"></script>
+</body>
+</html>

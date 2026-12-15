@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% block body %}
+{% macro editor(dot=none) %}
+<form method="post">{{fields("edit" if dot else "create",dot.id if dot else 0)}}
+<label>Dot name<input name="name" maxlength="60" value="{{dot.name if dot else ''}}" placeholder="Coffee" required pattern=".*\S.*"></label>
+<fieldset class="swatches"><legend>Color</legend>
+{% for color,label in colors.items() %}<label title="{{label}}"><input type="radio" name="color" value="{{color}}" aria-label="{{label}}" style="--dot:{{color}}" {% if (dot and dot.color==color) or (not dot and loop.first) %}checked{% endif %}></label>{% endfor %}
+</fieldset><button>{{"Save changes" if dot else "Create dot"}}</button></form>
+{% endmacro %}
+<h1>Dots</h1><section>{{editor()}}</section>
+{% for archived,label in [(0,"On your dashboard"),(1,"Archived dots")] %}
+{% for dot in dots if dot.archived==archived %}
+{% if loop.first %}<h2>{{label}}</h2>{% endif %}
+<article><div class="row dot-row"><b><i style="--dot:{{dot.color}}"></i>{{dot.name}}</b>
+<form method="post">{{fields("restore" if archived else "archive",dot.id)}}<button class="light">{{"Restore" if archived else "Archive"}}</button></form></div>
+<div class="row"><details><summary>Edit</summary>{{editor(dot)}}</details>
+<button type="button" class="text-danger" onclick="document.getElementById('remove{{dot.id}}').showModal()">Delete</button></div>
+<dialog id="remove{{dot.id}}" aria-label="Confirm deletion"><form method="post">{{fields("delete",dot.id)}}
+<h2>Delete {{dot.name}}?</h2><p>This permanently deletes this dot and every entry recorded for it. Archive instead to keep its history.</p>
+<div class="row"><button type="button" class="light" onclick="this.closest('dialog').close()">Cancel</button>
+<button class="danger-button" name="confirm" value="yes">Delete forever</button></div></form></dialog></article>
+{% endfor %}{% endfor %}
+{% endblock %}

@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.env*
+*.db*
+*.key
+*.pem
+.venv/
+node_modules/
+static/js/*.bundle.js
+*.sqlite*
+*.log
+*.bak
+backups/
+output/

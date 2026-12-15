@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% block body %}
+{% include "dots/_week.html" %}
+{% macro when(value) %}<label>Date and time<input type="datetime-local" name="when" value="{{value.strftime('%Y-%m-%dT%H:%M')}}" max="{{now.strftime('%Y-%m-%dT%H:%M')}}" required></label>{% endmacro %}
+{% set active=dots|rejectattr("archived")|list %}
+{% if active %}<section><details><summary>Add missed entry</summary><form method="post">
+<input type="hidden" name="token" value="{{csrf_token()}}"><input type="hidden" name="action" value="add">
+<input type="hidden" name="entry_id" value="{{new_entry_id()}}">
+<label>Dot<select name="id">{% for dot in active %}<option value="{{dot.id}}">{{dot.name}}</option>{% endfor %}</select></label>
+{{when(now)}}<button>Save entry</button></form></details></section>{% endif %}
+{% for row in rows %}{% set local=row.occurred|moment %}
+{% if loop.changed(local.date()) %}<h2>{{local.strftime("%A, %B %d")}}</h2>{% endif %}
+<section class="event"><div class="row dot-row"><b><i style="--dot:{{row.color}}"></i>{{row.name}}</b>
+<time>{{local.strftime("%I:%M %p").lstrip("0")}}</time></div>
+<div class="row"><details><summary>Edit</summary><form method="post">{{fields("edit",row.id)}}{{when(local)}}<button>Save changes</button></form></details>
+<form method="post" onsubmit="return confirm('Delete this entry?')">{{fields("delete",row.id)}}<button class="text-danger">Delete</button></form></div></section>
+{% else %}<section>No entries this week.</section>{% endfor %}
+<div class="row">{% if page>1 %}<a href="?week={{week}}&page={{page-1}}">Newer entries</a>{% endif %}
+{% if more %}<a href="?week={{week}}&page={{page+1}}">Older entries</a>{% endif %}</div>
+{% endblock %}

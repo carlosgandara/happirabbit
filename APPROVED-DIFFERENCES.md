@@ -1,0 +1,11 @@
+# Scope for one application
+
+2026-12-14. User requested removal of sign-in tracking text and expanded legal documents with dispute limits. US arbitration and small claims language is a local draft pending legal and operational review.
+
+On December 14, 2026 the user requested a modular monolith, one repository, login, database and deployment. The user requested an administrator dashboard for the designated verified account with activity, clicks, time and error diagnosis. Earlier separate app login and deployment plans are superseded. Retain existing domain workflows. Collect operational metadata only. Do not change the live applications.
+
+2026-12-14. User requested weekly tile fit, neutral loading text with the moving clock retained, and distinct playful app images with brief instructions. Reviewed templates/base.html, home.html, module dashboards and weekly.css. Preserve logging, saved icons, routes and clock animation.
+
+2026-12-14. User approved a wooden doorway sign-in, original expressive rabbit, maze and turtle artwork and slogan. Compared Timer Tracker account.html and local account.html, base navigation and style.css. Limit changes to sign-in presentation. Retain form actions, disclosures, Google and recovery.
+
+2026-12-14. Full GitHub publication requested. Keep the designated email in private ADMIN_EMAIL settings so it stays out of Git. Preserve the verified identity and grant checks.

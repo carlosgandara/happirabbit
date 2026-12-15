@@ -1,0 +1,32 @@
+{% macro activity_icon(icon) %}
+{% if icon in rabbit_icons %}
+<svg class="activity-icon" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="{{ url_for('static', filename='activity-rabbits.svg') }}#{{ icon }}"></use></svg>
+{% elif icon in emoji_icons %}
+<span class="activity-icon activity-emoji" aria-hidden="true">{{ icon }}</span>
+{% endif %}
+{% endmacro %}
+
+{% macro icon_choice(value, label, selected) %}
+<label class="activity-icon-option" title="{{ label }}">
+    <input type="radio" name="icon" value="{{ value }}" aria-label="{{ label }}"{% if (selected or '') == value %} checked{% endif %}>
+    <span class="activity-icon-display" aria-hidden="true">{% if value %}{{ activity_icon(value) }}{% else %}<span class="no-activity-icon">⊘</span>{% endif %}</span>
+</label>
+{% endmacro %}
+
+{% macro icon_picker(selected=none) %}
+<details class="activity-icon-picker">
+    <summary aria-label="Choose activity icon" title="Choose activity icon">
+        <span class="activity-icon-preview" aria-hidden="true">{% if selected %}{{ activity_icon(selected) }}{% else %}<span class="no-activity-icon">⊘</span>{% endif %}</span>
+    </summary>
+    <fieldset class="activity-icon-panel">
+        <legend>Activity icon</legend>
+        {# Preserve an old Car selection when the user edits other activity details. #}
+        {% if selected == '🚗' %}<input type="radio" name="icon" value="{{ selected }}" checked hidden>{% endif %}
+        <div class="activity-icon-grid">
+            {{ icon_choice('', 'No icon', selected) }}
+            {% for value, label in rabbit_icons.items() %}{{ icon_choice(value, label, selected) }}{% endfor %}
+            {% for value, label in emoji_icons.items() if value != '🚗' %}{{ icon_choice(value, label, selected) }}{% endfor %}
+        </div>
+    </fieldset>
+</details>
+{% endmacro %}

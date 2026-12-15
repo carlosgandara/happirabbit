@@ -1,0 +1,417 @@
+{% extends "base.html" %}
+{% from "_rabbit_scene.html" import rabbit_scene %}
+{% from "_activity_icon.html" import activity_icon %}
+
+{% block content %}
+<div class="container">
+    <header class="rabbit-page-heading">
+        <div><h1>Weekly Journal</h1>{% if zone_label %}<span class="dashboard-zone">{{ zone_label }}</span>{% endif %}</div>
+        {{ rabbit_scene() }}
+    </header>
+
+    {% if awaiting_timezone %}
+    <div data-dashboard-loading hidden></div>
+    <noscript><p><a href="{{ url_for('dashboard', offset=0, week=request.args.get('week'), year=request.args.get('year')) }}">View your week in UTC</a></p></noscript>
+    {% else %}
+    <div id="dashboard-content" data-private-history>
+    <!-- Week Selector -->
+    <form method="GET" action="/dashboard" class="week-selector" id="week-form">
+        <label for="week">Week:</label>
+        <input type="number" name="week" id="week" value="{{ selected_week }}" min="1" max="53" required>
+        <label for="year">Year:</label>
+        <select name="year" id="year">
+            {% for y in years %}
+                <option value="{{ y }}" {% if y == selected_year %}selected{% endif %}>{{ y }}</option>
+            {% endfor %}
+        </select>
+        {% for key, value in zone_args.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+        <button type="submit" class="btn-go">Go</button>
+    </form>
+
+    {% if gap_error %}
+    <p role="alert">Choose a start and end time inside an open slot and select a saved activity.</p>
+    {% endif %}
+
+    <!-- 7‑Column Grid (Daily Logs) -->
+    <div class="week-grid">
+        {% for day_key, day_data in days.items() %}
+        <div class="day-column">
+            <div class="day-header">
+                {{ day_data.date.split(',')[0] }}<br>
+                <small>{{ day_data.date.split(',')[1] }}</small>
+                {% if day_data.gaps and activities %}
+                <details class="gap-entry">
+                    <summary aria-label="Add a missing entry for {{ day_data.date }}" title="Add a missing entry">+</summary>
+                    <form method="POST" action="{{ url_for('add_dashboard_log', **zone_args) }}" class="gap-form">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="date" value="{{ day_key }}">
+                        <label>
+                            Open time
+                            <select name="gap" required>
+                                {% for gap in day_data.gaps %}
+                                <option value="{{ gap.value }}"
+                                        data-start="{{ gap.start.strftime('%H:%M') }}"
+                                        data-end="{{ gap.end.strftime('%H:%M') }}">
+                                    {{ gap.start.strftime(day_data.time_format) }}–{{ 'Midnight (next day)' if gap.end.date() != gap.start.date() else gap.end.strftime(day_data.time_format) }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </label>
+                        <label>
+                            Start time
+                            <input type="time" name="start_time" value="{{ day_data.gaps[0].start.strftime('%H:%M') }}" required>
+                        </label>
+                        <label>
+                            End time
+                            <input type="time" name="end_time" value="{{ day_data.gaps[0].end.strftime('%H:%M') }}" required>
+                        </label>
+                        <label>
+                            Activity
+                            <select name="color" required>
+                                {% if activities|length > 1 %}
+                                <option value="" selected disabled>Choose activity</option>
+                                {% endif %}
+                                {% for activity in activities %}
+                                <option value="{{ activity.color }}">{{ activity.activity }}</option>
+                                {% endfor %}
+                            </select>
+                        </label>
+                        <button type="submit" class="btn-go">Add</button>
+                    </form>
+                </details>
+                {% endif %}
+            </div>
+            <div class="day-logs">
+                {% if day_data.logs %}
+                    {% for log in day_data.logs %}
+                    <div class="log-entry">
+                        <span class="log-time">
+                            {{ log.time }}<br>
+                            <span class="log-end-time">– {{ log.end_time }}</span>
+                        </span>
+                        {% if log.icon %}
+                        {{ activity_icon(log.icon) }}
+                        {% else %}
+                        <span class="log-dot" style="background-color: {{ log.hex_code }};"></span>
+                        {% endif %}
+                        <span class="log-activity">{{ log.activity[:3] }}</span>
+                        <span class="log-duration">{{ log.duration_min }}m</span>
+                        <form method="POST"
+                              action="{{ url_for('delete_dashboard_log', log_id=log.id, week=selected_week, year=selected_year, **zone_args) }}"
+                              onsubmit="return confirm('Remove this entire timer log from the dashboard?');">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="log-delete" aria-label="Remove {{ log.activity }} entry at {{ log.time }}" title="Remove entry">×</button>
+                        </form>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="empty-day">—</div>
+                {% endif %}
+            </div>
+            <div class="day-total">
+                {{ day_data.total }} min{% if day_data.total_hours > 0 %} ({{ day_data.total_hours }}h {{ day_data.remaining_minutes }}m){% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Summary Grid (below) -->
+    <div class="summary-section">
+        <h2>Summary</h2>
+        <div class="summary-grid">
+            {% for item in summary %}
+            <div class="summary-item">
+                <div class="summary-color" style="background-color: {{ item.hex_code or item.color }};"></div>
+                <div class="summary-details">
+                    <span class="summary-activity">{{ item.activity or item.color }}</span>
+                    <span class="summary-time">{{ item.display }}</span>
+                    <div class="summary-bar">
+                        <div class="summary-bar-fill" style="width: {{ item.percentage }}%; background-color: {{ item.hex_code or item.color }};"></div>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <p class="empty-day">No summary data available.</p>
+            {% endfor %}
+        </div>
+        <p class="total-label">Total: {{ total_hours }} hours logged this week.</p>
+    </div>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        document.querySelectorAll('.gap-form').forEach(form => {
+            const gap = form.elements.namedItem('gap');
+            gap.addEventListener('change', () => {
+                const selected = gap.selectedOptions[0];
+                form.elements.namedItem('start_time').value = selected.dataset.start;
+                form.elements.namedItem('end_time').value = selected.dataset.end;
+            });
+        });
+    });
+</script>
+{% endblock %}
+
+{% block page_styles %}
+<style>
+    .container { max-width: 1200px; margin: 2rem auto; padding: 0 1rem; }
+    h1 { font-size: 2rem; margin-bottom: 0.5rem; }
+    .dashboard-zone { display: block; color: #645261; font-size: .9rem; overflow-wrap: anywhere; }
+
+    .week-selector {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.8rem;
+        align-items: center;
+        background: white;
+        padding: 1rem;
+        border-radius: 12px;
+        margin-bottom: 1.5rem;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    }
+    .week-selector label { font-weight: 600; color: #4a5568; }
+    .week-selector input, .week-selector select {
+        padding: 0.4rem 0.6rem;
+        border: 1px solid #e2e8f0;
+        border-radius: 6px;
+        font-size: 1rem;
+    }
+    .week-selector input[type="number"] { width: 70px; }
+    .btn-go {
+        background: #4f8cf7;
+        color: white;
+        border: none;
+        padding: 0.4rem 1.2rem;
+        border-radius: 6px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    .btn-go:hover { background: #3b7bdd; }
+
+    .week-grid {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 0.5rem;
+        background: white;
+        border-radius: 12px;
+        padding: 0.5rem;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+        margin-bottom: 2rem;
+    }
+
+    .day-column {
+        background: #f9fafb;
+        border-radius: 8px;
+        padding: 0.5rem;
+        display: flex;
+        flex-direction: column;
+        min-height: 200px;
+    }
+
+    .day-header {
+        text-align: center;
+        font-weight: 600;
+        color: #1a2332;
+        padding-bottom: 0.3rem;
+        border-bottom: 2px solid #e2e8f0;
+        margin-bottom: 0.3rem;
+        font-size: 0.9rem;
+    }
+    .day-header small {
+        font-weight: 400;
+        color: #4a5568;
+        font-size: 0.7rem;
+    }
+    .gap-entry { display: inline; }
+    .gap-entry summary {
+        display: inline-grid;
+        place-items: center;
+        width: 24px;
+        height: 24px;
+        border-radius: 4px;
+        color: #365fbe;
+        cursor: pointer;
+        list-style: none;
+    }
+    .gap-entry summary::-webkit-details-marker { display: none; }
+    .gap-entry summary:hover { background: #edf2ff; }
+    .gap-form {
+        display: grid;
+        gap: 0.4rem;
+        padding: 0.35rem 0;
+        text-align: left;
+        font-size: 0.75rem;
+    }
+    .gap-form select, .gap-form input[type="time"] { display: block; width: 100%; min-width: 0; margin-top: 0.2rem; }
+    .gap-form .btn-go { justify-self: start; }
+
+    .day-logs {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 0.1rem;
+        font-size: 0.7rem;
+    }
+
+    .log-entry {
+        display: flex;
+        align-items: center;
+        gap: 0.2rem;
+        padding: 0.1rem 0;
+        border-bottom: 1px solid #edf2f7;
+        font-size: 0.7rem;
+    }
+    .log-time {
+        color: #4a5568;
+        font-size: 0.6rem;
+        line-height: 1.3;
+        white-space: nowrap;
+    }
+    .log-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        flex-shrink: 0;
+        border: 1px solid #e2e8f0;
+    }
+    .day-logs .activity-icon { width: 1rem; height: 1rem; }
+    .day-logs .activity-emoji { font-size: .85rem; line-height: 1rem; }
+    .log-activity {
+        flex: 1;
+        font-weight: 500;
+        color: #1a2332;
+    }
+    .log-duration {
+        color: #4a5568;
+        font-size: 0.6rem;
+    }
+    .log-delete {
+        display: grid;
+        place-items: center;
+        width: 24px;
+        height: 24px;
+        padding: 0;
+        border: 0;
+        border-radius: 4px;
+        background: transparent;
+        color: #9b2c2c;
+        font-family: inherit;
+        font-size: 1rem;
+        line-height: 1;
+        cursor: pointer;
+    }
+    .log-delete:hover, .log-delete:focus-visible {
+        background: #fff5f5;
+    }
+
+    .empty-day {
+        color: #a0aec0;
+        text-align: center;
+        padding: 0.5rem 0;
+    }
+
+    .day-total {
+        text-align: center;
+        font-weight: 600;
+        color: #4f8cf7;
+        padding-top: 0.3rem;
+        border-top: 1px solid #e2e8f0;
+        margin-top: 0.3rem;
+        font-size: 0.8rem;
+    }
+
+    .summary-section {
+        background: white;
+        border-radius: 12px;
+        padding: 1.2rem;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+        margin-top: 1.5rem;
+    }
+    .summary-section h2 {
+        margin-top: 0;
+        margin-bottom: 0.8rem;
+        font-size: 1.2rem;
+    }
+    .summary-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 0.4rem;
+        margin-bottom: 0.8rem;
+    }
+    .summary-item {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        background: #f9fafb;
+        padding: 0.4rem 0.8rem;
+        border-radius: 8px;
+    }
+    .summary-color {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        flex-shrink: 0;
+        border: 1px solid #e2e8f0;
+    }
+    .summary-details {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+    }
+    .summary-activity {
+        font-weight: 500;
+        color: #1a2332;
+        min-width: 60px;
+    }
+    .summary-time {
+        color: #4a5568;
+        font-size: 0.85rem;
+    }
+    .summary-bar {
+        flex: 1;
+        background: #e2e8f0;
+        height: 6px;
+        border-radius: 3px;
+        overflow: hidden;
+        min-width: 40px;
+    }
+    .summary-bar-fill {
+        height: 100%;
+        border-radius: 3px;
+        transition: width 0.3s;
+    }
+    .total-label {
+        text-align: center;
+        font-weight: 600;
+        color: #1a2332;
+        margin: 0.5rem 0 0 0;
+    }
+
+    @media (max-width: 768px) {
+        .week-grid {
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.3rem;
+        }
+        .day-column {
+            min-height: 150px;
+            padding: 0.3rem;
+        }
+        .log-entry { font-size: 0.6rem; }
+        .log-time { font-size: 0.55rem; }
+        .log-dot { width: 8px; height: 8px; }
+        .log-activity { font-size: 0.6rem; }
+        .log-duration { font-size: 0.5rem; }
+        .day-total { font-size: 0.7rem; }
+        .day-header { font-size: 0.8rem; }
+    }
+    @media (max-width: 500px) {
+        .week-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+</style>
+{% endblock %}

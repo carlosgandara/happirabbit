@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block body %}
+{% include "dots/_week.html" %}
+<section class="calendar" tabindex="0" aria-label="Weekly event counts"><table>
+<thead><tr><th scope="col">Dot</th>{% for day in days %}<th scope="col" {% if day==now.date() %}aria-current="date"{% endif %}>{{day.strftime("%a")}}<br>{{day.day}}</th>{% endfor %}<th scope="col">Total</th></tr></thead>
+<tbody>{% for dot in dots if not dot.archived or dot.total %}<tr><th scope="row"><i style="--dot:{{dot.color}}"></i>{{dot.name}}</th>
+{% for day in days %}{% set count=daily.get((dot.id,day),0) %}<td>{% if count %}<b class="cell-dot" style="--dot:{{dot.color}}">{{count}}</b>{% else %}–{% endif %}</td>{% endfor %}
+<td><b>{{dot.total}}</b></td></tr>{% else %}<tr><td colspan="9">No dots to show.</td></tr>{% endfor %}</tbody>
+</table></section>{% endblock %}

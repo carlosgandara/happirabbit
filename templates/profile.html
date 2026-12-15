@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container rabbit-account profile-page" data-private-history>
+    <h1>You</h1>
+    {% for message in get_flashed_messages() %}<p class="account-message" role="status">{{ message }}</p>{% endfor %}
+    <dl class="profile-email"><dt>Account email</dt><dd>{{ email }}</dd></dl>
+    <form class="profile-signout" method="post" action="{{ url_for('auth.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="countdown-start" type="submit">Sign Out</button>
+    </form>
+    <div class="profile-actions">
+        <a href="{{ url_for('change_password') }}">Change Password</a>
+        <a href="{{ url_for('export_database') }}">Export Database</a>
+        <a href="{{ url_for('time_report') }}" data-report-link>Time Report &amp; Export for AI</a>
+        <a href="{{ url_for('import_profile') }}">Import Database</a>
+    </div>
+    {% for key,name in [('weekly','Weekly Rabbit'),('dots','RabbitDot'),('reminders','Rabbit Reminder')] %}
+    <details class="exports"><summary>{{name}}</summary><div class="profile-actions"><a href="/{{key}}/backup">Export Database</a><a href="/{{key}}/import">Import Database</a><a href="/{{key}}/report">Report &amp; Export</a></div></details>
+    {% endfor %}
+    <section class="profile-delete">
+        <h2>Delete Account</h2>
+        <p>Permanently removes your account, activities, timers, goals, dots, reminders and all related history from the live app.</p>
+        <a class="countdown-start danger-button" href="{{ url_for('delete_profile') }}">Delete Account</a>
+    </section>
+</div>
+{% endblock %}

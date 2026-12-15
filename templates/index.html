@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "_rabbit_scene.html" import rabbit_scene %}
+{% from "_activity_icon.html" import activity_icon %}
+
+{% block content %}
+<div class="container">
+    <!-- Mascot & Title -->
+    <div class="hero">
+        <div class="rabbit-idle">{{ rabbit_scene() }}</div>
+        <h1 id="timer-heading">Tap a Color to Start</h1>
+        <button type="button" id="timer-mode" class="change-color">Timer</button>
+    </div>
+
+    <!-- Color Grid -->
+    <div class="color-grid compact">
+        {% for color in colors %}
+        <button type="button" class="color-square small"
+             data-color="{{ color.color }}"
+             style="background: {{ color.hex_code }};"
+             title="{{ color.activity }}">
+            {{ activity_icon(color.icon) }}
+            <span class="color-label">{{ color.activity }}</span>
+        </button>
+        {% endfor %}
+    </div>
+
+    <form class="timer-section countdown-setup" id="countdown-setup" hidden>
+        <button type="button" id="change-color" class="change-color">Change color</button>
+        <h2 id="countdown-activity"></h2>
+        <output id="countdown-preview" for="countdown-minutes">1 min</output>
+        <label for="countdown-minutes">Swipe right and release to start</label>
+        <input type="range" id="countdown-minutes" aria-label="Countdown duration" min="1" max="60" value="1">
+        <button type="submit" class="countdown-start">Start</button>
+    </form>
+
+    <div class="timer-section" id="timer-section" hidden>
+        <div class="timer-header">
+            <span id="current-activity" class="activity-name">Working...</span>
+        </div>
+        <div class="rabbit-watch">
+            <img src="{{ url_for('static', filename='rabbit.svg') }}" alt="" width="260" height="260">
+            <div class="timer-display" id="timer-bar" role="timer">00:00</div>
+        </div>
+        <p class="timer-readable" id="timer-readable" hidden></p>
+        <div class="timer-progress">
+            <div class="timer-progress-fill" id="timer-progress-fill" style="width: 0%;"></div>
+        </div>
+        <button type="button" id="stop-btn" class="stop-btn">Stop</button>
+    </div>
+    <div id="timer-result" class="rabbit-watch rabbit-result" aria-hidden="true" hidden>
+        <img src="{{ url_for('static', filename='rabbit.svg') }}" alt="" width="220" height="220">
+        <span id="result-duration"></span>
+    </div>
+    <p id="timer-status" class="timer-status" role="status"></p>
+</div>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% macro duration(n) %}{{(n or 0)//3600}}h {{((n or 0)%3600)//60}}m {{(n or 0)%60}}s{% endmacro %}
+<div class="ops-stamp"><i></i> Last 24 hours · Updated {{now.strftime('%H:%M:%S')}} UTC · <span id="refresh-state">Live</span></div>
+<div class="metrics">
+{% for title,value,k in [('Active users',users,''),('Clicks',counts.get('click',0),'click'),('Active time',duration(seconds),'time'),('Errors',counts.get('error',0),'error')] %}
+<a href="{{url_for('admin_dashboard',kind=k)}}"><span>{{title}}</span><strong>{{value}}</strong></a>
+{% endfor %}</div>
+<div class="ops-grid"><section><h2>Active now</h2><p>Activity in the last minute</p>
+{% for email,route,action,at in online %}<div class="activity-line"><a href="{{url_for('admin_dashboard',q=email)}}">{{email}}</a><span>{{route}} · {{action}}</span></div>
+{% else %}<p>No recent activity.</p>{% endfor %}</section>
+<section><h2>Most clicked</h2><p>By screen and control</p>
+{% for route,action,total in actions %}<div class="activity-line"><div>{{action}} <small>{{route}}</small></div><b>{{total}}</b></div>
+{% else %}<p>Counts appear after the first click.</p>{% endfor %}</section></div>
+<section><h2>Find activity</h2>
+<form method="get" action="/admin"><input name="q" type="search" value="{{q}}" placeholder="Email, support ID, screen or action" aria-label="Search events">
+<select name="kind" aria-label="Event type">{% for k,v in [('','All events'),('error','Errors'),('click','Clicks'),('page','Page views'),('action','Requests'),('time','Active time')] %}<option value="{{k}}" {% if kind==k %}selected{% endif %}>{{v}}</option>{% endfor %}</select>
+<button>Search</button><a href="/admin">Reset</a></form>
+{% if people and not kind %}
+<h3>Users</h3><div class="table-wrap"><table><thead><tr><th>Email</th><th>Clicks</th><th>Active time</th><th>Last seen · UTC</th></tr></thead>
+<tbody>{% for user,spent,hits,last in people %}<tr><td><a href="{{url_for('admin_dashboard',q=user)}}">{{user}}</a></td><td>{{hits or 0}}</td><td>{{duration(spent)}}</td><td>{{last.strftime('%H:%M:%S') if last else '—'}}</td></tr>{% endfor %}</tbody></table></div>
+{% endif %}
+<h3>Timeline</h3><p>Last 30 days · Open a support ID for details. Time estimates exclude idle periods.</p>
+{% for event,email,failure in items %}
+<details class="incident"><summary><time>{{event.at.strftime('%b %d %H:%M:%S')}}</time><span class="tag {{event.kind}}">{{event.kind}}</span><div><b>{{event.page}}</b> · {{event.action}} {{event.status or ''}}<small>{{email or 'Signed out / system'}}</small></div>
+<code>{{event.reference}}</code></summary>
+{% if failure %}<strong>{{failure.category}}</strong><p>{{failure.location}}</p><p>Revision {{failure.release}}</p>{% endif %}
+<p>{{event.elapsed_ms}} ms · {{event.seconds}} active seconds · <a href="{{url_for('admin_dashboard',q=event.reference)}}">Related events</a></p></details>
+{% else %}<p>No matching events.</p>{% endfor %}
+<div class="ops-head">{% if page>1 %}<a href="{{url_for('admin_dashboard',kind=kind,q=q,page=page-1)}}">Previous</a>{% endif %}
+{% if more %}<a href="{{url_for('admin_dashboard',kind=kind,q=q,page=page+1)}}">Next</a>{% endif %}</div></section>

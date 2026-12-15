@@ -1,0 +1,5 @@
+<div class="row"><h1>{{mode}}</h1><small>{{g.user.zone}}</small></div>
+<div class="dates">
+{% if week.year>1900 %}<a aria-label="Previous week" href="?week={{previous}}">‹</a>{% endif %}
+{{week.strftime("%a, %b %d")}} – {{days[-1].strftime("%b %d, %Y")}}
+{% if following<=now.date() %}<a aria-label="Next week" href="?week={{following}}">›</a><a class="today" href="{{request.path}}">Today</a>{% endif %}</div>

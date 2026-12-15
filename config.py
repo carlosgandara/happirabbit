@@ -17,6 +17,11 @@ def database_uri(database_url):
 
 
 class Config:
+    CONSENT_YEARS = int(os.getenv("CONSENT_YEARS", "4"))
+    CONSENT_DEVICE_YEARS = int(os.getenv("CONSENT_DEVICE_YEARS", "4"))
+    if not 1 <= CONSENT_DEVICE_YEARS <= CONSENT_YEARS <= 99:
+        raise ValueError("Check consent retention periods")
+    TRUST_EDGE_IP = os.getenv("TRUST_EDGE_IP", "1" if os.getenv("RAILWAY_ENVIRONMENT_ID") else "0") == "1"
     NEON_AUTH_PREVIEW = os.getenv("NEON_AUTH_PREVIEW") == "1"
     NEON_AUTH_LINKING = os.getenv("NEON_AUTH_LINKING") == "1"
     NEON_AUTH_BASE_URL = os.getenv("NEON_AUTH_BASE_URL", "")

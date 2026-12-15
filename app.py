@@ -40,6 +40,18 @@ for feature in (weekly,dots,reminders):
     app.register_blueprint(feature)
 app.jinja_env.globals["new_entry_id"]=lambda:secrets.token_hex(16)
 
+@app.cli.command("purge-consent")
+def purge_consent():
+    """Run daily to remove expired consent evidence in bounded transactions."""
+    from auth import utcnow
+    from modules.consent import purge
+    now = utcnow()
+    while True:
+        with db.engine.begin() as connection:
+            if not purge(connection, now):
+                break
+
+
 @app.get("/")
 def home():
     return render_template("home.html")

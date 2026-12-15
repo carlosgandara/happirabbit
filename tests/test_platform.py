@@ -130,7 +130,13 @@ class Platform(unittest.TestCase):
         self.post("/choose",mode="user")
         self.assertEqual(self.client.get("/admin").status_code,403)
         self.assertEqual(self.client.get("/admin/live").status_code,403)
+        self.assertEqual(self.client.get("/admin/consent").status_code,403)
         self.post("/choose",mode="admin")
+        history=self.post("/admin/consent",email=diag.ADMIN)
+        self.assertEqual(history.status_code,200)
+        self.assertIn(b"127.0.0.1",history.data)
+        self.assertIn(b"18+ confirmed",history.data)
+        self.assertIn(b"no-store",history.headers["Cache-Control"].encode())
         page=self.client.get("/admin")
         self.assertEqual(page.status_code,200)
         token=re.search(b'name="event-page" content="([^"]+)',page.data)[1].decode()
@@ -151,6 +157,66 @@ class Platform(unittest.TestCase):
         self.assertEqual(self.client.get("/admin/live").status_code,200)
         self.post("/logout")
         self.assertEqual(self.client.get("/admin").status_code,303)
+
+    def test_consent(self):
+        from models import ConsentReceipt, PolicyAcceptance
+        from modules.consent import client_ip, purge
+        from datetime import datetime
+        with app.test_request_context(headers={"X-Real-IP":"203.0.113.7"},
+                                      environ_base={"REMOTE_ADDR":"127.0.0.1"}):
+            with patch.dict(app.config, TRUST_EDGE_IP=False):
+                self.assertEqual(client_ip(),"127.0.0.1")
+            with patch.dict(app.config, TRUST_EDGE_IP=True):
+                self.assertEqual(client_ip(),"203.0.113.7")
+        with app.test_request_context(headers={"X-Real-IP":"1.2.3.4, 5.6.7.8"}), patch.dict(app.config, TRUST_EDGE_IP=True):
+            self.assertIsNone(client_ip())
+        email="evidence@example.invalid"
+        self.register(email)
+        self.assertEqual(self.client.get("/admin/consent").status_code,403)
+        with app.app_context():
+            first=ConsentReceipt.query.filter_by(email=email).one()
+            self.assertEqual(first.method,"password")
+            fingerprint=first.device
+            self.assertEqual(len(fingerprint),64)
+            PolicyAcceptance.query.filter_by(user_id=first.user_id).delete()
+            db.session.commit()
+        fields=dict(terms_version=TERMS_VERSION,privacy_version=PRIVACY_VERSION,policy_agreed="1")
+        self.assertEqual(self.post("/accept-policies",**fields).status_code,400)
+        self.assertEqual(self.post("/accept-policies",age_confirmed="1",**fields).status_code,303)
+        with patch.dict(app.config,CONSENT_YEARS=4,CONSENT_DEVICE_YEARS=2), patch("auth.utcnow",return_value=datetime(2028,2,29)):
+            result=app.test_cli_runner().invoke(args=["close-account",email],input="y\n")
+            self.assertEqual(result.exit_code,0,result.output)
+        self.client=app.test_client()
+        self.register(email)
+        with app.app_context():
+            old=ConsentReceipt.query.filter_by(email=email,user_id=None)
+            self.assertEqual(old.count(),2)
+            review=old.filter_by(method="review").one()
+            self.assertEqual(review.device,fingerprint)
+            self.assertEqual(review.device_expires,datetime(2030,2,28))
+            self.assertEqual(review.expires,datetime(2032,2,29))
+            purge(db.session,datetime(2030,2,28))
+            db.session.commit()
+            self.assertIsNone(review.device)
+            self.assertIsNone(review.ip)
+            purge(db.session,datetime(2032,2,29))
+            db.session.commit()
+            self.assertEqual(old.count(),0)
+            self.assertIsNotNone(ConsentReceipt.query.filter_by(email=email).one().device)
+
+    def test_consent_google(self):
+        from models import ConsentReceipt
+        self.client.get("/register")
+        with self.client.session_transaction() as session:
+            csrf=session["csrf_token"]
+        email="evidence-google@example.invalid"
+        with patch.dict(app.config,NEON_AUTH_LINKING=True), patch("auth.neon_endpoint",return_value="https://example.invalid"), patch("auth.verified_neon_identity",return_value=("test","abc",email)):
+            result=self.client.post("/neon-account/signup",headers={"X-CSRF-Token":csrf},
+                json=dict(token="dummy",password=PW,terms_version=TERMS_VERSION,
+                privacy_version=PRIVACY_VERSION,age_confirmed="1",policy_agreed="1"))
+            self.assertEqual(result.status_code,200)
+        with app.app_context():
+            self.assertEqual(ConsentReceipt.query.filter_by(email=email).one().method,"Google")
 
     def test_commercial_policies(self):
         with patch.dict(app.config, POLICY_CONTACT="support@example.invalid"):

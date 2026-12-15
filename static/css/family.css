@@ -91,3 +91,6 @@ body:has(>.hr-rail){--rail-width:68px;margin-left:var(--rail-width)}
  .hr-logo,.hr-rail hr{display:none}
  .hr-rail .hr-item span{display:none!important}
 }
+
+.ops .consent-record{padding:14px 0;border-top:1px solid #dedede;overflow-wrap:anywhere}
+.ops .consent-record summary{cursor:pointer;font-weight:600}

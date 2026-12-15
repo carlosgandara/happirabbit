@@ -15,3 +15,5 @@ On December 14, 2026 the user requested a modular monolith, one repository, logi
 2026-12-14. Owner explicitly authorized the same Brevo sending credential for staging and production. Compare database, session keys and Neon Auth independently. Require mail configuration when enabled. Preserve all other release checks.
 
 2026-12-14. Release verification uncovered rejected form posts. Restore the shared auth.py csrf_token field in all module forms. Keep server protection and compare rendered submissions with Timer Tracker.
+
+2026-12-14. User confirmed the Neon reference. Keep the permanent left icon sidebar and direct links at every width and height. Remove the alternate menu from _family.html and family.css.

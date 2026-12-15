@@ -90,6 +90,7 @@ The Dockerfile builds browser assets with Node and runs Gunicorn as an unprivile
 
 Export each module separately before replacing data. Review the import preview and keep downloaded files private. Account deletion affects all four modules. For an error, record the support ID, approximate time and affected page. Never send passwords, tokens or private exports in a bug report.
 
+- [Privacy requests and administrator access](docs/privacy-operations.md)
 - [Authentication checks](docs/authentication.md)
 - [Providers, backups and rollback](docs/external-services.md)
 - [Known issues and fixes](docs/error-solutions.md)

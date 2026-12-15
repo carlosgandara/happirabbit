@@ -21,6 +21,10 @@ Use the staging environment in the same Railway project. The service name must b
 
 Before promotion, take a consistent encrypted backup and restore it to an isolated target. Verify schema, ownership and counts. Rehearse the previous application revision against the migrated copy. If rollback would lose data, block release and design a forward fix. Do not store private records, database URLs or backup links in this repository.
 
+## Privacy and legal readiness
+
+Before publishing revised terms or privacy disclosures, review the [six-item checklist for happirabbit.com](privacy-operations.md). A configured email address alone does not establish mailbox verification or legal review. Record outstanding items in the release decision.
+
 ## Final release only
 
 After the owner's explicit final release command, obtain an independent review against the references and approved scope. Verify sign-up, delivery, Google callback, recovery, account isolation and persistence on staging. Capture traceable evidence tied to the full candidate commit. Keep private reports access-controlled.

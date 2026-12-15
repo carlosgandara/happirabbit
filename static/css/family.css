@@ -81,7 +81,6 @@ body:has(>.hr-rail){--rail-width:68px;margin-left:var(--rail-width)}
 .tag{background:#f1ebf6;color:#643a69;border-radius:10px;padding:5px;text-align:center;font-size:13px}
 .tag.error{background:#ffe3da;color:#96290c}
 .tag.click{background:#dbf6ea;color:#175541}
-.tracking-note{font-size:14px;line-height:1.45;margin:12px 0}
 .exports{margin:14px 0}
 .exports summary{cursor:pointer;font-weight:bold}
 @media(max-width:820px){.metrics{grid-template-columns:1fr 1fr}.ops-grid,.choose form{grid-template-columns:1fr}.incident summary{grid-template-columns:1fr 1fr;gap:6px}.ops section,.metrics a{padding:14px}.suite h1{font-size:26px}.ops code{font-size:11px}}

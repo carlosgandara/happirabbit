@@ -17,3 +17,9 @@ On December 14, 2026 the user requested a modular monolith, one repository, logi
 2026-12-14. Release verification uncovered rejected form posts. Restore the shared auth.py csrf_token field in all module forms. Keep server protection and compare rendered submissions with Timer Tracker.
 
 2026-12-14. User confirmed the Neon reference. Keep the permanent left icon sidebar and direct links at every width and height. Remove the alternate menu from _family.html and family.css.
+
+2026-12-14. Owner identified CG Group, happirabbit.com and a temporary domain address instead of a personal policy contact. Keep the address in deployment settings. Update the shared policy templates and versioned consent. Check admin event expiry, account closure and cross-account preservation against auth.py, models and schema. The CLI operates without a signed-in request and must lock only the verified target row.
+
+2026-12-14. Commercial product requirement. The owner requested commercial Terms, Privacy Policy and permanent engineering rules. Reviewed current policy templates, consent forms, auth version checks, provider integration, session storage, account deletion, diagnostics and module exports. Preserve the current dispute terms and consent workflow. Limit presentation changes to the policy pages. No new billing, tracking or deployment.
+
+2026-12-14. User requested prevention of recurring intrusive account copy and navigation changes. Compare rendered sign-in, registration, Google setup and returning policy review with the existing forms minus the repeated analytics paragraph. Preserve existing legal links, dispute notice and required confirmations. Check direct sidebar routes in pull requests.

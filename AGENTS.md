@@ -1,5 +1,17 @@
 # Happi Rabbit engineering rules
 
+## Commercial product requirements
+
+Happi Rabbit is a commercial service for real customers. Apply these rules to every module, future application and change, including prototypes intended for production.
+
+- Before implementation, identify affected customer workflows, existing reference behavior, failure and recovery paths, and data ownership. Preserve one shared account and direct, always-visible left sidebar navigation at all screen sizes. Obtain approval before adding steps, customer-facing text, providers or features outside the request.
+- Design for keyboard and touch access, mobile layouts, readable errors, retry safety and predictable outcomes. Protect customer records across concurrent edits, imports, upgrades and rollback. Keep diagnostics useful without recording private content. Verify access isolation and customer recovery using disposable data.
+- For affected services, account for cost, availability, growth, timeouts, duplicate delivery, monitoring, alerts and human support. Check commercial rights and attribution requirements for new dependencies, illustrations, fonts and other assets before shipping.
+- For every change affecting collection, use, access, sharing, storage, retention, deletion, account rights or service commitments, compare the implementation with the Terms, Privacy Policy and docs/privacy-operations.md. Update disclosures together with the affected behavior. Keep a versioned copy of published policies. Increment the affected policy versions for material changes and verify acceptance through password and Google setup and returning-user review.
+- Keep personal addresses and credentials out of public policy settings. Before publication confirm the operator, jurisdiction, working domain, monitored support inbox, actual retention and provider settings, privacy-request handling and counsel review. Record evidence and unresolved items in the release decision. A placeholder address, a template or a passing test cannot establish legal compliance.
+- Commercial use alone does not authorize billing. Before offering paid plans, obtain explicit approval for pricing, renewal, cancellation, refunds and tax handling. Verify disclosures, consent, payment failure and cancellation behavior against the actual checkout before enabling it.
+- Keep iteration checks focused on affected paths. Follow the existing final release gate. Do not claim readiness from successful startup alone.
+
 ## Architecture before implementation
 
 - Apply senior engineering judgment. Identify the product goal, existing code, costs, data risks and operational requirements before implementing. Compare the simplest viable architecture against alternatives. Explain material choices, challenge unnecessary complexity and document user-authorized changes.
@@ -14,6 +26,14 @@
 - Before adding text, controls or steps, identify the user's immediate task and what they need to complete it. Omit unnecessary explanations and implementation details. A request for an administrator feature does not authorize new customer-facing copy. Obtain approval for additions outside the agreed scope.
 - Keep sign-in focused on credentials, Google sign-in, registration, recovery and policy links. Explain data collection, administrator access and retention in the Privacy Policy. Preserve required notices, timely disclosures and consent. Verify retention claims against actual enforcement.
 - Before handing off a UI change, compare the rendered result with the approved design on desktop and mobile. Check wording, hierarchy, readability, keyboard access and overflow. Correct unrequested additions within the changed scope and flag unresolved differences.
+
+## Prevent unrequested interface changes
+
+- Before editing shared templates, trace every page that includes them. Record the exact requested difference. Do not turn internal logging, admin controls or implementation details into customer-facing messages.
+- Keep detailed analytics disclosures in the Privacy Policy. Do not add analytics paragraphs to sign-in, registration, Google setup or returning policy review. If a separate notice is required, document its basis and obtain the owner's wording approval before changing those screens. Keep any required disclosures and confirmations in place.
+- Keep the app links permanently visible in one left sidebar, including narrow and short screens. Each app must open directly. No menu opener, expandable drawer or intermediate chooser.
+- Run the affected interface checks with `python -B -m unittest discover -s tests -p test_platform.py -k interface`. Review desktop and mobile views. Treat an unexpected copy, field or navigation difference as a defect. Correct the implementation first. Never update the expected output just to pass a test.
+- Only change the interface expectations for a specifically approved change. Record the owner's instruction in APPROVED-DIFFERENCES.md and inspect the before and after diff. Do not weaken checks or automatically regenerate the expectations.
 
 ## Production engineering and repository structure
 

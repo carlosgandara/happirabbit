@@ -3,27 +3,50 @@
 <article class="container policy-document">
     <h1>Happi Rabbit Terms of Service</h1>
     {% include "_policy_details.html" %}
-    <p><strong>U.S. users</strong> — Section 9 generally requires individual arbitration instead of a jury trial and waives class actions. Eligible small claims are exempt. <a href="#disputes">See exceptions and the 30-day opt-out.</a></p>
-    <h2>1. The service and who can use it</h2>
-    <p>Happi Rabbit provides an account-based stopwatch, countdown timer, activity log, weekly goals, dot journal and email reminders. These terms govern your use of the service provided by {{ config.POLICY_OPERATOR }}. You must be at least 18 years old and able to enter into an agreement. By selecting the agreement checkbox and continuing, you agree to these terms.</p>
-    <h2>2. Your account</h2>
-    <p>Use an email address you control and verify it before signing in. Keep your password and verification and reset links private. Sign out on shared devices and contact the operator if you suspect unauthorized access. Each signup is for a private account.</p>
-    <h2>3. Acceptable use</h2>
-    <p>Use the service lawfully. Do not access another account without authorization, submit unlawful content, spread malicious software, bypass access controls, interfere with availability, overload the service, or use the service to infringe another person’s rights.</p>
-    <h2>4. Your activities, logs, and exports</h2>
-    <p>You retain any rights you have in the activity names and time records you submit. You allow the operator and its service providers to process those records to operate, secure, and support the service. Use Export Database to download your tracker data and protect copies after downloading. The export covers tracker data. It excludes credentials and security records.</p>
-    <h2>5. Availability and timer accuracy</h2>
-    <p>Connectivity, browser background limits, maintenance, and device settings can affect timers, chimes, and access. Review saved entries before relying on them. The service is intended for personal time tracking. Use a dedicated system for critical alarms, emergency monitoring, or official timekeeping.</p>
-    <p>Reminders may be late, duplicated, filtered or never delivered. Time zones, daylight saving changes and offline devices may affect schedules. Check due times and keep independent alarms for important deadlines. Reminder names can appear in email subjects and lock screen previews.</p>
-    <p>Goals, patterns and reports depend on your entries. They do not guarantee results or provide medical, legal or financial advice. Do not rely on the service for medication, safety, payroll, billing or compliance.</p>
-    <p>Export each module separately. Imports may replace records. Review the preview and keep a backup before importing or deleting data. Lost records may be unrecoverable. If you share exports with an AI tool or other service, its terms and privacy practices apply.</p>
-    <h2>6. Account closure and suspension</h2>
-    <p>Delete Account in account settings affects all four modules. Archiving keeps the item on file. Closing your shared account does not close separate accounts on older standalone services.</p>
-    <p>You may stop using the service at any time and request account closure using the contact below. Export any records you want to keep first. The operator may restrict or suspend access to address abuse, security incidents, unlawful conduct, or legal obligations. See the Privacy Policy for how account data and backups are handled.</p>
+    <p>These terms cover Time Tracker, Weekly Rabbit, RabbitDot and Rabbit Reminder. One account gives you access to all four. Our <a href="{{ url_for('auth.privacy') }}">Privacy Policy</a> explains what we collect and who can see it.</p>
+    <p><strong>U.S. users</strong> — Section 9 generally requires individual arbitration instead of a jury trial and waives class actions. Eligible small claims are exempt. <a href="#disputes">Read the exceptions and 30-day opt-out instructions.</a></p>
+
+    <h2>1. Your agreement with us</h2>
+    <p>{{ config.POLICY_OPERATOR }} operates Happi Rabbit. In these terms, “we” and “us” mean the operator. You must be at least 18 and legally able to agree to these terms. When you check the agreement box and submit the form, you accept the version shown here. If you disagree, do not complete that step. You can contact us about retrieving your records or closing an existing account.</p>
+    <p>Happi Rabbit currently has no in-app checkout. Accepting these terms does not authorize us to charge you. If we offer a paid feature, we will explain its price, payment schedule, cancellation and refund conditions before asking you to buy it.</p>
+
+    <h2>2. Your account and sign-in</h2>
+    <p>Use an email address you control. Keep your password, verification messages and reset links private. Use a private inbox for real records. Sign out on shared devices. Anyone with access to a signed-in session may be able to see or change records across all four apps.</p>
+    <p>Tell us promptly if someone else gains access. Change your password if you can. We may require proof of account control before we restore access, disclose records or act on a deletion request. Losing access to an email or Google account may delay recovery. We cannot restore access to a separate provider’s account.</p>
+
+    <h2>3. Permitted use and ownership</h2>
+    <p>You may use the service for your own activities, including work you have permission to track. This permission is limited to your account and lasts while you comply with these terms. We and our licensors retain our rights in the software, brand, illustrations and interface. Separate licenses continue to govern third-party materials.</p>
+    <ul>
+        <li>Only enter information you have permission to use. Do not use the service for unlawful monitoring, harassment, impersonation or unsolicited messages.</li>
+        <li>Do not access another person’s account, bypass security controls, distribute malware, disrupt service or overload the system.</li>
+        <li>Do not resell access or present our branding as your own without permission. Nothing here restricts rights that applicable law protects.</li>
+    </ul>
+
+    <h2>4. Your records, backups and exports</h2>
+    <p>You retain your rights in your records. You permit us and our service providers to store, copy, process, transmit and display them as needed to provide the features you use, protect accounts, recover data, respond to support requests and meet legal obligations.</p>
+    <p>Export each app separately before a major change. A timer export does not include your goals, dots or reminders. Keep a recent copy somewhere secure. Check the account, dates, time zone and preview before confirming an import. Imports may replace records. Some changes, including deletion, may be irreversible.</p>
+    <p>You decide whether to share an export with a spreadsheet, AI tool, employer or other recipient. Review the file first. Recipients may keep copies under their own terms. Deleting your account cannot recall a file you already shared.</p>
+
+    <h2>5. Reliability and appropriate use</h2>
+    <ul>
+        <li><strong>Time Tracker.</strong> Connectivity, device settings, browser limits and changes of time zone may affect displayed times, alerts and saves. Check recorded hours before using them for invoices, pay or official records.</li>
+        <li><strong>Weekly Rabbit.</strong> Targets and totals reflect your entries and schedules. A goal marked complete does not independently verify an activity or guarantee earnings or results.</li>
+        <li><strong>RabbitDot.</strong> Each logged tap records an event. Duplicate or missing entries can change patterns. Do not use these summaries to diagnose a condition or make treatment decisions.</li>
+        <li><strong>Rabbit Reminder.</strong> Saving a reminder records a schedule. It does not confirm delivery. When enabled, email can be delayed, duplicated, blocked or missed. Check the schedule and keep an independent alarm for important commitments.</li>
+    </ul>
+    <p>Do not depend on Happi Rabbit for emergencies, medication, safety monitoring or critical legal, financial or professional deadlines. Keep independent records where accuracy or availability is essential.</p>
+
+    <h2>6. Interruptions, suspension and closure</h2>
+    <p>Maintenance, outages, natural disasters, network failures and interruptions at hosting, authentication or mail providers can affect availability. We may repair, change or discontinue features. Where practical, we will give advance notice of material discontinuation and an opportunity to export affected records. Urgent security or legal circumstances may limit advance notice.</p>
+    <p>We may restrict an account to address abuse, unauthorized access, serious violations or legal obligations. Contact us to ask for review. Include the affected feature, approximate time and support ID if available. Never send passwords or login links.</p>
+    <p>You can stop using the service at any time. Archiving keeps an item. Signing out keeps your account. <strong>Delete Account</strong> removes your live account and its records across all four apps after password confirmation. Export what you need first. Separate standalone accounts, provider records and backup copies are covered in the Privacy Policy.</p>
+
     <h2>7. Warranties and responsibility</h2>
-    <p>To the extent permitted by applicable law, the service is provided as available without implied warranties, and the operator is not responsible for indirect or consequential loss arising from use of the service. These terms do not limit any rights, remedies, or liability that applicable law makes non-waivable.</p>
-    <h2>8. Changes and contact</h2>
-    <p>Updated terms will be posted here with a version and effective date. For material updates, the app may prompt you to review and accept the current terms before continuing. Send service questions, closure requests, or disputes to <a href="mailto:{{ config.POLICY_CONTACT }}">{{ config.POLICY_CONTACT }}</a>.</p>
+    <p>We do not promise uninterrupted access, error-free reports, delivery at a particular moment or recovery of every lost record. To the extent allowed by law, we provide the service as available and disclaim implied warranties of merchantability, fitness for a particular purpose and noninfringement.</p>
+    <p>Where the law allows, we exclude liability for indirect, incidental, special or consequential damages, including indirect losses from missed reminders, interrupted work, incorrect reports or lost data. Nothing in these terms excludes liability for fraud, intentional wrongdoing or other responsibility that applicable law does not allow us to exclude. Your mandatory consumer rights and remedies remain available.</p>
+
+    <h2>8. Changes, support and complaints</h2>
+    <p>We publish revised terms with a version and date. The app requires review when the applicable version changes. For a complaint, correction, access issue or service question, email <a href="mailto:{{ config.POLICY_CONTACT }}">{{ config.POLICY_CONTACT }}</a>. Tell us what happened and what would resolve it. You can request review of our response. Contacting us does not extend any applicable deadline.</p>
     <h2 id="disputes">9. U.S. disputes, arbitration and small claims</h2>
     <p><strong>Scope.</strong> If you live in the United States, you and {{ config.POLICY_OPERATOR }} agree to resolve disputes about Happi Rabbit or these terms arising from events after you first accept this section by binding individual arbitration, subject to the exceptions below. An independent arbitrator decides the dispute instead of a judge or jury. Court review is limited. The Federal Arbitration Act governs this agreement where applicable.</p>
     <p><strong>Exceptions.</strong> Either party may bring an eligible individual claim in small claims court while it stays there, or seek urgent temporary court relief to prevent immediate harm. You may report issues to regulators and exercise any right protected from waiver, including any right to choose court for sexual assault or harassment disputes. Claims or remedies that cannot lawfully be arbitrated, including applicable public injunctive relief, remain available in court.</p>

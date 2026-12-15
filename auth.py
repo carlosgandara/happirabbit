@@ -34,7 +34,7 @@ REFRESH_AGE = timedelta(days=30)
 VERIFICATION_AGE = timedelta(hours=1)
 AUTH_WINDOW_SECONDS = 15 * 60
 ACCOUNT_FAILURE_LIMIT = 5
-TERMS_VERSION = "happi-3"
+TERMS_VERSION = "happi-5"
 PRIVACY_VERSION = TERMS_VERSION
 DEFAULT_ACTIVITIES = (
     ("blue", "#4f8cf7", "Work"), ("green", "#38a169", "Rest"),

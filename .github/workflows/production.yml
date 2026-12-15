@@ -19,6 +19,13 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
       - run: python scripts/production_audit.py --source-only --base "${{ github.event.pull_request.base.sha }}"
       - run: python -m unittest discover -s tests -p test_safeguards.py
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - name: Check account wording, required controls and direct sidebar links
+        run: python -B -m unittest discover -s tests -p test_platform.py -k interface
   release:
     name: production-audit
     needs: source

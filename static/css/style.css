@@ -288,3 +288,14 @@ p { color: #4a5568; margin-bottom: 1.5rem; }
 
 .policy-document { max-width: 46rem; overflow-wrap: anywhere; }
 .policy-document a { color: #78354f; }
+
+.policy-document h1 { line-height: 1.15; font-size: clamp(1.8rem, 5vw, 2.4rem); }
+.policy-document p, .policy-document li + li { margin-top: .7rem; }
+.policy-document .policy-meta { color: #665160; font-size: .95rem; }
+.policy-document .policy-draft { border-left: 4px solid #a65335; padding: .6rem 1rem; background: #ffe9d8; }
+.policy-document a:focus-visible { outline: 3px solid #236962; outline-offset: 3px; }
+@media print {
+    body:has(.policy-document) .nav { display: none; }
+    .policy-document { margin: 0; padding: 0; max-width: none; color: black; }
+    .policy-document h1, .policy-document h2 { break-after: avoid; }
+}

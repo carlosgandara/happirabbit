@@ -3,30 +3,57 @@
 <article class="container policy-document">
     <h1>Happi Rabbit Privacy Policy</h1>
     {% include "_policy_details.html" %}
-    <h2>1. Who handles your information</h2>
-    <p>{{ config.POLICY_OPERATOR }} operates Happi Rabbit. Contact <a href="mailto:{{ config.POLICY_CONTACT }}">{{ config.POLICY_CONTACT }}</a> for privacy questions and requests.</p>
-    <h2>2. Information collected and why</h2>
+    <p>{{ config.POLICY_OPERATOR }} operates Time Tracker, Weekly Rabbit, RabbitDot and Rabbit Reminder under one Happi Rabbit account. This policy covers the combined service. See the <a href="{{ url_for('auth.terms') }}">Terms of Service</a> for the conditions of use.</p>
+    <p><a href="#access">Who can see my data?</a> · <a href="#retention">How long is it kept?</a> · <a href="#requests">How do I make a request?</a></p>
+
+    <h2>1. Information you provide</h2>
     <ul>
-        <li><strong>App records.</strong> Your account stores timer data, weekly goals, dot entries, reminders and their history. This includes dates, schedules, notes you enter where supported, progress and event counts. Labels may reveal private routines or health information. Avoid entering sensitive details, passwords or information about others without permission. When you request a transfer from a prior app, records may be copied after ownership verification. Original copies may remain with that service.</li>
-        <li><strong>Support diagnostics.</strong> The administrator can see account emails, screens visited, recent activity, named controls clicked, estimated active time and technical errors. The dashboard shows recent activity in a 30-day window. Older events become eligible for deletion after 30 days. Cleanup runs in batches during app use, so actual retention may be longer. Interaction logs exclude typed content, passwords, reminder titles and private entries. We use these records for support, reliability and understanding feature use.</li>
-        <li><strong>Account details.</strong> Your email address, verification status, password hash, and account identifier let you sign in and recover your account. The app stores a password hash instead of your plaintext password.</li>
-        <li><strong>Age and policy confirmation.</strong> The app records your account identifier, acceptance timestamp, and document versions to record that you confirmed you were 18 or older and accepted the terms. The form asks for a checkbox confirmation and does not collect your birth date or ID.</li>
-        <li><strong>Tracker data.</strong> Activity labels and colors, session start and stop times, countdowns, and saved durations let the app display your dashboard and restore an active timer across devices.</li>
-        <li><strong>Security and technical data.</strong> The app uses login session identifiers, hashed token data, and a hashed authentication rate-limit key derived in part from the request IP address. Hosting infrastructure may record request and diagnostic information, such as IP addresses and errors, to operate and secure the service.</li>
-        <li><strong>Support.</strong> If you contact the operator, your message and contact information are used to respond and handle your request.</li>
+        <li><strong>Account.</strong> We use your email, account ID, verification status and password hash for access and recovery. We record the time and versions of the policies you accept. You confirm you are at least 18 without providing a birth date or identification document at registration.</li>
+        <li><strong>Time Tracker.</strong> Activity names, icons, colors, start and end times, durations, active timers and countdowns let us calculate totals and restore a timer across devices.</li>
+        <li><strong>Weekly Rabbit.</strong> Goal names, targets, units, schedules and progress entries let us calculate your weekly results.</li>
+        <li><strong>RabbitDot.</strong> Dot names, colors and event times let us show daily counts, history and patterns.</li>
+        <li><strong>Rabbit Reminder.</strong> Titles, due times, time zones, repeat settings and actions such as snoozing and completing a reminder let us manage your schedule and attempt notifications when enabled.</li>
+        <li><strong>Imports and support.</strong> We process files you submit to preview and apply an import. We use messages, attachments and contact details you send us to handle the request. Verified transfers from older apps may copy records into your account.</li>
     </ul>
-    <h2>3. Cookies and email</h2>
-    <p>The app uses essential cookies for form protection, sign-in, and keeping you signed in. Blocking these cookies can prevent account features from working. Happi Rabbit uses transactional email for account verification and password reset. When enabled, reminder emails include the reminder name in the subject and body. Anyone with access to your inbox or notification previews may see it. The app uses first-party activity analytics as described above. The interaction logger does not record screen video or keystrokes.</p>
-    <h2>4. Service providers and disclosures</h2>
-    <p>Service providers may include Railway for hosting, Neon for database storage and authentication, and Brevo for account and reminder emails. If you choose Google sign-in, Google and Neon Auth process sign-in requests. Happi Rabbit uses a verified email and provider identity identifiers to recognize your account. Brevo receives the destination address and email content needed to deliver those messages. Providers may process information in the regions where they operate. Information may also be disclosed where required by law or to address a security or abuse incident.</p>
-    <h2>5. Retention and security</h2>
-    <p>New verification links expire after 1 hour, password-reset links after 15 minutes, and login sessions after up to 30 days. Expiration limits use of these credentials. It does not establish when database rows, provider logs, or backups are removed.</p>
-    <p>Account information, acceptance records, and tracker data stay in the live database while the account remains open, including during periods of inactivity. You can delete individual logs from the Weekly Journal or delete your shared account across all four modules from account settings after confirming your password. If you need help closing an account, email us from the address registered to the account. Once we verify an emailed request, we aim to remove the account and its associated records from the live database within 30 days, except where we need to retain information for a legal obligation, security incident, or dispute.</p>
-    <p>Deleted information may remain in database recovery history and separate backups until those copies expire or are removed. Hosting and email providers retain their own operational logs according to their service settings. Archived items remain stored. Deletion here does not remove email already delivered or copies held by separate legacy apps. Copies you downloaded are yours to manage.</p>
-    <p>Account access controls and password hashing reduce the risk of unauthorized access. Public deployments use HTTPS for account access. Treat downloaded exports as private files and store them securely.</p>
-    <h2>6. Your controls and requests</h2>
-    <p>You can edit activities on the Activities page, delete individual logs from the Weekly Journal, and download tracker records using Export Database. Contact the operator to request access, correction, deletion, or account closure. The operator may verify your identity before handling a request. Depending on local law, you may also request a portable copy, object to processing, ask for restrictions, appeal a denial or complain to your local privacy authority. Identify the affected account and request in your email. Never send passwords, recovery links or verification codes. If you suspect unauthorized access, change your password and contact us promptly. Include the support ID if available.</p>
-    <h2>7. Age eligibility and policy changes</h2>
-    <p>Happi Rabbit is for adults age 18 and older. If you believe someone under 18 provided account information, contact the operator for review. Changes will be posted on this page with a new version and effective date. The app may prompt signed-in users to review material changes.</p>
+    <p>Names and patterns can reveal private routines, health concerns or financial details. Use a neutral label if a title would expose something sensitive. Do not enter passwords, payment card numbers or private information about others without permission.</p>
+
+    <h2>2. Browser information and activity</h2>
+    <p>We use cookies for sign-in, session continuity and protection against unauthorized form submissions. The Google sign-in flow can use temporary browser storage to match a response to the sign-in attempt. Blocking or clearing this storage can interrupt access. Your browser’s time zone helps us display dates and group entries by local day.</p>
+    <p>The app records page visits, named controls used, request outcomes, response times, support IDs and technical errors. While a page is active, the browser sends periodic activity estimates. Inactivity, browser behavior and network interruptions can affect those estimates. They are separate from time you deliberately record with a timer.</p>
+    <p>We use this information for support, security, troubleshooting and understanding feature use. The interaction logger uses predefined control names and generic labels. It does not record screen video, passwords, individual keystrokes or the text you type into a form. Information you submit to save an entry is stored as part of that feature.</p>
+
+    <h2 id="access">3. Who can see your information</h2>
+    <p>The administrator dashboard shows account emails, recently active users, screens visited, named clicks, estimated active time and error details. It requires a designated verified account, a separate permission and administrator mode for that login. Dashboard access is separate from access to the underlying database.</p>
+    <p>People who operate the application, infrastructure and support systems may handle records to investigate problems, maintain storage, restore service, address abuse or fulfill requests. Hosting infrastructure may record IP addresses, request details and errors. The app also uses a hashed identifier derived in part from the request IP for authentication rate limits.</p>
+
+    <h2>4. Providers, messages and disclosures</h2>
+    <ul>
+        <li><strong>Railway</strong> hosts the application and processes network requests and operational logs.</li>
+        <li><strong>Neon</strong> stores account and application records. When you choose Google sign-in, Google and Neon Auth process authentication requests. We use a verified email and identity identifiers to recognize the account.</li>
+        <li><strong>Brevo</strong> receives recipient and message details for verification, recovery and enabled reminder emails. Email providers may process delivery events and link redirects. Reminder titles can appear in subjects, message previews and lock-screen notifications.</li>
+    </ul>
+    <p>Providers may process information outside your country. We may disclose records to comply with lawful requests, protect accounts, investigate abuse or respond to a security incident. If the service changes ownership, records may transfer as part of that transaction subject to applicable notice and privacy requirements.</p>
+    <p>The app uses its own activity reporting. It does not include third-party advertising scripts. When you choose to share an export with another person, spreadsheet service or AI provider, that recipient handles the copy under its own practices.</p>
+
+    <h2 id="retention">5. Retention and deletion</h2>
+    <ul>
+        <li><strong>Account and app records.</strong> Records generally remain while your account is open, including during inactivity. Archived items remain stored. Removing an individual entry affects that entry. Closing the shared account affects all four apps.</li>
+        <li><strong>Activity and errors.</strong> The dashboard covers the most recent 30 days. Older events become eligible for cleanup. Processing runs in batches during use, so older records can remain longer. Removing an activity record also removes its linked error detail.</li>
+        <li><strong>Access credentials.</strong> Verification links expire after one hour and password reset links after 15 minutes. Login sessions last up to 30 days. Expiration prevents further use but does not establish when every related record is erased.</li>
+        <li><strong>Other copies.</strong> Recovery history, separate backups, provider logs, security records, support messages and correspondence about disputes can have different retention periods. We may retain records needed for legal obligations, security investigations or disputes. We do not promise a fixed erasure date for every copy.</li>
+    </ul>
+    <p>After password confirmation, <strong>Delete Account</strong> removes the live profile, app-side login links, sessions, policy acceptance entries, account-linked diagnostics and saved records across all four modules. This does not delete your Google account, unlinked events, independent provider records, older standalone accounts, delivered messages or downloaded copies.</p>
+
+    <h2>6. Security and account protection</h2>
+    <p>We use password hashing, access checks, time-limited login credentials and HTTPS on hosted deployments. No system is immune to loss or unauthorized access. Keep downloaded files private, use a unique password and sign out on shared devices. If you suspect unauthorized access, change your password and contact us promptly. Include a support ID if available. Never send a password, verification code or reset link.</p>
+
+    <h2 id="requests">7. Your choices and requests</h2>
+    <p>You can edit records, remove supported entries, manage reminders, export each module separately or delete your account in account settings. Module exports cover app records. They do not include credentials, support correspondence or all diagnostic records.</p>
+    <p>For access, correction, deletion, portability or review of a decision, contact <a href="mailto:{{ config.POLICY_CONTACT }}?subject=Privacy%20request">{{ config.POLICY_CONTACT }}</a>. Use your registered address if possible. Identify the affected app, the relevant dates and the action you want. Send only what is needed to locate the issue.</p>
+    <p>We will acknowledge your request, verify control of the account before sharing or changing private records, and explain the outcome or any limits. An authorized representative may need to establish their authority. For verified closure requests by email, we aim to remove live account records within 30 days, subject to applicable deadlines and lawful exceptions.</p>
+    <p>To ask for review, reply to the decision and explain what needs another look. Depending on where you live, you may also have rights to object, restrict processing, appeal or complain to a privacy authority. You may exercise applicable privacy rights without retaliation.</p>
+
+    <h2>8. Age and policy changes</h2>
+    <p>Happi Rabbit is for people aged 18 and older. If you believe a minor provided personal information, contact us so we can investigate. We publish changes with a date and version and request review when the applicable version changes.</p>
 </article>
 {% endblock %}

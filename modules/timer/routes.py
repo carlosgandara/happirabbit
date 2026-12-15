@@ -180,7 +180,9 @@ def register(app):
         """Remove an account after the operator verifies its closure request."""
         email = email.strip().lower()
         click.confirm(f"Permanently close the verified account request for {email}?", abort=True)
-        lock_activity_writes()
+        # CLI requests have no g.user_id. Lock the target directly on PostgreSQL.
+        if db.engine.dialect.name == "sqlite":
+            lock_activity_writes()
         user = User.query.filter_by(email=email).with_for_update().first()
         if user is None:
             click.echo("No matching account remains in the live database.")

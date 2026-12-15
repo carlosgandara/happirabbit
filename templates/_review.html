@@ -1,0 +1,22 @@
+<section class="terms-card" aria-labelledby="review-title">
+    <div class="review-brand"><img src="/static/rabbit.svg" alt="" width="46" height="46">Happi Rabbit</div>
+    <h1 id="review-title">Review our updated terms</h1>
+    <p class="review-intro">Please review and accept our terms to continue using Happi Rabbit.</p>
+    {% if message %}<p class="account-message" role="alert">{{ message }}</p>{% endif %}
+    <form method="post" action="{{ url_for('auth.accept_policies') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="terms_version" value="{{ terms_version }}">
+        <input type="hidden" name="privacy_version" value="{{ privacy_version }}">
+        <label class="review-row"><input type="checkbox" name="age_confirmed" value="1" required><span>I confirm I am 18 or older.</span></label>
+        <div class="review-row">
+            <input id="policy-agreed" type="checkbox" name="policy_agreed" value="1" required>
+            <label for="policy-agreed">I agree to the <a href="{{ url_for('auth.terms') }}" target="_blank" rel="noopener">Terms of Service</a> and acknowledge the <a href="{{ url_for('auth.privacy') }}" target="_blank" rel="noopener">Privacy Policy</a>.</label>
+        </div>
+        <div class="review-notice">{% include "_consent_notice.html" %}</div>
+        <button class="review-submit" type="submit">Agree and continue</button>
+    </form>
+    <form method="post" action="{{ url_for('auth.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="review-exit">Sign out</button>
+    </form>
+</section>

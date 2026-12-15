@@ -1,0 +1,33 @@
+main {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: grid;
+    place-items: center;
+    padding: clamp(12px, 4vw, 40px);
+}
+.terms-card {
+    width: min(100%, 460px);
+    padding: 30px clamp(20px, 6vw, 36px) 16px;
+    background: white;
+    border: 1px solid #eedfd8;
+    border-radius: 24px;
+    box-shadow: 0 12px 42px #59243d0d;
+    font: 16px/1.45 system-ui, sans-serif;
+    color: #392439;
+}
+.review-brand { display: flex; align-items: center; justify-content: center; gap: 9px; font-size: 19px; font-weight: 700; }
+.terms-card h1 { margin: 20px 0 8px; text-align: center; font-size: clamp(23px, 5vw, 28px); line-height: 1.2; letter-spacing: -.035em; }
+.terms-card p { margin: 0; color: #665660; }
+.review-intro { text-align: center; font-size: 15px; text-wrap: balance; padding-bottom: 18px; }
+.terms-card .account-message { margin-bottom: 12px; }
+.review-row { display: flex; align-items: flex-start; gap: 12px; padding: 13px 0; border-top: 1px solid #f0e7e4; }
+.review-row input { flex: none; margin-top: 2px; width: 20px; height: 20px; accent-color: #78354f; }
+.terms-card :is(label, input, button) { cursor: pointer; }
+.terms-card a { color: #78354f; text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }
+.review-notice { font-size: 14px; padding: 4px 0 20px; }
+.terms-card button { font: inherit; font-weight: 600; min-height: 46px; border: none; border-radius: 12px; }
+.review-submit { width: 100%; background: #78354f; color: white; }
+.review-submit:hover { background: #59243d; }
+.review-exit { display: block; margin: 4px auto 0; padding: 0 18px; background: transparent; color: #78354f; }
+.review-exit:hover { text-decoration: underline; }
+.terms-card :focus-visible { outline: 3px solid #236962; outline-offset: 3px; }

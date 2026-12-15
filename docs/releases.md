@@ -25,41 +25,10 @@ Before commercial promotion or any storage change, take a consistent encrypted b
 
 Before publishing revised terms or privacy disclosures, review the operator, support contact, privacy controls, retention, dispute terms and privacy request process. A configured email address alone does not establish mailbox verification or legal review. Record outstanding items in the release decision.
 
-## Routine production and commercial launch
+## Production deployment
 
-A routine production request still uses the protected pull request, staging revision, storage and security checks, required tests, container startup and deployed verification. A staging push alone never authorizes production. The audit reads the full diff against the base commit, including both sides of renames. Keep separate release branches for unrelated changes.
-
-| Scope | Eligible work | Required reports |
-| --- | --- | --- |
-| routine | Recognized UI templates, styles, navigation, the exact approved tracking paragraph removal and listed supporting files | storage_verification, rollback, staging_smoke, affected_tests, reference_comparison |
-| account | Recognized account and authentication files, optionally with routine changes | All routine reports plus registration_recovery |
-| commercial | Commercial launch, terms, privacy, schema, tracking, release tooling, unclassified files or mixed work including these | All account reports plus backup_restore, independent_review |
-
-Legal review and monitored mailbox confirmation are advisory for all scopes. Neither requires an evidence report or blocks deployment. For affected account flows verify real registration and recovery from each entry point. Inspect behavior as well as paths. For example, hiding an agreement in CSS requires commercial review. Use RELEASE_SCOPE=account or RELEASE_SCOPE=commercial locally and in the protected GitHub environment to raise the scope. An unset value selects automatic classification. A lower setting cannot downgrade a stricter diff. Remove temporary overrides after the run. A commercial launch always uses the commercial override, including when the last change is cosmetic.
-
-For every production candidate compare user ownership, per-account activity counts and active timers before and after deployment. Document any concurrent user writes. Stop and investigate unexpected differences. Record security and affected workflow checks in affected_tests. Run the existing source checks and container smoke test for all scopes. Routine CI runs interface and module regressions. Higher scopes run the full suite. Keep the protected job in all cases.
-
-## Commercial release preparation
-
-After the owner's explicit final release command, obtain an independent review against the references and approved scope. Verify sign-up, delivery, Google callback, recovery, account isolation and persistence on staging. Capture traceable evidence tied to the full candidate commit. Keep private reports access-controlled.
-
-## Evidence for production updates
-
-Supply RELEASE_EVIDENCE as a GitHub release-approval environment variable and the same JSON in the local audit environment. Use a JSON object with commit (40 lowercase hex characters), verified_at (UTC ISO 8601 timestamp) and an HTTPS report reference for each required key in the scope table. The complete commercial list follows.
-
-- affected_tests
-- backup_restore
-- rollback
-- staging_smoke
-- independent_review
-- reference_comparison
-- registration_recovery
-- storage_verification
-
-Use non-sensitive report references only. Never include access tokens or signed URLs. The check verifies presence, revision and a 24-hour freshness window. A person must open the reports, verify results and, when applicable, the independent reviewer's identity, and reject stale or incomplete evidence. Run the full local readiness audit before authorizing promotion. The hosted job independently checks the staging health revision. It does not have Railway credentials.
-
-Mark the PR ready only after these checks. Inspect the exact diff including workflows and dependencies. GitHub starts the environment job automatically after source checks pass. The protected job runs evidence checks, automated tests, Docker build and a disposable startup check. If any step fails, correct the issue and repeat affected checks. Never merge a failed or unreviewed revision.
-
-After merge, check the Actions verification job and Railway deployment. Verify the exact main revision, health, sign-in, saved data and critical workflows. If verification fails, stop further promotions and record the incident. Prefer a reviewed revert PR when compatible. A code rollback does not restore lost database writes. Storage recovery requires separate authorization, a verified backup and reconciliation of newer records. Tag a release only after verification.
-
-GitHub rules do not prevent direct Railway CLI uploads, manual redeploys or administrators editing provider settings. Restrict provider membership and deployment tokens separately. Do not store production deployment credentials in pull-request workflows.
+1. **Database preservation.** Verify the existing storage settings and compare account ownership, saved records and active timers before and after deployment. Investigate unexpected differences immediately.
+2. **Security.** Keep branch protection, secret scanning, isolation and access tests enabled. Production credentials stay out of the pull request workflow.
+3. **Functionality.** After staging serves the exact commit and the local audit passes, mark the pull request ready. GitHub runs the tests automatically. No separate approval click, report links or cosmetic review are required.
+4. **Startup.** GitHub builds and starts the container against disposable storage. Merge the tested commit through the protected PR only after checks pass. Confirm Railway serves the merged main revision and sign-in page.
+5. **Rollback.** Record the previous working revision. If verification fails, stop promotion and use a compatible revert through the protected path. Never roll back database contents as a side effect of deploying code.

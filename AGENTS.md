@@ -1,5 +1,13 @@
 # Happi Rabbit engineering rules
 
+## Avoid overengineering
+
+- Use the simplest solution that meets the current request. Reuse working code and tools. Do not build for hypothetical future needs.
+- Keep unrelated changes out of the same deployment. A menu or wording fix should not carry a database migration or a release workflow redesign.
+- Match verification to the risk of the change. Automate repeatable checks and reuse passing results for the same revision. Do not ask the user to prepare reports that existing tools can generate.
+- Before adding a new mandatory report, approval, deployment blocker, dependency or service, identify the specific failure it prevents, explain why existing safeguards are insufficient and obtain explicit user approval. Never turn a recommendation into a requirement on your own.
+- Preserve data integrity, security, startup checks and rollback capability. If an existing safeguard blocks routine work unnecessarily, identify the exact rule and propose the smallest correction. Do not silently bypass it.
+
 ## Commercial product requirements
 
 Happi Rabbit is a commercial service for real customers. Apply these rules to every module, future application and change, including prototypes intended for production.
@@ -93,7 +101,7 @@ When the user designates a working reference, treat it as the implementation bas
 ## Approved differences and independent review
 
 Default to reuse. Before changing a reference-based application, maintain APPROVED-DIFFERENCES.md with the user's specific authorization for each exception. Silence, prior drift and agent recommendations do not grant approval. Block changes outside the list. Compare shared components, settings, routes, authentication, dependencies, navigation and workflows automatically. Keep source-based comparisons for shared implementations and regression tests for behavior.
-Before release, have a second agent independently inspect the actual candidate against the reference and approved list. The implementer cannot sign for that reviewer. Require a recorded decision tied to the reviewed source, evidence and findings. Re-review changed candidates. Block release on missing review, unresolved findings or unapproved differences. No agent may approve an exception on the user's behalf.
+For non-cosmetic final releases, have a second agent independently inspect the actual candidate against the reference and approved list. The implementer cannot sign for that reviewer. Require a recorded decision tied to the reviewed source, evidence and findings. Re-review changed candidates. Block release on missing review, unresolved findings or unapproved differences. No agent may approve an exception on the user's behalf.
 
 ## Development edits and final release
 
@@ -101,18 +109,17 @@ Before release, have a second agent independently inspect the actual candidate a
 - Start the final release process only when the user explicitly commands “final release” for the current work, case-insensitively. Questions, quotations, examples, prior instructions for another release, completed tasks and agent judgment never trigger it.
 - “Push to Railway” and “deploy” authorize routine deployment only. A Git push request authorizes the requested push. Neither starts final release. Reuse prior comparisons within scope and skip full local suites, independent reviews and release fingerprints during iteration.
 - For routine deployments, retain required storage checks and automatic safeguards, verify the deployed revision and startup, and report the result. If a mandatory gate requires final release work, report that specific blocker without bypassing it or automatically starting final release.
-- At final release, verify reference compliance for the combined changes, obtain one independent review, run full automated checks through the required release pipeline, deploy and verify the production revision and critical workflows. Reuse passing results for the same revision. Do not duplicate full suites locally or through the reviewer.
-- Keep mandatory release gates enabled. If the candidate changes after review, refresh affected evidence and rerun required checks before deployment. For cosmetic-only releases, limit independent review to changed files.
+- At final release, verify reference compliance for the combined changes, obtain one independent review for non-cosmetic changes, run full automated checks through the required release pipeline, deploy and verify the production revision and critical workflows. Reuse passing results for the same revision. Do not duplicate full suites locally or through the reviewer.
+- Keep mandatory release gates enabled. If the candidate changes after review, refresh affected evidence and rerun required checks before deployment. Cosmetic changes require no independent review.
 
 ## Routine production updates and commercial launch
 
 - Keep routine fixes separate from commercial changes. Compare the entire proposed revision with current main. Never bundle new policies, data collection or schema changes into a menu fix. Split mixed work before staging if the owner wants only the fix. Never remove a required disclosure or control to qualify.
-- For an explicitly requested routine production update, require the protected PR, verified storage and user data preservation, security checks, rollback plan, affected tests, staging and startup checks. Pending legal review and a pending public mailbox may stay open for routine fixes. Test registration, verification, both Google paths and recovery when account flows change.
-- For commercial launch set RELEASE_SCOPE=commercial locally and in the protected environment. Require full registration and recovery, backup restore, independent review and all routine checks. Use the stricter path for material policy, tracking, schema, payment or unclassified changes. Keep the explicit final release trigger and all protections. Never claim a routine deployment establishes launch readiness.
-- Follow docs/releases.md for exact evidence. The owner checks actual behavior in the diff and raises scope if a template or style affects account access, security or disclosures.
+- Apply the five Happi Rabbit safeguards in docs/releases.md. Preserve data, check security, automate functionality tests, verify startup and keep a rollback path. Use actual check results. Do not require manual report links, a GitHub approval click or independent review for cosmetic updates.
+- Keep the explicit final release trigger for commercial launch work. Test registration and recovery when those flows change.
 
 ## Production safeguards
 
 Before changing an application, verify the existing architecture, linked environments, security, storage, migrations, monitoring and recovery. Run python scripts/production_audit.py for a read-only readiness report. Record gaps. An incomplete release does not stop isolated development. Never infer a passing check from a document or the existence of a file.
 
-Keep development on feature branches and isolated storage. Do not push directly to main or upload production builds using the Railway CLI. Keep local checks scoped. Only the explicit final release command starts commercial launch work. An explicit routine production deployment request permits gathering the applicable routine evidence and proceeding through the automated GitHub environment. Do not require a separate deployment approval click. Never approve your own work, fabricate evidence, disable protection or use a different deployment path to bypass a failure. Follow docs/releases.md and check the deployed revision after merge.
+Keep development on feature branches and isolated storage. Do not push directly to main or upload production builds using the Railway CLI. Keep local checks scoped. Only the explicit final release command starts commercial launch work. An explicit routine production deployment request permits running the automated checks and proceeding through the automated GitHub environment. Do not require a separate deployment approval click. Never approve your own work, fabricate evidence, disable protection or use a different deployment path to bypass a failure. Follow docs/releases.md and check the deployed revision after merge.

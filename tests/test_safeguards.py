@@ -1,5 +1,5 @@
 import unittest
-from datetime import datetime, timezone, timedelta
+from unittest.mock import patch
 from scripts import production_audit as gate
 
 
@@ -32,58 +32,21 @@ class Safeguards(unittest.TestCase):
         self.assertFalse(gate.migrations_changed([("D", "migrations/001_baseline.md")]))
         self.assertTrue(gate.migrations_changed([("M", "README.md")]))
 
-    def test_evidence_bound_to_candidate_and_time(self):
-        now = datetime.now(timezone.utc)
+    def test_ci_checks_live_revision_without_manual_reports(self):
         sha = "a" * 40
-        record = dict.fromkeys(gate.EVIDENCE, "https://example.invalid/test")
-        record.update(commit=sha, verified_at=now.isoformat())
-        self.assertTrue(gate.evidence_ok(record, sha, now))
-        self.assertFalse(gate.evidence_ok(record, "b"*40, now))
-        self.assertFalse(gate.evidence_ok(record, sha, now+timedelta(days=2)))
-        self.assertFalse(gate.evidence_ok(record, sha, now-timedelta(minutes=5)))
-        for field in gate.EVIDENCE:
-            self.assertFalse(gate.evidence_ok({k:v for k,v in record.items() if k != field}, sha, now))
-
-    def test_release_scope(self):
-        menu = ["VERSION", "templates/_family.html", "static/css/family.css"]
-        self.assertEqual(gate.release_scope(menu), "routine")
-        self.assertEqual(gate.release_scope(menu, "commercial"), "commercial")
-        self.assertEqual(gate.release_scope(menu, "account"), "account")
-        self.assertEqual(gate.release_scope(menu + ["auth.py"], "routine"), "account")
-        notice = menu + ["templates/_consent_notice.html"]
-        self.assertEqual(gate.release_scope(notice, notice_removal=True), "routine")
-        self.assertEqual(gate.release_scope(notice), "commercial")
-        for name in ("templates/privacy.html", "templates/terms.html", "models.py",
-                     "modules/consent.py", "migrations/003_change.sql", "unrecognized.py",
-                     ".github/workflows/production.yml"):
-            self.assertEqual(gate.release_scope(menu + ["auth.py", name], "routine"), "commercial")
-        self.assertEqual(gate.release_scope([]), "commercial")
-        with self.assertRaises(ValueError):
-            gate.release_scope(menu, "skip")
-
-    def test_routine_evidence_preserves_required_checks(self):
-        sha = "a"*40
-        now = datetime.now(timezone.utc)
-        record = dict.fromkeys(gate.ROUTINE, "https://example.invalid/test")
-        record.update(commit=sha, verified_at=now.isoformat())
-        self.assertTrue(gate.evidence_ok(record, sha, now, "routine"))
-        for key in ("storage_verification", "rollback", "staging_smoke", "affected_tests", "reference_comparison"):
-            partial = {k:v for k,v in record.items() if k != key}
-            self.assertFalse(gate.evidence_ok(partial, sha, now, "routine"))
-        self.assertFalse(gate.evidence_ok(record, sha, now, "account"))
-        record["registration_recovery"] = "https://example.invalid/account"
-        self.assertTrue(gate.evidence_ok(record, sha, now, "account"))
-        self.assertFalse(gate.evidence_ok(record, sha, now, "commercial"))
-
-    def test_commercial_reports_without_mailbox_or_legal_documents(self):
-        now = datetime.now(timezone.utc)
-        sha = "b"*40
-        reports = ("storage_verification", "rollback", "staging_smoke", "affected_tests",
-                   "reference_comparison", "registration_recovery", "backup_restore", "independent_review")
-        record = dict.fromkeys(reports, "https://example.invalid/report")
-        record.update(commit=sha, verified_at=now.isoformat())
-        self.assertTrue(gate.evidence_ok(record, sha, now, "commercial"))
-        self.assertEqual(set(gate.EVIDENCE), set(reports))
+        staging = "https://happirabbit-staging.up.railway.app"
+        with patch.dict(gate.os.environ, {"STAGING_URL": staging}, clear=True), \
+             patch.object(gate.sys, "argv", ["audit", "--ci"]), \
+             patch.object(gate, "source", return_value=[("source", True)]), \
+             patch.object(gate, "run", return_value=sha), \
+             patch.object(gate, "staged_revision") as live, patch("builtins.print"):
+            live.return_value = True
+            self.assertEqual(gate.main(), 0)
+            live.assert_called_once_with(staging, sha)
+            live.return_value = False
+            self.assertEqual(gate.main(), 1)
+            live.side_effect = TimeoutError()
+            self.assertEqual(gate.main(), 1)
 
     def test_automatic_environment(self):
         env = dict(can_admins_bypass=False, protection_rules=[])

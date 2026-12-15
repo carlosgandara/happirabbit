@@ -12,3 +12,6 @@ On December 14, 2026 the user requested a modular monolith, one repository, logi
 
 ### Returning-user review and direct navigation
 Production 6f67c73 renders the shared tracking paragraph, large mascot and duplicate links. Owner requested a compact branded review card, inline policy links, age check, agreement and sign out, plus the direct sidebar from 763d0bb. Preserve the U.S. dispute notice and both required fields. No changes to policy versions, account ownership, registration logic or storage. Reuse the existing protected workflow, audit, baseline marker and health revision from 763d0bb because main lacks the required production check. Test the rendered interface, form rejection, acceptance, logout, direct navigation and persistence. Keep commercial policy and storage changes on the original branch.
+
+### Automated production checks
+Owner requested replacing the eight manual report links in 775ef8f with the five Happi Rabbit safeguards. Preserve protected GitHub checks, staging verification and deployment through main. No runtime, database or policy changes in this workflow adjustment.

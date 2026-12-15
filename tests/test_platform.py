@@ -164,7 +164,9 @@ class Platform(unittest.TestCase):
         from datetime import datetime
         with app.test_request_context(headers={"X-Real-IP":"203.0.113.7"},
                                       environ_base={"REMOTE_ADDR":"127.0.0.1"}):
-            with patch.dict(app.config, TRUST_EDGE_IP=False):
+            with patch.dict(app.config, TRUST_EDGE_IP=False, BEHIND_RAILWAY=True):
+                self.assertIsNone(client_ip())
+            with patch.dict(app.config, TRUST_EDGE_IP=False, BEHIND_RAILWAY=False):
                 self.assertEqual(client_ip(),"127.0.0.1")
             with patch.dict(app.config, TRUST_EDGE_IP=True):
                 self.assertEqual(client_ip(),"203.0.113.7")

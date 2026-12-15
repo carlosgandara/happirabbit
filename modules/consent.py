@@ -11,6 +11,8 @@ COOKIE = "hr_consent_browser"
 
 
 def client_ip():
+    if current_app.config["BEHIND_RAILWAY"] and not current_app.config["TRUST_EDGE_IP"]:
+        return None
     raw = request.headers.get("X-Real-IP") if current_app.config["TRUST_EDGE_IP"] else request.remote_addr
     try:
         return str(ip_address(raw)) if raw and "%" not in raw else None

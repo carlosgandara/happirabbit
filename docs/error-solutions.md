@@ -29,3 +29,12 @@ The rendered form test also exposed an outdated week endpoint comparison hiding 
 ## 2026-12-14 · Production Google sign-in could not start
 
 Production returned HTTP 403 INVALID_CALLBACKURL on Neon Auth social sign-in before account matching. Local and staging requests returned 200. The production branch trusted the older app origins but omitted the combined service. Added https://happirabbit-production.up.railway.app to its trusted domains without removing existing entries. Confirmed the list, repeated the same start request with HTTP 200 and verified the deployed sign-in button redirected to accounts.google.com. Startup failure resolved. Google authentication, callback and signed-in app session remain unverified because browser permissions block access to Google. Before each domain change verify the exact origin on the correct branch, test signup and sign-in callbacks separately and confirm the returning account can access its data. Do not log tokens or full callback URLs.
+
+### 2026-12-14 · PostgreSQL migration rehearsal · resolved
+Staging rehearsal stopped at SET LOCAL ROLE with insufficient privilege. The migration role lacked permission to assume the application role. The trial transaction rolled back. Verify each required grant with has_table_privilege and test read access separately through the actual application connection. Both checks passed without expanding role membership. Use this procedure for isolated roles.
+
+### 2026-12-14 · Staging Brevo probe · open
+Revision 400d127 started and served the expected policy. Brevo returned HTTP 401 for outbound IP 152.55.182.32. Email delivery remains unverified. Check the authorized IP list, authorize the staging address and repeat the probe and disposable delivery test. Check the outbound address after each deploy.
+
+### 2026-12-14 · Missing history after consolidation · resolved for reported account
+A verified user saw empty history in the combined service. The earlier import covered one selected account. Source data remained in the standalone databases. Matched verified issuer and subject across all three accounts, encrypted and verified a consistent snapshot of each affected data set, rehearsed on a copy and merged only missing records in a serializable transaction. A fresh production read matched source activities, timer history, goals and progress with preserved active session. Before cutover reconcile each authorized account separately, never match on email alone, and distinguish a partial import from a complete migration.

@@ -28,3 +28,6 @@ Production 6f67c73 renders the shared tracking paragraph, large mascot and dupli
 
 ### Automated production checks
 Owner requested replacing the eight manual report links in 775ef8f with the five Happi Rabbit safeguards. Preserve protected GitHub checks, staging verification and deployment through main. No runtime, database or policy changes in this workflow adjustment.
+
+### Invalid form token on RabbitDot
+The owner requested a fix for rejected submissions on /dots/. Compare production 63333cc with 1049750. Restore the shared csrf_token field, matching standalone forms and weekly handler, including the correct weekly endpoint needed to render the create form. Preserve the global CSRF check, account isolation and event deduplication. Test submitted HTML fields, rejection and persisted journal counts.

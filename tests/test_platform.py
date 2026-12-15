@@ -49,7 +49,6 @@ class Platform(unittest.TestCase):
     def post(self,path,**fields):
         with self.client.session_transaction() as session:
             fields.setdefault("csrf_token",session["csrf_token"])
-            fields.setdefault("token",session["csrf_token"])
         return self.client.post(path,data=fields)
 
     def register(self,email,admin=False):
@@ -181,6 +180,20 @@ class Platform(unittest.TestCase):
         self.post("/logout")
         self.assertEqual(self.client.get("/admin").status_code,303)
 
+    def rendered_fields(self, path, action):
+        html = self.client.get(path).get_data(as_text=True)
+        forms = re.findall(r'<form\b.*?</form>', html, re.S)
+        for form in forms:
+            fields = dict(re.findall(r'<input type="hidden" name="(\w+)" value="([^"]*)"', form))
+            day = re.search(r'<input name="day" type="date" value="([^"]+)"', form)
+            if day:
+                fields["day"] = day[1]
+            if f'<button name="action" value="{action}"' in form:
+                fields["action"] = action
+            if fields.get("action") == action:
+                return fields
+        self.fail(f"Missing {action} form on {path}")
+
     def test_modules(self):
         page=self.register("test@example.invalid")
         self.assertNotIn(b"How would you like",page.data)
@@ -196,11 +209,29 @@ class Platform(unittest.TestCase):
             ("/weekly/week",dict(name="Read",unit="pages",target=20)),
             ("/dots/dots",dict(name="Coffee",color="#99e1c6")),
             ("/reminders/reminders",dict(name="Call",when=(datetime.now(UTC)+timedelta(days=2)).strftime("%Y-%m-%dT%H:%M"),cadence="daily"))]:
-            self.assertEqual(self.post(path,action="create",**data).status_code,303,path)
+            inputs = self.rendered_fields(path, "create")
+            self.assertEqual(self.client.post(path, data={**inputs, **data}).status_code, 303, path)
+        tap = self.rendered_fields("/dots/", "log")
+        missing = {k:v for k,v in tap.items() if k != "csrf_token"}
+        for invalid in (missing, {**missing, "csrf_token":"wrong"}):
+            self.assertEqual(self.client.post("/dots/", data=invalid).status_code, 400)
+        self.assertIn(b"Coffee, 0 today", self.client.get("/dots/").data)
+        for _ in range(2):
+            self.assertEqual(self.client.post("/dots/", data=tap).status_code, 303)
+        self.assertIn(b"Coffee, 1 today", self.client.get("/dots/").data)
+        journal = self.client.get("/dots/journal").data
+        self.assertEqual(journal.count(b'class="event"'), 1)
+        self.assertIn("csrf_token", self.rendered_fields("/dots/journal", "add"))
         for base,label in [("/weekly",b"Read"),("/dots",b"Coffee"),("/reminders",b"Call")]:
             self.assertIn(label,self.client.get(base+"/").data)
             for tail in ("/report","/backup","/import"):
                 self.assertEqual(self.client.get(base+tail).status_code,200,base+tail)
+        progress = self.rendered_fields("/weekly/", "log")
+        self.assertEqual(self.client.post("/weekly/", data={**progress, "amount":"2"}).status_code,303)
+        self.assertIn(b"Read", self.client.get("/weekly/journal").data)
+        done = self.rendered_fields("/reminders/", "done")
+        self.assertEqual(self.client.post("/reminders/", data=done).status_code,303)
+        self.assertIn(b"Call", self.client.get("/reminders/history").data)
         self.post("/logout")
         self.client.get("/login")
         self.post("/login",email="test@example.invalid",password=PW)

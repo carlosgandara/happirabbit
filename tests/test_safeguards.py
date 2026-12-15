@@ -1,0 +1,56 @@
+import unittest
+from unittest.mock import patch
+from scripts import production_audit as gate
+
+
+class Safeguards(unittest.TestCase):
+    def test_production_cannot_pass_as_staging(self):
+        for origin in ("", gate.ORIGIN, "http://127.0.0.1", "https://user@example.org"):
+            self.assertFalse(gate.staged_revision(origin, "a"*40))
+
+    def test_shared_mail_keeps_identity_isolated(self):
+        prod = dict(NEON_AUTH_LINKING="1", ENABLE_EMAIL="1", EMAIL_FROM="test@example.invalid", BREVO_API_KEY="dummy",
+                    NEON_AUTH_BASE_URL="https://prod.invalid", SECRET_KEY="a", JWT_SECRET_KEY="b")
+        stage = dict(prod, RAILWAY_PROJECT_ID=gate.PROJECT, RAILWAY_ENVIRONMENT_NAME="staging",
+                     NEON_AUTH_BASE_URL="https://stage.invalid", SECRET_KEY="c", JWT_SECRET_KEY="d")
+        self.assertTrue(gate.settings_ok(stage, prod))
+        self.assertFalse(gate.settings_ok(dict(stage, BREVO_API_KEY=""), prod))
+        for url in ("", "http://stage.invalid", "https://PROD.invalid:443/", "https://prod.invalid/auth"):
+            self.assertFalse(gate.settings_ok(dict(stage, NEON_AUTH_BASE_URL=url), prod))
+        self.assertFalse(gate.settings_ok(stage, dict(prod, NEON_AUTH_BASE_URL="")))
+        for field in ("NEON_AUTH_BASE_URL", "SECRET_KEY", "JWT_SECRET_KEY"):
+            self.assertFalse(gate.settings_ok(dict(stage, **{field: prod[field]}), prod))
+
+    def test_versions(self):
+        self.assertGreater(gate.version("1.10.0"), gate.version("1.9.9"))
+        for value in ("1", "01.2.3", "latest"):
+            with self.assertRaises(ValueError):
+                gate.version(value)
+
+    def test_migration_required_and_history_protected(self):
+        self.assertFalse(gate.migrations_changed([("M", "models.py")]))
+        self.assertFalse(gate.migrations_changed([("D", "migrations/001_baseline.md")]))
+        self.assertTrue(gate.migrations_changed([("M", "README.md")]))
+
+    def test_ci_checks_live_revision_without_manual_reports(self):
+        sha = "a" * 40
+        staging = "https://happirabbit-staging.up.railway.app"
+        with patch.dict(gate.os.environ, {"STAGING_URL": staging}, clear=True), \
+             patch.object(gate.sys, "argv", ["audit", "--ci"]), \
+             patch.object(gate, "source", return_value=[("source", True)]), \
+             patch.object(gate, "run", return_value=sha), \
+             patch.object(gate, "staged_revision") as live, patch("builtins.print"):
+            live.return_value = True
+            self.assertEqual(gate.main(), 0)
+            live.assert_called_once_with(staging, sha)
+            live.return_value = False
+            self.assertEqual(gate.main(), 1)
+            live.side_effect = TimeoutError()
+            self.assertEqual(gate.main(), 1)
+
+    def test_automatic_environment(self):
+        env = dict(can_admins_bypass=False, protection_rules=[])
+        self.assertTrue(gate.automatic_environment(env))
+        self.assertFalse(gate.automatic_environment(dict(env, can_admins_bypass=True)))
+        env["protection_rules"].append({"type": "required_reviewers"})
+        self.assertFalse(gate.automatic_environment(env))

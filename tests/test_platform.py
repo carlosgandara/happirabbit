@@ -2,6 +2,7 @@
 import os,tempfile,secrets,unittest,re
 from unittest.mock import patch
 from pathlib import Path
+from html.parser import HTMLParser
 from urllib.parse import urlparse
 temp=tempfile.TemporaryDirectory()
 os.environ.update(DATABASE_URL="sqlite:///"+(Path(temp.name)/"platform.db").as_posix(),
@@ -21,6 +22,25 @@ PW="TestSample123!"
 @app.get("/_fixture_failure")
 def fail_sample():
     raise ValueError("never-store-secret")
+
+class Interface(HTMLParser):
+    """Compare customer-facing text and controls without recording tokens."""
+    def __init__(self, html):
+        super().__init__()
+        self.words, self.fields, self.links = [], [], []
+        self.feed(html)
+
+    def handle_data(self, text):
+        if text.strip():
+            self.words.append(" ".join(text.split()))
+
+    def handle_starttag(self, tag, attributes):
+        attrs = dict(attributes)
+        if tag == "input" and attrs.get("type") != "hidden":
+            self.fields.append((attrs.get("name"), "required" in attrs))
+        if tag == "a":
+            self.links.append((attrs.get("aria-label"), attrs.get("href")))
+
 
 class Platform(unittest.TestCase):
     def setUp(self):
@@ -46,6 +66,92 @@ class Platform(unittest.TestCase):
                 db.session.commit()
         self.assertEqual(self.post("/login",email=email,password=PW).status_code,303)
         return self.client.get("/",follow_redirects=True)
+
+    def test_interface_account_copy(self):
+        from auth import render_form
+        notice = ["U.S. users", "— The terms include individual arbitration and a class action waiver, "
+                  "with a small claims exception and a", "30-day opt-out", "."]
+        agreement = ["I agree to the Terms of Service and acknowledge the Privacy Policy.",
+                     "Terms of Service", "Privacy Policy"]
+        consent = notice + ["I confirm that I am 18 years of age or older."] + agreement
+        checks = ["age_confirmed", "policy_agreed"]
+        credentials = ["email", "password"]
+        expected = {
+            "/login": (["Sign in", "Email", "Password", "Sign in", "Continue with Google",
+                        "Create an account", "Forgot password?", "Less chaos. More hops.",
+                        "Terms of Service", "Privacy Policy"], credentials),
+            "/register": (["Give me my time back.", "Register", "Email", "Password"] + consent +
+                          ["Register", "Sign up with Google", "Sign in", "Forgot password?"], credentials + checks),
+            "/neon-account/signup": (["Create account with Google"] + notice +
+                ["Finish setting up your account", "Create a Happi Rabbit password",
+                 "Choose a password for Happi Rabbit. You’ll use it to confirm changes like deleting your account.",
+                 "I am 18 or older."] + agreement + ["Create Happi Rabbit Account", "Continue with Google"],
+                ["password"] + checks),
+            "/neon-account/signin": (["Continue with Google", "Choose the Google account you used to register.",
+                                      "Continue with Google", "Create account with Google"], []),
+            "/accept-policies": (["Review our updated terms", "Please review and accept our terms to continue using Happi Rabbit.",
+                "I confirm I am 18 or older.", "I agree to the", "Terms of Service", "and acknowledge the",
+                "Privacy Policy", "."] + notice + ["Agree and continue", "Sign out"], checks),
+        }
+        with patch.dict(app.config, NEON_AUTH_LINKING=True, NEON_AUTH_BASE_URL="https://id.example.invalid"):
+            for path, (words, fields) in expected.items():
+                with self.subTest(path=path):
+                    if path == "/accept-policies":
+                        with app.test_request_context(path):
+                            page = Interface(render_form("Review account terms")[0])
+                    else:
+                        response = self.client.get(path)
+                        self.assertEqual(response.status_code, 200)
+                        page = Interface(response.get_data(as_text=True))
+                    self.assertEqual(page.words, ["Happi Rabbit", "Happi Rabbit"] + words)
+                    self.assertEqual(page.fields, [(field, True) for field in fields])
+                    if path != "/neon-account/signin":
+                        for href in ("/privacy", "/terms"):
+                            self.assertIn((None, href), page.links)
+        policy = self.client.get("/privacy").get_data(as_text=True)
+        for detail in ("named controls", "The administrator can see", "30 days"):
+            self.assertIn(detail, policy)
+
+    def test_interface_direct_sidebar(self):
+        self.register("sidebar@example.invalid")
+        links = [("Time Tracker", "/timer"), ("Weekly Rabbit", "/weekly/"),
+                 ("RabbitDot", "/dots/"), ("Rabbit Reminder", "/reminders/")]
+        for path in ["/"] + [url for _, url in links]:
+            with self.subTest(path=path):
+                html = self.client.get(path).get_data(as_text=True)
+                rails = re.findall(r'<aside[^>]*aria-label="Rabbit apps"[^>]*>.*?</aside>',html,re.S)
+                self.assertEqual(len(rails), 1)
+                self.assertNotIn("popover", rails[0])
+                self.assertFalse(re.search(r'<button[^>]*(?:popovertarget="hr-drawer"|aria-label="Open app menu")', html))
+                actual = Interface(rails[0]).links
+                for link in links:
+                    self.assertEqual(actual.count(link), 1)
+
+
+    def test_interface_review_submission(self):
+        from models import PolicyAcceptance
+        email="review@example.invalid"
+        self.register(email)
+        with app.app_context():
+            uid=User.query.filter_by(email=email).one().id
+            PolicyAcceptance.query.filter_by(user_id=uid).delete()
+            db.session.commit()
+        self.assertTrue(self.client.get("/timer").location.endswith("/accept-policies"))
+        page=self.client.get("/accept-policies")
+        self.assertEqual(page.status_code,200)
+        self.assertEqual(page.data.count(b'href="/terms"'),1)
+        self.assertEqual(page.data.count(b'href="/privacy"'),1)
+        self.assertIn(b'/terms#disputes',page.data)
+        self.assertNotIn(b'tracking-note',page.data)
+        fields=dict(terms_version=TERMS_VERSION, privacy_version=PRIVACY_VERSION,
+                    policy_agreed="1", age_confirmed="1")
+        for key in fields:
+            self.assertEqual(self.post("/accept-policies",**{**fields,key:""}).status_code,400)
+        self.assertEqual(self.client.post("/accept-policies",data=fields).status_code,400)
+        self.assertEqual(self.post("/accept-policies",**fields).status_code,303)
+        self.assertEqual(self.client.get("/timer").status_code,200)
+        self.post("/logout")
+        self.assertEqual(self.client.get("/timer").status_code,303)
 
     def test_admin(self):
         page=self.register(diag.ADMIN,True)

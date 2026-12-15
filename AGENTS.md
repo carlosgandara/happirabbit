@@ -1,5 +1,25 @@
 # Happi Rabbit engineering rules
 
+## Avoid overengineering
+
+- Use the simplest solution that meets the current request. Reuse working code and tools. Do not build for hypothetical future needs.
+- Keep unrelated changes out of the same deployment. A menu or wording fix should not carry a database migration or a release workflow redesign.
+- Match verification to the risk of the change. Automate repeatable checks and reuse passing results for the same revision. Do not ask the user to prepare reports that existing tools can generate.
+- Before adding a new mandatory report, approval, deployment blocker, dependency or service, identify the specific failure it prevents, explain why existing safeguards are insufficient and obtain explicit user approval. Never turn a recommendation into a requirement on your own.
+- Preserve data integrity, security, startup checks and rollback capability. If an existing safeguard blocks routine work unnecessarily, identify the exact rule and propose the smallest correction. Do not silently bypass it.
+
+## Commercial product requirements
+
+Happi Rabbit is a commercial service for real customers. Apply these rules to every module, future application and change, including prototypes intended for production.
+
+- Before implementation, identify affected customer workflows, existing reference behavior, failure and recovery paths, and data ownership. Preserve one shared account and direct, always-visible left sidebar navigation at all screen sizes. Obtain approval before adding steps, customer-facing text, providers or features outside the request.
+- Design for keyboard and touch access, mobile layouts, readable errors, retry safety and predictable outcomes. Protect customer records across concurrent edits, imports, upgrades and rollback. Keep diagnostics useful without recording private content. Verify access isolation and customer recovery using disposable data.
+- For affected services, account for cost, availability, growth, timeouts, duplicate delivery, monitoring, alerts and human support. Check commercial rights and attribution requirements for new dependencies, illustrations, fonts and other assets before shipping.
+- For every change affecting collection, use, access, sharing, storage, retention, deletion, account rights or service commitments, compare the implementation with the Terms, Privacy Policy and docs/privacy-operations.md. Update disclosures together with the affected behavior. Keep a versioned copy of published policies. Increment the affected policy versions for material changes and verify acceptance through password and Google setup and returning-user review.
+- Keep personal addresses and credentials out of public policy settings. Before commercial launch or publication of revised legal policies confirm the operator, jurisdiction, working domain, actual retention and provider settings and privacy-request handling. Track inbox verification and legal review as advisory follow-ups. Neither blocks deployment. Record evidence and unresolved items in the release decision. A placeholder address, a template or a passing test cannot establish legal compliance.
+- Commercial use alone does not authorize billing. Before offering paid plans, obtain explicit approval for pricing, renewal, cancellation, refunds and tax handling. Verify disclosures, consent, payment failure and cancellation behavior against the actual checkout before enabling it.
+- Keep iteration checks focused on affected paths. Follow the existing final release gate. Do not claim readiness from successful startup alone.
+
 ## Architecture before implementation
 
 - Apply senior engineering judgment. Identify the product goal, existing code, costs, data risks and operational requirements before implementing. Compare the simplest viable architecture against alternatives. Explain material choices, challenge unnecessary complexity and document user-authorized changes.
@@ -14,6 +34,14 @@
 - Before adding text, controls or steps, identify the user's immediate task and what they need to complete it. Omit unnecessary explanations and implementation details. A request for an administrator feature does not authorize new customer-facing copy. Obtain approval for additions outside the agreed scope.
 - Keep sign-in focused on credentials, Google sign-in, registration, recovery and policy links. Explain data collection, administrator access and retention in the Privacy Policy. Preserve required notices, timely disclosures and consent. Verify retention claims against actual enforcement.
 - Before handing off a UI change, compare the rendered result with the approved design on desktop and mobile. Check wording, hierarchy, readability, keyboard access and overflow. Correct unrequested additions within the changed scope and flag unresolved differences.
+
+## Prevent unrequested interface changes
+
+- Before editing shared templates, trace every page that includes them. Record the exact requested difference. Do not turn internal logging, admin controls or implementation details into customer-facing messages.
+- Keep detailed analytics disclosures in the Privacy Policy. Do not add analytics paragraphs to sign-in, registration, Google setup or returning policy review. If a separate notice is required, document its basis and obtain the owner's wording approval before changing those screens. Keep any required disclosures and confirmations in place.
+- Keep the app links permanently visible in one left sidebar, including narrow and short screens. Each app must open directly. No menu opener, expandable drawer or intermediate chooser.
+- Run the affected interface checks with `python -B -m unittest discover -s tests -p test_platform.py -k interface`. Review desktop and mobile views. Treat an unexpected copy, field or navigation difference as a defect. Correct the implementation first. Never update the expected output just to pass a test.
+- Only change the interface expectations for a specifically approved change. Record the owner's instruction in APPROVED-DIFFERENCES.md and inspect the before and after diff. Do not weaken checks or automatically regenerate the expectations.
 
 ## Production engineering and repository structure
 
@@ -73,7 +101,7 @@ When the user designates a working reference, treat it as the implementation bas
 ## Approved differences and independent review
 
 Default to reuse. Before changing a reference-based application, maintain APPROVED-DIFFERENCES.md with the user's specific authorization for each exception. Silence, prior drift and agent recommendations do not grant approval. Block changes outside the list. Compare shared components, settings, routes, authentication, dependencies, navigation and workflows automatically. Keep source-based comparisons for shared implementations and regression tests for behavior.
-Before release, have a second agent independently inspect the actual candidate against the reference and approved list. The implementer cannot sign for that reviewer. Require a recorded decision tied to the reviewed source, evidence and findings. Re-review changed candidates. Block release on missing review, unresolved findings or unapproved differences. No agent may approve an exception on the user's behalf.
+For non-cosmetic final releases, have a second agent independently inspect the actual candidate against the reference and approved list. The implementer cannot sign for that reviewer. Require a recorded decision tied to the reviewed source, evidence and findings. Re-review changed candidates. Block release on missing review, unresolved findings or unapproved differences. No agent may approve an exception on the user's behalf.
 
 ## Development edits and final release
 
@@ -81,5 +109,17 @@ Before release, have a second agent independently inspect the actual candidate a
 - Start the final release process only when the user explicitly commands “final release” for the current work, case-insensitively. Questions, quotations, examples, prior instructions for another release, completed tasks and agent judgment never trigger it.
 - “Push to Railway” and “deploy” authorize routine deployment only. A Git push request authorizes the requested push. Neither starts final release. Reuse prior comparisons within scope and skip full local suites, independent reviews and release fingerprints during iteration.
 - For routine deployments, retain required storage checks and automatic safeguards, verify the deployed revision and startup, and report the result. If a mandatory gate requires final release work, report that specific blocker without bypassing it or automatically starting final release.
-- At final release, verify reference compliance for the combined changes, obtain one independent review, run full automated checks through the required release pipeline, deploy and verify the production revision and critical workflows. Reuse passing results for the same revision. Do not duplicate full suites locally or through the reviewer.
-- Keep mandatory release gates enabled. If the candidate changes after review, refresh affected evidence and rerun required checks before deployment. For cosmetic-only releases, limit independent review to changed files.
+- At final release, verify reference compliance for the combined changes, obtain one independent review for non-cosmetic changes, run full automated checks through the required release pipeline, deploy and verify the production revision and critical workflows. Reuse passing results for the same revision. Do not duplicate full suites locally or through the reviewer.
+- Keep mandatory release gates enabled. If the candidate changes after review, refresh affected evidence and rerun required checks before deployment. Cosmetic changes require no independent review.
+
+## Routine production updates and commercial launch
+
+- Keep routine fixes separate from commercial changes. Compare the entire proposed revision with current main. Never bundle new policies, data collection or schema changes into a menu fix. Split mixed work before staging if the owner wants only the fix. Never remove a required disclosure or control to qualify.
+- Apply the five Happi Rabbit safeguards in docs/releases.md. Preserve data, check security, automate functionality tests, verify startup and keep a rollback path. Use actual check results. Do not require manual report links, a GitHub approval click or independent review for cosmetic updates.
+- Keep the explicit final release trigger for commercial launch work. Test registration and recovery when those flows change.
+
+## Production safeguards
+
+Before changing an application, verify the existing architecture, linked environments, security, storage, migrations, monitoring and recovery. Run python scripts/production_audit.py for a read-only readiness report. Record gaps. An incomplete release does not stop isolated development. Never infer a passing check from a document or the existence of a file.
+
+Keep development on feature branches and isolated storage. Do not push directly to main or upload production builds using the Railway CLI. Keep local checks scoped. Only the explicit final release command starts commercial launch work. An explicit routine production deployment request permits running the automated checks and proceeding through the automated GitHub environment. Do not require a separate deployment approval click. Never approve your own work, fabricate evidence, disable protection or use a different deployment path to bypass a failure. Follow docs/releases.md and check the deployed revision after merge.

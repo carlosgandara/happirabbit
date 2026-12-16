@@ -47,11 +47,11 @@ def show(view):
             sql="SELECT * FROM reminders WHERE owner=?"
             if view=="dashboard":
                 sql+=" AND state='active'"
-            sql+=" ORDER BY state,due,id"
+            sql+=" ORDER BY CASE WHEN state IN ('archived','archived_finished') THEN 1 ELSE 0 END,state,due,id"
             if view=="reminders" and "edit" in request.args:
                 selected=db.execute("SELECT * FROM reminders WHERE owner=? AND id=?",
                                     (g.uid,request.args.get("edit",type=int))).fetchone()
-                if not selected:
+                if not selected or selected["state"].startswith("archived"):
                     abort(404)
         rows=db.execute(sql+" LIMIT 31 OFFSET ?",(g.uid,(page-1)*30)).fetchall()
     return render_template("reminders/"+view+".html",rows=rows[:30],more=len(rows)>30,page=page,

@@ -67,6 +67,8 @@ def save(db):
                       VALUES(?,?,?,?,?,?,?,?)""",args)
     else:
         row = owned(db)
+        if row["state"].startswith("archived"):
+            abort(400, "Restore this reminder before editing it.")
         db.execute("""UPDATE reminders SET name=?,anchor=?,zone=?,cadence=?,days=?,scheduled=?,due=?,
                    state='active',retry=0,notified=0,revision=revision+1 WHERE owner=? AND id=?""",args+(row["id"],))
     session["reminders_notice"] = "Saved · "+name
@@ -94,6 +96,12 @@ def act(db,action):
     now=clock()
     if action=="delete" and request.form.get("confirm")=="yes":
         db.execute("DELETE FROM reminders WHERE id=?",(key,))
+    elif action=="archive" and row["state"] in ("active","paused","finished"):
+        state="archived_finished" if row["state"]=="finished" else "archived"
+        db.execute("UPDATE reminders SET state=?,revision=revision+1 WHERE id=? AND owner=?",(state,key,g.uid))
+    elif action=="restore" and row["state"] in ("archived","archived_finished"):
+        state="finished" if row["state"]=="archived_finished" else "paused"
+        db.execute("UPDATE reminders SET state=?,revision=revision+1 WHERE id=? AND owner=?",(state,key,g.uid))
     elif action=="pause" and row["state"]=="active":
         db.execute("UPDATE reminders SET state='paused',revision=revision+1 WHERE id=?",(key,))
     elif action=="resume" and row["state"]=="paused":
@@ -108,4 +116,4 @@ def act(db,action):
     else:
         abort(400)
     session["reminders_notice"]={"done":"Done","skip":"Skipped","snooze":"Snoozed for 10 minutes",
-                       "pause":"Paused","resume":"Resumed","delete":"Deleted"}[action]+" · "+row["name"]
+                       "pause":"Paused","resume":"Resumed","archive":"Archived","restore":"Restored","delete":"Deleted"}[action]+" · "+row["name"]

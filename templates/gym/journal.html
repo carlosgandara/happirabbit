@@ -1,0 +1,18 @@
+{% set mode='Journal' %}{% include "dots/_week.html" %}
+<section class="training">
+<h2>{{active_days}} {{'day' if active_days==1 else 'days'}} trained</h2>
+<div class="week-track">
+{% for d in days %}
+{% if grouped[d] %}<a href="#day-{{d}}" aria-label="{{d.strftime('%A')}} workout">{{d.strftime('%a')}}<b>✓</b></a>
+{% else %}<span>{{d.strftime('%a')}}<b>{{d.day}}</b></span>{% endif %}
+{% endfor %}
+</div>
+{% if rows %}{{summary(rows)}}{% else %}<p>No workouts this week.</p><a href="/gym/">Go to Dashboard →</a>{% endif %}
+</section>
+{% for d in days|reverse if grouped[d] %}
+<section class="training-day" id="day-{{d}}">
+<h2>{{d.strftime('%A, %b %d')}}</h2>
+{{summary(grouped[d])}}
+{{entries(grouped[d])}}
+</section>
+{% endfor %}

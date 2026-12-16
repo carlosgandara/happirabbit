@@ -1,4 +1,4 @@
-from flask import Flask, g, render_template, request, jsonify, redirect, url_for, flash, send_file, current_app
+from flask import Flask, abort, g, render_template, request, jsonify, redirect, url_for, flash, send_file, current_app
 
 from models import (
     db, AccountToken, ColorMap, Countdown, Log, LoginSession, NeonIdentity, PolicyAcceptance,
@@ -44,9 +44,12 @@ def register(app):
         click.echo(str(counts) if counts is not None else "This snapshot has already been imported.")
 
 
+    def active_colors():
+        return owned(ColorMap).filter(~ColorMap.id.in_(text("SELECT activity FROM activity_archives")))
+
     @app.route("/timer")
     def index():
-        colors = owned(ColorMap).all()
+        colors = active_colors().all()
         return render_template("index.html", colors=colors)
 
 
@@ -82,6 +85,9 @@ def register(app):
             return jsonify({"error": "Another activity already covers this time."}), 409
 
         color_map = owned(ColorMap).filter_by(color=color).first()
+        if color_map and db.session.execute(text("SELECT 1 FROM activity_archives WHERE activity=:id"),
+                                            {"id":color_map.id}).first():
+            return jsonify({"error": "Restore this activity before logging time."}), 400
         activity = color_map.activity if color_map else color
 
         log_entry = Log(owner_id=g.user_id, color=color, activity=activity, duration=duration, timestamp=end)
@@ -600,19 +606,30 @@ def register(app):
                     db.session.commit()
                     flash(f'✅ "{activity}" updated successfully!', "success")
 
-            elif action == "delete":
-                color_id = request.form.get("color_id")
-                color_map = owned(ColorMap).filter_by(id=color_id).first()
-                if color_map:
-                    activity_name = color_map.activity
-                    db.session.delete(color_map)
-                    db.session.commit()
-                    flash(f'✅ "{activity_name}" deleted successfully.', "success")
+            elif action in ("archive", "restore", "delete"):
+                item = owned(ColorMap).filter_by(id=request.form.get("color_id",type=int)).first()
+                if not item:
+                    abort(404)
+                if action == "delete" and request.form.get("confirm") != "yes":
+                    abort(400)
+                if action != "restore" and any(owned(model).filter_by(color=item.color).first()
+                                               for model in (TimerSession, Countdown)):
+                    flash("Stop the active timer before archiving or deleting this activity.", "error")
+                    return redirect(url_for("settings"))
+                if action == "archive":
+                    db.session.execute(text("INSERT INTO activity_archives(activity) VALUES(:id) ON CONFLICT DO NOTHING"), {"id":item.id})
+                elif action == "restore":
+                    db.session.execute(text("DELETE FROM activity_archives WHERE activity=:id"), {"id":item.id})
+                else:
+                    db.session.delete(item)
+                db.session.commit()
 
             return redirect(url_for("settings"))
 
         colors = owned(ColorMap).order_by(ColorMap.id).all()
-        return render_template("settings.html", colors=colors)
+        archived = set(db.session.execute(text("""SELECT a.activity FROM activity_archives a
+                        JOIN color_maps c ON c.id=a.activity WHERE c.owner_id=:uid"""), {"uid":g.user_id}).scalars())
+        return render_template("settings.html", colors=colors, archived=archived)
 
     @app.route("/api/logs/<date>")
     def get_logs_by_date(date):
@@ -698,7 +715,7 @@ def register(app):
         if owned(TimerSession).first():
             return jsonify({"error": "A stopwatch is already running."}), 409
 
-        color_map = owned(ColorMap).filter_by(color=color).first()
+        color_map = active_colors().filter_by(color=color).first()
         if not color_map:
             return jsonify({"error": "Choose one of your saved activities."}), 400
         activity = color_map.activity

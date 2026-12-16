@@ -1,0 +1,89 @@
+"""Apply only numbered, additive table migrations to verified application storage."""
+import hashlib
+from pathlib import Path
+import re
+
+from sqlalchemy import inspect, text
+
+ROOT = Path(__file__).resolve().parents[1] / "migrations"
+FILES = sorted(ROOT.glob("[0-9][0-9][0-9]_*.sql"))
+if not {"002_rabbitfood.sql", "003_forgetful.sql", "004_gym.sql", "005_activity_archives.sql"} <= {p.name for p in FILES}:
+    raise RuntimeError("Missing packaged table migrations")
+
+MIGRATIONS = {p.stem: p.read_text(encoding="utf8") for p in FILES}
+LEDGER = "happi_table_versions"
+
+
+def definitions(sql):
+    return {name: dict(re.findall(r"(?:^|,)\s*(\w+)\s+(INTEGER|TEXT|BIGINT|TIMESTAMP)\b", body))
+            for name, body in re.findall(r"CREATE TABLE (?:IF NOT EXISTS )?(\w+)\((.*?)\);", sql, re.S)}
+
+
+def check_columns(inspector, tables):
+    for name, columns in tables.items():
+        actual = {c["name"]: c for c in inspector.get_columns(name)}
+        if set(columns) - actual.keys():
+            raise RuntimeError("Missing required columns in " + name)
+        for column, expected in columns.items():
+            if str(actual[column]["type"]).split("(")[0] != expected:
+                raise RuntimeError(f"Incompatible type for {name}.{column}")
+
+
+def execute_sql(conn, sql):
+    auto = "SERIAL" if conn.dialect.name == "postgresql" else "INTEGER"
+    for statement in sql.split(";"):
+        if statement.strip():
+            suffix = "" if auto == "SERIAL" else " AUTOINCREMENT"
+            conn.exec_driver_sql(statement.replace(" id INTEGER PRIMARY KEY", f" id {auto} PRIMARY KEY{suffix}"))
+
+
+def apply_tables(conn, baseline, metadata, *, enabled=False, local_setup=False):
+    postgres = conn.dialect.name == "postgresql"
+    if enabled and postgres:
+        conn.exec_driver_sql("SELECT pg_advisory_xact_lock(482373019)")
+    inspector = inspect(conn)
+    existing = set(inspector.get_table_names())
+    missing = (set(metadata.tables) | set(definitions(baseline))) - existing
+    if missing:
+        raise RuntimeError("Incomplete baseline. Missing tables: " + ", ".join(sorted(missing)))
+    for table in metadata.sorted_tables:
+        if set(table.c.keys()) - {c["name"] for c in inspector.get_columns(table.name)}:
+            raise RuntimeError("Unexpected columns in " + table.name)
+    check_columns(inspector, definitions(baseline))
+
+    recorded = {}
+    if LEDGER in existing:
+        recorded = dict(conn.exec_driver_sql("SELECT version, checksum FROM happi_table_versions").all())
+    elif enabled:
+        conn.exec_driver_sql("CREATE TABLE IF NOT EXISTS happi_table_versions "
+                             "(version TEXT PRIMARY KEY, checksum TEXT NOT NULL)")
+        if local_setup:
+            conn.exec_driver_sql("GRANT SELECT ON happi_table_versions TO happirabbit_local_app")
+
+    for version, sql in MIGRATIONS.items():
+        tables = definitions(sql)
+        checksum = hashlib.sha256(sql.encode()).hexdigest()
+        if not tables or (version in recorded and recorded[version] != checksum):
+            raise RuntimeError("Invalid or modified table migration: " + version)
+        missing = set(tables) - existing
+        if missing:
+            if version in recorded or missing != set(tables):
+                raise RuntimeError("Previously installed or partial migration. Check backup: " + version)
+            if not enabled:
+                raise RuntimeError("Pending table migration requires owner setup: " + version)
+            statements = [s.strip() for s in sql.split(";") if s.strip()]
+            if not all(s.startswith(("CREATE TABLE IF NOT EXISTS ", "CREATE INDEX IF NOT EXISTS "))
+                       for s in statements):
+                raise RuntimeError("Only new tables and their indexes are supported")
+            execute_sql(conn, sql)
+            inspector = inspect(conn)
+            existing = set(inspector.get_table_names())
+            if local_setup:
+                for table in tables:
+                    conn.exec_driver_sql(f"GRANT SELECT, INSERT, UPDATE, DELETE ON {table} TO happirabbit_local_app")
+                    if "id" in tables[table]:
+                        conn.exec_driver_sql(f"GRANT USAGE, SELECT ON SEQUENCE {table}_id_seq TO happirabbit_local_app")
+        check_columns(inspector, tables)
+        if enabled and version not in recorded:
+            conn.execute(text("INSERT INTO happi_table_versions(version,checksum) VALUES (:v,:c)"),
+                         {"v": version, "c": checksum})

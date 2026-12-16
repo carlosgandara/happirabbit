@@ -1,0 +1,128 @@
+"""Account-owned saved items and quick actions."""
+from contextlib import closing
+from pathlib import Path
+import re
+import time
+from urllib.parse import urlsplit, urlencode
+
+from flask import Blueprint, abort, g, redirect, render_template, request
+from modules.storage import connect, lock
+
+bp = Blueprint("forgetful", __name__, url_prefix="/forgetful",
+               static_folder=str(Path(__file__).resolve().parents[2] / "frontend" / "forgetful"),
+               static_url_path="/assets")
+KINDS = dict(link="Links", phone="Phones", address="Addresses", note="Notes", prompt="AI prompts")
+LIMIT = 24
+
+
+def normalize(name, content, kind):
+    if not name or not content or len(name) > 100 or len(content) > 20000 or "\0" in name + content:
+        abort(400, "Enter a name and content within the size limits.")
+    phone = re.sub(r"[\s().-]", "", content)
+    number = re.fullmatch(r"\+?[0-9]{7,15}", phone)
+    domain = re.fullmatch(r"(?:[\w-]+\.)+[a-zA-Z]{2,}(?::\d+)?(?:[/?#]\S*)?", content)
+    if kind == "auto":
+        if domain or content.lower().startswith(("https://", "http://")):
+            kind = "link"
+        else:
+            kind = "phone" if number else "note"
+    if kind not in KINDS:
+        abort(400)
+    if kind == "phone" and not number:
+        abort(400, "Enter a phone number with 7 to 15 digits.")
+    if kind == "link":
+        if domain:
+            content = "https://" + content
+        try:
+            url = urlsplit(content)
+            if (url.scheme not in ("http", "https") or not url.hostname or url.username is not None
+                    or re.search(r"[\s\\\x00-\x1f]", content) or url.port == 0):
+                raise ValueError
+        except ValueError:
+            abort(400, "Use a valid http or https website address.")
+    return name, content, kind
+
+
+def destination(item):
+    value = item["content"]
+    if item["kind"] == "link":
+        return value
+    if item["kind"] == "phone":
+        return "tel:" + re.sub(r"[\s().-]", "", value)
+    if item["kind"] == "address":
+        return "https://www.google.com/maps/search/?" + urlencode({"api": 1, "query": value})
+
+
+def write(db, action, archive):
+    form = request.form
+    key = (g.uid, form.get("id", type=int), int(archive))
+    where = " WHERE owner=? AND id=? AND archived=?"
+    if action == "delete" and form.get("confirm") == "yes" and request.endpoint in ("forgetful.saved", "forgetful.archive"):
+        sql = "DELETE FROM saved_items"
+    elif archive:
+        if action == "restore":
+            sql = "UPDATE saved_items SET archived=0"
+        else:
+            abort(400)
+    elif action in ("create", "edit"):
+        values = normalize(form.get("name", "").strip(), form.get("content", "").strip(), form.get("kind", "auto"))
+        if action == "create":
+            receipt = form.get("receipt", "")
+            if not re.fullmatch("[a-f0-9]{32}", receipt):
+                abort(400)
+            db.execute("""INSERT INTO saved_items(owner,receipt,name,content,kind)
+                          VALUES(?,?,?,?,?) ON CONFLICT(owner,receipt) DO NOTHING""",
+                       (g.uid, receipt, *values))
+            return
+        sql = "UPDATE saved_items SET name=?,content=?,kind=?"
+        key = (*values, *key)
+    elif action == "use":
+        sql = "UPDATE saved_items SET used_at=?"
+        key = (time.time_ns() // 1000, *key)
+    elif action in ("favorite", "unfavorite", "archive"):
+        sql = {"favorite": "UPDATE saved_items SET favorite=1",
+               "unfavorite": "UPDATE saved_items SET favorite=0",
+               "archive": "UPDATE saved_items SET archived=1"}[action]
+    else:
+        abort(400)
+    if not db.execute(sql + where, key).rowcount:
+        abort(404)
+
+
+@bp.route("/", methods=["GET", "POST"])
+@bp.route("/saved", endpoint="saved", methods=["GET", "POST"])
+@bp.route("/archive", endpoint="archive", methods=["GET", "POST"])
+def home():
+    page = request.endpoint.split(".")[-1]
+    archive = page == "archive"
+    form = request.form
+    query = form.get("q", "").strip()
+    category = form.get("category", "")
+    offset = form.get("offset", 0, type=int)
+    if len(query) > 200 or "\0" in query or category not in ("", "favorites", *KINDS) or not 0 <= offset <= 2147483647:
+        abort(400)
+    with closing(connect()) as db, db:
+        action = form.get("action")
+        if request.method == "POST" and action != "search":
+            lock(db)
+            write(db, action, archive)
+            if action == "use":
+                return "", 204
+            return redirect(request.path, 303)
+        sql = "SELECT * FROM saved_items WHERE owner=? AND archived=?"
+        args = [g.uid, int(archive)]
+        if query:
+            pattern = "%" + query.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%"
+            sql += " AND (lower(name) LIKE lower(?) ESCAPE '!' OR lower(content) LIKE lower(?) ESCAPE '!')"
+            args.extend([pattern, pattern])
+        if category == "favorites":
+            sql += " AND favorite=1"
+        elif category:
+            sql += " AND kind=?"
+            args.append(category)
+        dashboard = page == "home" and not (query or category)
+        order = "favorite DESC, used_at DESC, id DESC" if dashboard else "lower(name),id"
+        rows = db.execute(sql + " ORDER BY " + order + " LIMIT ? OFFSET ?", (*args, LIMIT+1, offset)).fetchall()
+    return render_template("forgetful/index.html", page=page, archive=archive, dashboard=dashboard,
+                           kinds=KINDS, destination=destination, query=query, category=category,
+                           items=rows[:LIMIT], more=len(rows)>LIMIT, offset=offset, limit=LIMIT)

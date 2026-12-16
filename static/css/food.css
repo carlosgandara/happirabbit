@@ -1,0 +1,46 @@
+@import url("dashboard-tiles.css");
+.food-stats{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 24px}
+.food-stats div{flex:1 1 92px;background:white;text-align:center;padding:12px 4px;border:1px solid #ebdfd7;border-radius:16px}
+.food-stats strong{display:block;font-size:clamp(16px,2vw,21px);overflow-wrap:anywhere}
+.food-stats span{font-size:14px}
+.food-line{display:flex;flex-wrap:wrap;gap:4px 12px;margin:6px 0 12px;font-size:14px}
+.food-entry{width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;text-align:left;gap:10px;padding:14px 0;white-space:normal;border-radius:0;background:white;border-top:1px solid #eee}
+.food-entry:hover{background:#fffaf5}
+.food-entry b{color:#392439;overflow-wrap:anywhere}
+.food-entry small{display:block;white-space:normal}
+.food-emoji{font-size:24px}
+.food-values{text-align:right}
+.food-day{border-radius:16px;background:white;margin:10px 0;padding:14px;border:1px solid #ebdfd7}
+.food-day .food-line{margin-bottom:0}
+.food-bar{display:grid;grid-template-columns:36px 1fr auto;align-items:center;gap:10px;font-size:14px;--accent:#38846e}
+.food-bar progress{margin:8px 0}
+dialog{max-height:92dvh;padding:20px}
+dialog h3{overflow-wrap:anywhere}
+fieldset{padding:0;margin:12px 0;min-width:0;border:0}
+legend{font-weight:bold;margin:0 0 6px}
+legend span{font-size:14px}
+.food-name{display:grid;grid-template-columns:68px minmax(0,1fr);gap:10px}
+.food-name select,.food-name input{height:46px}
+.food-name select{font-size:20px;padding:4px}
+.food-name label{margin-bottom:0}
+.food-inputs label:last-child:nth-child(even){grid-column:1/-1}
+.notice.row{display:flex;flex-wrap:nowrap;gap:8px;font-size:15px}
+.notice .light{flex:none}
+.food-inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.food-inputs label{margin:0;font-size:14px;min-width:0}
+.food-inputs input{min-width:0;font-size:16px!important}
+.food-inputs .when{grid-column:1/-1}
+.food-save{width:100%;margin:8px 0}
+main>.row{flex-wrap:wrap}
+@media(max-width:500px){
+.food-stats{gap:5px}
+.food-stats div{flex-basis:80px}
+.food-entry{gap:6px;font-size:15px}
+.food-entry small{font-size:13px}
+.food-bar{gap:5px}
+}
+
+.food-day h3,.food-day p{margin:0}
+.food-day .food-stats{margin:8px 0}
+.food-day .food-stats div{border:0;padding:4px}
+.food-stats span{overflow-wrap:anywhere}

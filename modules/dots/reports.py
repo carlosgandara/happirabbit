@@ -4,7 +4,7 @@ from datetime import date, datetime, timedelta
 from io import StringIO
 from flask import Blueprint, Response, abort, g, render_template, request
 from modules.storage import connect
-from .manage import midnight, moment
+from modules.entry_time import midnight, moment
 
 reports = Blueprint("reports", __name__)
 

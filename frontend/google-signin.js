@@ -24,19 +24,12 @@ export function setupGoogleSignIn(client) {
         if (typeof token !== 'string' || token.split('.').length !== 3) {
             throw new Error('Google returned without a verified session. Start Google sign-in again.');
         }
-        if (policyForm) {
-            signupToken = token;
-            policyForm.hidden = false;
-            button.hidden = true;
-            show('');
-            policyForm.elements.password.focus();
-            return;
-        }
-        await submitAccount(token);
+        // A returning user can enter through either Google button.
+        await submitAccount(token, {}, policyForm?.dataset.signinUrl || route);
     }
 
-    async function submitAccount(token, details = {}) {
-        const response = await fetch(route, {
+    async function submitAccount(token, details = {}, endpoint = route) {
+        const response = await fetch(endpoint, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -49,6 +42,16 @@ export function setupGoogleSignIn(client) {
             return;
         }
         const result = await response.json();
+        if (policyForm && endpoint === policyForm.dataset.signinUrl &&
+            response.status === 403 && result.code === 'google_signup_available') {
+            signupToken = token;
+            policyForm.parentElement.querySelector('h1').textContent = policyForm.dataset.heading;
+            policyForm.hidden = false;
+            button.hidden = true;
+            show('');
+            policyForm.elements.password.focus();
+            return;
+        }
         if (signupRecovery && result.code === 'google_signup_available') {
             show(result.error);
             signupRecovery.hidden = false;

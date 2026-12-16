@@ -1,0 +1,8 @@
+@import url("dots.css");
+.tile{width:100%;height:100%;background:var(--tint);display:grid;align-content:center;justify-items:center;gap:6px;padding:16px 8px}
+.tile:hover{background:var(--tint)}
+.tile:active{transform:translateY(2px)}
+.tile small{margin:0;white-space:normal}
+.tile small strong{display:inline-block}
+.tile-icon{font-size:36px;line-height:1.15;color:inherit}
+@media(max-width:500px){.tiles{gap:10px}}

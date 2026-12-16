@@ -42,7 +42,7 @@ document.addEventListener('DOMContentLoaded', () => {
         destination.searchParams.set(zoneParam, zoneValue);
         dashboardLink.href = destination.href;
 
-        const localPage = location.pathname.startsWith('/dots/');
+        const localPage = location.pathname.startsWith('/dots/') || location.pathname.startsWith('/food/') || location.pathname.startsWith('/gym/');
         if (localPage && document.querySelector('main').dataset.zone !== zone &&
             !new URL(location.href).searchParams.has('offset') &&
             !new URL(location.href).searchParams.has('tz')) {

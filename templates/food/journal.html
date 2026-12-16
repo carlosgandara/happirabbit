@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block body %}
+{% from "food/_controls.html" import metrics,entries with context %}
+{% set mode='Journal' %}{% include "dots/_week.html" %}
+<h2>Weekly totals</h2>
+{% if rows %}
+{{metrics(total, true)}}
+<p>Totals include recorded values only. A dash means no value was logged.</p>
+<h2>Daily totals</h2>
+{% for day in days %}
+<section class="food-day">
+<h3>{{day.strftime('%a, %b %d')}}</h3>
+{% if grouped[day] %}
+{{metrics(daily[day], true)}}
+<details {% if day==today %}open{% endif %}>
+<summary>{{grouped[day]|length}} {{'entry' if grouped[day]|length==1 else 'entries'}}</summary>
+{{entries(grouped[day])}}
+</details>
+{% else %}<p>No entries.</p>{% endif %}
+</section>
+{% endfor %}
+{% else %}<p>No entries this week.</p>{% endif %}
+{% endblock %}

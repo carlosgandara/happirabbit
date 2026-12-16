@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% set symbols={'weight':'🏋️','reps':'💪','minutes':'⏱️','miles':'👟'} %}
+{% macro show(r) -%}
+{%- if r.kind in ('weight','reps') -%}
+{% if r.weight %}{{r.weight|gym_value}} lb × {% endif %}{{r.amount}} reps
+{%- else -%}{{r.amount|gym_value}} {{'min' if r.kind=='minutes' else 'mi'}}{% endif %}
+{%- endmacro %}
+{% macro summary(items) %}
+{% set t=totals(items) %}
+<div class="numbers">
+{% if t.sets %}<b>{{t.sets}} {{'set' if t.sets==1 else 'sets'}}</b><b>{{t.reps}} reps</b>{% endif %}
+{% if t.volume %}<b>{{t.volume|gym_value}} lb lifted</b>{% endif %}
+{% if t.minutes %}<b>{{t.minutes|gym_value}} min</b>{% endif %}
+{% if t.miles %}<b>{{t.miles|gym_value}} mi</b>{% endif %}
+</div>
+{% endmacro %}
+{% macro close(title) %}<div class="row"><h2>{{title}}</h2><button type="button" class="light" aria-label="Close" onclick="this.closest('dialog').close()">×</button></div>{% endmacro %}
+{% macro exercise(e=none) %}
+<dialog id="exercise{{e.id if e else 0}}" aria-label="{{'Edit' if e else 'Add'}} exercise">
+<form method="post">{{fields('rename' if e else 'create',e.id if e else 0)}}
+{{close('Edit exercise' if e else 'Add exercise')}}
+<label>Exercise name<input name="name" autofocus maxlength="60" required pattern=".*\S.*" placeholder="Bench press" value="{{e.name if e else ''}}"></label>
+{% if not e %}<label>Track<select name="kind">{% for key,label in kinds.items() %}<option value="{{key}}">{{label}}</option>{% endfor %}</select></label>
+{% else %}<p>{{kinds[e.kind]}} · Past entries keep their original name.</p>{% endif %}
+<button class="save">{{'Save changes' if e else 'Add exercise'}}</button></form>
+</dialog>
+{% endmacro %}
+{% macro editor(e, edit=false) %}
+<dialog id="{{'set' if edit else 'log'}}{{e.id}}" aria-label="{{'Edit' if edit else 'Log'}} {{e.name}}">
+<form method="post">{{fields('edit' if edit else 'log',e.id)}}
+{% if not edit %}<input type="hidden" name="entry_id" value="{{new_entry_id()}}">{% endif %}
+{{close(e.name)}}
+{% if e.kind=='weight' %}<label>Weight (lb) <span>optional</span><input type="number" name="weight" min="0.01" step="0.01" max="99999" inputmode="decimal" value="{{e.weight|gym_value|replace(',','') if e.weight else ''}}" placeholder="Bodyweight"></label>{% endif %}
+{% if e.kind in ('weight','reps') %}
+<div class="pair"><label>Reps<input name="reps" type="number" inputmode="numeric" min="1" step="1" max="99999" required value="{{e.amount or ''}}"></label>
+{% if not edit %}<label>Sets<input name="sets" type="number" inputmode="numeric" min="1" step="1" max="100" required value="1"></label>{% endif %}</div>
+{% else %}<label>{{kinds[e.kind]}}<input name="{{e.kind}}" type="number" inputmode="decimal" min="0.01" step="0.01" max="99999" required value="{{e.amount|gym_value|replace(',','') if e.amount else ''}}"></label>{% endif %}
+<button class="save">{{'Save changes' if edit else 'Save workout'}}</button></form>
+{% if edit %}<form method="post" onsubmit="return confirm('Delete this entry?')">{{fields('remove',e.id)}}<button class="text-danger">Delete entry</button></form>{% endif %}
+</dialog>
+{% endmacro %}
+{% macro entries(items) %}
+{% for key, sets in items|groupby('exercise') %}
+{% set first=sets[0] %}
+<details class="movement">
+<summary><span aria-hidden="true">{{symbols[first.kind]}}</span> {{first.name}}
+<small>{% if sets|length==1 %}{{show(first)}}{% elif sets|length==items|length %}View individual {{'sets' if first.kind in ('weight','reps') else 'entries'}}{% else %}{{sets|length}} {{'sets' if first.kind in ('weight','reps') else 'entries'}} · View details{% endif %}</small></summary>
+{% for r in sets %}
+<div class="row line"><div><small>{{moment(r.occurred).strftime('%I:%M %p').lstrip('0')}}{% if r.kind in ('weight','reps') %} · Set {{loop.index}}{% endif %}</small><strong>{{show(r)}}</strong></div>
+<button class="light" aria-label="Edit {{r.name}} {{loop.index}}" onclick="document.getElementById('set{{r.id}}').showModal()">Edit</button></div>{{editor(r,true)}}
+{% endfor %}
+</details>
+{% endfor %}
+{% endmacro %}
+{% block body %}
+{% if page in ('home','exercises') %}
+{% if page=='home' %}
+{% from "_dashboard_tiles.html" import colors %}
+<div class="hero"><h1>Tap an exercise to log</h1><p>{{now.strftime('%A, %B %d')}}</p></div>
+{% if notice %}<form class="row notice" method="post">{{fields('undo')}}<input type="hidden" name="batch" value="{{notice.batch}}">
+<div role="status">{{notice.name}} saved</div><button class="light">Undo</button></form>{% endif %}
+<div class="tiles">
+{% for e in exercises %}
+<div>
+<button class="tile" type="button" style="--tint:{{colors[(e.id-1) % (colors|length)]}}" onclick="document.getElementById('log{{e.id}}').showModal()" aria-label="Log {{e.name}}">
+<span class="tile-icon" aria-hidden="true">{{symbols[e.kind]}}</span><b>{{e.name}}</b>
+<small>{{show(e) if e.last_id else kinds[e.kind]}}</small>
+</button>
+{{editor(e)}}
+</div>
+{% else %}<section class="empty"><img width="84" src="/static/gym.svg" alt=""><a href="{{url_for('.exercises')}}">Add your first exercise in Exercises</a></section>
+{% endfor %}</div>
+{% else %}
+<div class="row title"><h1>Exercises</h1><button onclick="document.getElementById('exercise0').showModal()">+ Add exercise</button></div>
+{{exercise()}}
+{% for e in exercises %}
+{% if loop.changed(e.archived) %}<h2>{{'Archived' if e.archived else 'Active'}}</h2>{% endif %}
+{% from "_delete_item.html" import delete_item with context %}
+<article class="manage"><div class="row"><div><strong>{{e.name}}</strong>{{kinds[e.kind]}}</div>
+<button class="light" onclick="document.getElementById('exercise{{e.id}}').showModal()">Edit</button></div>{{exercise(e)}}
+<div class="item-actions">
+<form method="post">{{fields('restore' if e.archived else 'archive',e.id)}}<button>{{'Restore' if e.archived else 'Archive'}}</button></form>{{delete_item(e,"This permanently deletes the exercise. Your workout history will stay.")}}</div></article>
+{% else %}<p>Add an exercise to start logging.</p>{% endfor %}
+{% endif %}
+{% elif page=='journal' %}
+{% include "gym/journal.html" %}
+{% else %}
+{% include "gym/progress.html" %}
+{% endif %}
+{% endblock %}

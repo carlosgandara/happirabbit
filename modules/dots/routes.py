@@ -3,7 +3,8 @@ import secrets
 from datetime import datetime, timedelta, date
 from flask import g as context
 from modules.storage import connect, lock
-from .manage import manage, COLORS, moment, local_date, midnight
+from .manage import manage, COLORS
+from modules.entry_time import moment, local_date, midnight, selected_week
 from flask import Flask, abort, redirect, render_template, request, session, url_for
 from flask import Blueprint
 from auth import csrf_token
@@ -25,16 +26,6 @@ def dots():
             return redirect("/dots/dots", 303)
         rows = db.execute("SELECT * FROM dots WHERE owner=? ORDER BY archived,id", (context.uid,)).fetchall()
     return render_template("dots/dots.html", dots=rows, colors=COLORS, mode="Dots")
-
-
-def selected_week(today):
-    try:
-        day = date.fromisoformat(request.args.get("week", str(today)))
-        if day.year < 1900 or day > today:
-            abort(400)
-        return day - timedelta(days=day.weekday())
-    except ValueError:
-        abort(400)
 
 
 def save_event(db, now):

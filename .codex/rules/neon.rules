@@ -1,0 +1,5 @@
+prefix_rule(
+    pattern = [["neon", "neonctl", "neon.cmd", "neon.ps1", "neonctl.cmd", "neonctl.ps1"]],
+    decision = "forbidden",
+    justification = "Use the dedicated PostgreSQL reader for diagnostics. Reserve Neon management for the owner.",
+)

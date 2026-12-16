@@ -18,4 +18,4 @@
 {% include "weekly/log.html" %}
 {% endfor %}
 </div>
-{% if not goals %}<p>Choose <a href="/weekly/week">Goals</a> to set your first target.</p>{% endif %}
+{% if not goals %}<button onclick="document.getElementById('new').showModal()">Create a goal</button>{% endif %}

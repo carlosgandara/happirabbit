@@ -223,6 +223,16 @@ p { color: #4a5568; margin-bottom: 1.5rem; }
 .google-auth-button:disabled { opacity: .65; cursor: wait; }
 #google-auth-button { margin: .75rem 0; }
 #google-signup-policy[hidden] { display: none; }
+#neon-signup-preview[data-mode="signup"] h1 { font-size: 1.55rem; line-height: 1.2; text-wrap: balance; }
+#google-signup-policy { grid-template-columns: minmax(0, 1fr); }
+#google-tracker-password { width: 100%; min-height: 44px; }
+.google-consent { display: grid; gap: .85rem; margin-top: .6rem; text-align: left; }
+.google-consent .policy-checkbox { gap: .7rem; }
+.google-consent label { font-weight: 400; }
+.google-consent input[type="checkbox"] { flex: none; width: 1.15rem; height: 1.15rem; margin: .12rem 0 0; padding: 0; }
+.google-consent a { color: #78354f; text-decoration: underline; }
+.google-consent p { margin: 0; font-size: .875rem; line-height: 1.45; color: #594858; }
+#google-signup-policy button { min-height: 44px; }
 #tracker-import input[type="file"] { width: 100%; }
 #import-status, .import-final-actions { margin-top: .85rem; }
 #import-final-heading { margin-bottom: .45rem; }

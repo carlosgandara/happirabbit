@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block body %}
+{% from "_dashboard_tiles.html" import colors %}
+<div class="hero"><h1>Tap a food or drink to log it</h1><p>{{today.strftime('%A, %B %d')}}</p></div>
+{% if saved %}
+<form class="notice row" method="post">{{fields("undo",saved.id)}}
+<div role="status">{{saved.name}} logged</div>
+<button class="light">Undo</button></form>
+{% endif %}
+<div class="tiles">
+{% for food in foods if not food.archived %}
+<form method="post" onsubmit="this.querySelector('button').disabled=true">
+{{fields('log',food.id)}}<input type="hidden" name="entry_id" value="{{new_entry_id()}}">
+<button class="tile" style="--tint:{{colors[(food.id-1) % (colors|length)]}}" aria-label="Log {{food.name}}">
+<span class="tile-icon">{{food.icon}}</span><b>{{food.name}}</b>
+{% if food.calories!=none or food.price!=none or food.fluid_ml!=none %}
+<small>{% if food.calories!=none %}{{food.calories|food_value('calories')}}{% endif %}{% if food.fluid_ml!=none %} {{food.fluid_ml|food_value('fluid_ml')}}{% endif %}{% if food.price!=none %} <strong>{{food.price|food_value('price')}}</strong>{% endif %}</small>
+{% endif %}</button></form>
+{% else %}
+<div class="empty"><img src="/static/food.svg" width="96" alt=""><a href="{{url_for('.foods')}}">Add your first food or drink in Foods</a></div>
+{% endfor %}
+</div>
+{% endblock %}

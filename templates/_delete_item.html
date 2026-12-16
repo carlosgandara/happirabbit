@@ -1,0 +1,14 @@
+{% macro delete_item(item, message, key='id', revision=none) %}
+<button type="button" class="item-delete" onclick="document.getElementById('delete-item-{{item.id}}').showModal()">Delete</button>
+<dialog class="item-confirm" id="delete-item-{{item.id}}" aria-labelledby="delete-title-{{item.id}}">
+<form method="post">
+<input type="hidden" name="csrf_token" value="{{csrf_token()}}">
+<input type="hidden" name="action" value="delete">
+<input type="hidden" name="{{key}}" value="{{item.id}}">
+{% if revision is not none %}<input type="hidden" name="revision" value="{{revision}}">{% endif %}
+<h2 id="delete-title-{{item.id}}">Delete {{item.activity if key=='color_id' else item.name}}?</h2>
+<p>{{message}}</p>
+<div class="item-actions"><button type="button" class="light" autofocus onclick="this.closest('dialog').close()">Cancel</button>
+<button class="item-danger" name="confirm" value="yes">Delete forever</button></div>
+</form></dialog>
+{% endmacro %}

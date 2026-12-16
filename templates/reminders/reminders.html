@@ -9,9 +9,17 @@
 <label id="interval">Every how many days?<input type="number" min="1" max="3650" name="days" value="{{edit.days if edit else 3}}"></label>
 <button>{{"Save and activate" if edit else "Save reminder"}}</button> {% if edit %}<a href="/reminders/reminders">Cancel</a>{% endif %}
 </form></section>
+{% from "_delete_item.html" import delete_item with context %}
 {% for r in rows %}
-<article><h2>{{r.name}}</h2><p>{{r.state|capitalize}} · {{(r.due|moment).strftime("%b %d, %Y · %I:%M %p")}} · {{r|repeat_label if r.cadence!='never' else 'Once'}}</p>
-<div class="actions"><a href="?edit={{r.id}}">Edit</a>
+{% set hidden=r.state in ('archived','archived_finished') %}
+<article><h2>{{r.name}}</h2><p>{{'Archived' if hidden else r.state|capitalize}} · {{(r.due|moment).strftime("%b %d, %Y · %I:%M %p")}} · {{r|repeat_label if r.cadence!='never' else 'Once'}}</p>
+{% if r.state=='archived' %}<p>Restores paused. Resume to receive reminders again.</p>{% endif %}
+<div class="item-actions">
+{% if not hidden %}
+<a href="?edit={{r.id}}">Edit</a>
 {% if r.state!="finished" %}<form method="post">{{fields("resume" if r.state=="paused" else "pause",r.id)}}<input type="hidden" name="revision" value="{{r.revision}}"><button class="light">{{"Resume" if r.state=="paused" else "Pause"}}</button></form>{% endif %}
-<details><summary>Delete</summary><form method="post">{{fields("delete",r.id)}}<input type="hidden" name="revision" value="{{r.revision}}"><p>Delete this reminder and its history?</p><button name="confirm" value="yes">Delete permanently</button></form></details></div></article>
+{% endif %}
+<form method="post">{{fields("restore" if hidden else "archive",r.id)}}<input type="hidden" name="revision" value="{{r.revision}}"><button class="light">{{"Restore" if hidden else "Archive"}}</button></form>
+{{delete_item(r, "This permanently deletes this reminder and its history.", revision=r.revision)}}
+</div></article>
 {% endfor %}{% include "reminders/_pages.html" %}{% endblock %}

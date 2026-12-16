@@ -31,3 +31,31 @@ Owner requested replacing the eight manual report links in 775ef8f with the five
 
 ### Invalid form token on RabbitDot
 The owner requested a fix for rejected submissions on /dots/. Compare production 63333cc with 1049750. Restore the shared csrf_token field, matching standalone forms and weekly handler, including the correct weekly endpoint needed to render the create form. Preserve the global CSRF check, account isolation and event deduplication. Test submitted HTML fields, rejection and persisted journal counts.
+
+### 2026-12-15 Rabbit family interactions (cd3763e)
+User requested all five recommendations. Reuse the Weekly Goals dialog on the empty dashboard, RabbitDot notice pattern and Weekly Journal owner-scoped Undo in modules/weekly/routes.py and templates/weekly. Show the recorded amount. Update Timer prompt in templates/index.html and static/js/app.js and use Journal for record views in navigation and headings. Keep routes, storage, authentication and deployment unchanged. Check rendered forms, totals and navigation locally.
+
+### Google account setup and localhost
+The user requested a single Google setup form and returning access to existing profiles. At cd3763e the signup callback in frontend/google-signin.js revealed templates/neon_signup_preview.html before checking for a linked account. Reuse the verified signin route in auth.py, show setup only for google_signup_available, and group the existing disclosures with the two required checks. Preserve server validation, identity matching, profile, navigation and deployment. Use the approved local PostgreSQL snapshot workflow. Check both callback outcomes, rendered controls, responsive layout and local storage.
+
+### RabbitFood - local implementation, 2026-12-15
+User requested a reusable food dashboard with optional nutrition and price, one-tap logging, Undo, editing, weekly Journal and Patterns. Reference cd3763e plus current local work. Reuse modules/dots/routes.py logging and time helpers, templates/base.html, _family.html, dots.css, shared auth, storage lock, CSRF and diagnostics. Add a separate food catalog and per-entry snapshots for historical accuracy. Keep account ownership and deletion, add the food category to disclosures, and check interface, history, retries and isolation. Apply the additive schema only to local working storage. No provider or deployment change.
+
+### RabbitFood fluids, 2026-12-15
+User requested optional liquid intake in liters. Extend the existing per-serving fields, snapshots and totals with nullable integer milliliters. Preserve blank values, historical entries, ownership, navigation and authentication. Verify logging, quantity, editing, Undo, summaries and mobile layout.
+
+2026-12-15 RabbitFood Journal. User requested visible daily and weekly nutrient totals. Reuse routes.py daily and weekly sums and the existing metrics cards outside collapsed entries. Test both periods. No storage or login changes.
+
+2026-12-15 Forgetful Rabbit. User approved the proposed dashboard, saved items, archive, search, favorites, recent use and quick actions. Compared cd3763e plus local RabbitFood in app.py, modules/storage.py, modules/schema.py and templates/base.html. Reuse platform login, CSRF, sidebar, deletion and module conventions. Add one owner-scoped table, a dedicated browser asset in the container and corresponding privacy copy. Check sidebar, isolation and item lifecycle locally. No provider or login changes.
+
+2026-12-15 DB-043 through DB-045. User requests automatic creation of missing new tables. Compared cd3763e and local modules/schema.py, pending food and forgetful definitions, Dockerfile, .dockerignore and scripts/production_audit.py. Keep baseline and authentication checks. Use pending SQL definitions as numbered migrations, preserve the uncommitted guides in docs, serialize setup and verify local PostgreSQL. External setup requires owner authorization. No external changes.
+
+2026-12-15 Gym Rabbit. User approved exercise management, individual and bulk weight/reps/sets, duration, distance, repeat, undo, journal and records. Compared local RabbitFood routes, shared entry_time, base navigation, account deletion and numbered SQL setup. Reuse platform authentication, forms, database and sidebar. Add gym-owned records, pages and related copy only. Verify local migration, history, isolation and mobile layout.
+
+2026-12-15 Gym screen separation requested by user. Compared RabbitDot and RabbitFood dashboard cards and Gym templates/routes. Keep one exercise card with log and repeat. Put setup in Exercises, set history in Journal and comparisons in Progress. Test visible controls, route boundaries and unchanged totals.
+
+2026-12-15 User requested the same separation in RabbitFood. Compared local food dashboard, Foods, Journal and patterns with simplified Gym Rabbit. Keep tap, confirmation and Undo on Dashboard. Restrict food creation to Foods and entry editing to Journal. Verify rendered forms, totals and isolation.
+
+2026-12-15 User selected RabbitFood tile styling and approved removing Gym Rabbit repeat. Share the tile CSS and palette from templates/food/home.html and static/css/food.css. Keep food tap-to-log. Gym opens the existing editor and requires Save workout. Verify both dashboards, save, undo and rejection of repeat.
+
+2026-12-15 User requested visible Archive and Delete in every app and motivational Gym reports. Reviewed all seven management views, ownership checks, reminder scheduling, timer locks, weekly history, gym totals and food patterns. Reuse RabbitDot confirmation, preserve archive history, and add only an activity archive association. Compare Journal and Progress with disposable logs. Test role boundaries, confirmation, restore and automatic migration locally.

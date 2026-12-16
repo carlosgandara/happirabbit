@@ -1,0 +1,2 @@
+CREATE TABLE IF NOT EXISTS activity_archives(
+ activity INTEGER PRIMARY KEY REFERENCES color_maps(id) ON DELETE CASCADE);

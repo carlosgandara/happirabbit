@@ -1,0 +1,42 @@
+{% macro value(k,n) %}{{n if k in ('sets','reps') else n|gym_value}}{% endmacro %}
+<h1>Progress</h1>
+{% if best %}
+{% set current=totals(rows) %}{% set earlier=totals(comparable) %}
+<section class="milestone">
+<img src="/static/gym.svg" alt="" width="76">
+{% if improved %}
+<h2>{{improved|length}} new personal {{'record' if improved|length==1 else 'records'}} this week</h2>
+<p>{{best[0].name}} · {{show(best[0])}}</p>
+{% elif rows %}
+<h2>{{active_days}} {{'day' if active_days==1 else 'days'}} trained this week</h2>
+<p>{% if not prior %}Your personal records are below.{% else %}{% set count=rows|map(attribute="exercise")|unique|list|length %}{{count}} {{'exercise' if count==1 else 'exercises'}} logged this week{% endif %}</p>
+{% else %}<h2>Your bests are waiting</h2><a href="/gym/">Log your first workout this week →</a>{% endif %}
+</section>
+<h2>Week by week</h2>
+{% if rows or comparable %}
+<p class="period">{{week.strftime('%b %d')}} – {{through.strftime('%b %d')}} · Same weekdays last week</p>
+<section class="comparison">
+<div class="key"><b>This week</b><b>Last week</b></div>
+{% for k,label in [('volume','Weight lifted (lb)'),('sets','Sets'),('reps','Reps'),('minutes','Minutes'),('miles','Miles')] if current[k] or earlier[k] %}
+{% set high=[current[k],earlier[k]]|max %}
+<div class="measure">
+<div class="row"><b>{{label}}</b>{% if earlier[k] and current[k]>earlier[k] %}<b class="gain">+{{value(k,current[k]-earlier[k])}}</b>{% endif %}</div>
+{% for n in [current[k],earlier[k]] %}<div class="bar"><progress aria-label="{{label}} {{'this week' if loop.first else 'last week'}}" value="{{n}}" max="{{high}}"></progress><b>{{value(k,n)}}</b></div>{% endfor %}
+</div>
+{% endfor %}
+</section>
+{% else %}<p>No workouts yet for these weekdays.</p>{% endif %}
+{% if prior and through!=days[-1] %}<details class="prior"><summary>Last week · Full totals</summary>{{summary(prior)}}</details>{% endif %}
+<h2>Personal records</h2>
+<div class="record-grid">
+{% for r in best %}
+<article><div class="row"><span aria-hidden="true">{{symbols[r.kind]}}</span>{% if r.exercise in improved %}<b class="gain">New best</b>{% endif %}</div>
+<h3>{{r.name}}</h3><strong>{{show(r)}}</strong>
+{% if r.exercise in improved %}<div>Previous best · {{show(improved[r.exercise])}}</div>{% endif %}
+<small>{{moment(r.occurred).strftime('%b %d, %Y')}}</small></article>
+{% endfor %}
+</div>
+{% else %}
+<section class="milestone"><img src="/static/gym.svg" alt="" width="76"><h2>Your first workout sets your baseline</h2>
+<p>Track your strongest set, longest session or farthest distance.</p><a href="/gym/">Log a workout →</a></section>
+{% endif %}

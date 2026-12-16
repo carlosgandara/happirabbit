@@ -6,7 +6,7 @@ import json
 import sqlite3
 import time
 import secrets
-from .manage import moment
+from modules.entry_time import moment
 
 from flask import Blueprint, Response, abort, current_app, g, jsonify, render_template, request, session
 from modules.storage import connect, lock

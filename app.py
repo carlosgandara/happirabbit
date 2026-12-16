@@ -11,6 +11,9 @@ from modules.admin import diagnostics
 from modules.timer.routes import register as timer_routes
 from dashboard_time import dashboard_zone
 from modules.weekly.routes import bp as weekly
+from modules.forgetful.routes import bp as forgetful
+from modules.gym.routes import bp as gym
+from modules.food.routes import bp as food
 from modules.dots.routes import bp as dots
 from modules.reminders.routes import bp as reminders
 import os
@@ -36,7 +39,7 @@ diagnostics.start(app)
 install_auth(app)
 diagnostics.install(app)
 timer_routes(app)
-for feature in (weekly,dots,reminders):
+for feature in (weekly,dots,reminders,food,forgetful,gym):
     app.register_blueprint(feature)
 app.jinja_env.globals["new_entry_id"]=lambda:secrets.token_hex(16)
 
@@ -46,7 +49,7 @@ def home():
 
 @app.before_request
 def module_context():
-    if request.blueprint and request.blueprint.split(".")[0] in ("weekly","dots","reminders"):
+    if request.blueprint and request.blueprint.split(".")[0] in ("weekly","dots","reminders","food","forgetful","gym"):
         g.uid=g.user_id
         saved=session.get("browser_zone",{})
         if "tz" in request.args or "offset" in request.args:

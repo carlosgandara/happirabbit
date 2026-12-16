@@ -113,7 +113,7 @@ def replace_dates(db, reminders, logs, existing, matching):
         # Recovered schedules stay paused until the owner explicitly resumes them.
         ids[old]=db.execute("""INSERT INTO reminders(owner,name,anchor,zone,cadence,days,scheduled,due,state)
             VALUES(?,?,?,?,?,?,?,?,?) RETURNING id""",
-            (g.uid,name,anchor,zone,cadence,days,scheduled,due,"finished" if state=="finished" else "paused")).fetchone()[0]
+            (g.uid,name,anchor,zone,cadence,days,scheduled,due,state if state in ("archived","archived_finished","finished") else "paused")).fetchone()[0]
     for old,stamp,outcome,due in logs:
         db.execute("INSERT INTO reminder_events(reminder,occurred,outcome,scheduled) VALUES(?,?,?,?)",
                    (ids[old],stamp,outcome,due))

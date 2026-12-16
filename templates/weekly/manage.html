@@ -9,4 +9,6 @@
 <form method="post" class="actions"><input type="hidden" name="csrf_token" value="{{csrf_token()}}"><input type="hidden" name="id" value="{{g.id}}">
 <button class="light" name="action" value="up">Move up</button>
 <button class="light" name="action" value="down">Move down</button>
-<button class="danger" name="action" value="archive" onclick="return confirm('Remove from active goals? You can restore this goal later.')">Archive</button></form></details>
+</form></details>
+<div class="item-actions"><form method="post">{{fields('archive',g.id)}}<button class="light">Archive</button></form>
+{{delete_item(g, "This permanently deletes this goal and its recorded progress. Archive to keep its history.")}}</div>

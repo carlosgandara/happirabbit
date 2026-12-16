@@ -82,6 +82,8 @@ def fmt(n, unit):
         return "$" + value
     if unit == "once":
         return "Done" if n else "Open"
+    if n == 100 and unit in ("visits", "times", "pages"):
+        return "1 " + unit[:-1]
     return value + " " + ("hr" if unit == "hours" else unit)
 
 
@@ -183,6 +185,13 @@ def home():
                                      (context.uid, name, unit, target, str(week), int("repeat" in request.form))).fetchone()[0]
                 if schedule:
                     db.execute("INSERT INTO schedules VALUES(?,?)", (goal_id, schedule))
+            elif action == "delete":
+                if request.endpoint != "weekly.week" or week != current or request.form.get("confirm") != "yes":
+                    abort(400)
+                result = db.execute("DELETE FROM goals WHERE owner=? AND id=? AND until_day IS NULL",
+                                    (context.uid,request.form.get("id",type=int)))
+                if not result.rowcount:
+                    abort(404)
             elif action in ("edit", "archive", "restore", "up", "down"):
                 if week != current:
                     abort(400)
@@ -220,9 +229,10 @@ def home():
                     (goal["id"], str(start_day), str(end_day))).fetchone()[0]
                 if goal["unit"] == "once" and previous_total:
                     abort(409)
-                db.execute("INSERT INTO weekly_logs(goal,day,amount,performed_day) VALUES(?,?,?,?)",
-                           (goal["id"], str(day), entry, str(min(today, day))))
+                saved_id = db.execute("INSERT INTO weekly_logs(goal,day,amount,performed_day) VALUES(?,?,?,?) RETURNING id",
+                           (goal["id"], str(day), entry, str(min(today, day)))).fetchone()[0]
                 session["weekly_notice"] = {
+                    "id": saved_id, "amount": entry, "unit": goal["unit"],
                     "name": goal["name"] + (day.strftime(" · %a") if goal["weekdays"] else ""),
                     "completed": previous_total < goal["target"] <= previous_total + entry,
                 }

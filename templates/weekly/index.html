@@ -1,7 +1,11 @@
-{% extends "base.html" %}{% block body %}
+{% extends "base.html" %}{% block body %}{% from "_delete_item.html" import delete_item with context %}
 {% set notice = session.pop('weekly_notice', none) %}
-{% if notice %}
-<div class="notice" role="status">{{'✓ Goal complete!' if notice.completed else 'Entry saved'}} · {{notice.name}}</div>
+{% if notice and notice.id %}
+<form class="notice row" method="post">
+{{fields('undo',notice.id)}}
+<div role="status">{{'✓ Goal complete!' if notice.completed else 'Entry saved'}} · {{notice.name}}{% if notice.unit!='once' %} &middot; {{notice.amount|fmt(notice.unit)}}{% endif %}</div>
+<button class="light">Undo</button>
+</form>
 <div class="confetti{{'' if notice.completed else ' entry-burst'}}" aria-hidden="true">
 {% for i in range(40 if notice.completed else 14) %}
 <i style="left:{{i*2.5 if notice.completed else 30+i*3}}%;--drift:{{(i*47)%141-70}}px;animation-delay:{{(i*137)%550}}ms;background:{{loop.cycle('#e95169','#ffc13d','#8251ce','#10ad88','#4288e8')}}"></i>
@@ -51,9 +55,10 @@
 {% else %}<p>No goals for this week.</p>{% endfor %}
 {% endif %}
 {% endif %}
-{% if request.endpoint == "weekly.week" and week==current %}
+{% if (request.endpoint == "weekly.week" or (dashboard and not goals)) and week==current %}
 {% if archived %}<section><details><summary>Archived goals</summary>
-{% for item in archived %}<form class="row" method="post">{{fields('restore',item.id)}}{{item.name}} <button class="light">Restore</button></form>{% endfor %}
+{% for item in archived %}<div class="item-actions"><b>{{item.name}}</b><form method="post">{{fields("restore",item.id)}}<button class="light">Restore</button></form>
+{{delete_item(item, "This permanently deletes this goal and its recorded progress.")}}</div>{% endfor %}
 </details></section>{% endif %}
 <dialog id="new" aria-label="New weekly goal"><form method="post">
 {{fields('create')}}<h2>Add a goal</h2>

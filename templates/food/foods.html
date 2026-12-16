@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block body %}
+{% from "food/_controls.html" import editor with context %}
+<div class="row"><h1>Foods</h1><button onclick="document.getElementById('food-new').showModal()">Add food</button></div>
+{{editor()}}
+{% for f in foods %}
+{% if f.archived and (loop.first or not loop.previtem.archived) %}<h2>Archived</h2>{% endif %}
+<article>
+<div class="row"><h2>{{f.icon}} {{f.name}}</h2><button class="light" onclick="document.getElementById('food-{{f.id}}').showModal()">Edit</button></div>
+<div class="food-line">{% for k in fields_map if f[k]!=none %}<span>{{f[k]|food_value(k)}}{% if k in ('protein','carbs','fat') %} {{k}}{% endif %}</span>{% endfor %}</div>
+{% from "_delete_item.html" import delete_item with context %}
+<div class="item-actions"><form method="post">{{fields('restore' if f.archived else 'archive',f.id)}}<button class="light">{{'Restore' if f.archived else 'Archive'}}</button></form>
+{{delete_item(f,"This permanently deletes this saved food or drink. Your journal entries will stay.")}}</div>
+{{editor(f)}}
+</article>
+{% else %}<p>Add a food, drink or meal to make a one-tap dashboard button.</p>{% endfor %}
+{% endblock %}

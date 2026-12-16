@@ -30,6 +30,7 @@ class Config:
     POLICY_OPERATOR = os.getenv("POLICY_OPERATOR", "CG Group")
     POLICY_CONTACT = os.getenv("POLICY_CONTACT", "happirabbit@happyrabbit.com")
     COOKIE_SECURE = os.getenv("COOKIE_SECURE", "1") == "1"
+    AUTO_CREATE_TABLES = os.getenv("AUTO_CREATE_TABLES") == "1"
     INITIALIZE_DATABASE = os.getenv("INITIALIZE_DATABASE") == "1"
     DATABASE_URL = os.getenv("DATABASE_URL")
     REQUIRE_EXISTING_DATABASE = os.getenv("REQUIRE_EXISTING_DATABASE") == "1"

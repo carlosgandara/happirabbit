@@ -1,28 +1,7 @@
-from datetime import datetime, time
 from flask import abort, g, request
 
 COLORS = {"#ffb49c":"Peach", "#dfc5fa":"Lavender", "#99e1c6":"Mint", "#abcffa":"Blue",
           "#ffe399":"Yellow", "#f9b8d1":"Pink", "#ef9088":"Coral", "#b8dedf":"Aqua"}
-
-
-def moment(stamp):
-    return datetime.fromtimestamp(stamp/1000, g.zone)
-
-
-def midnight(day):
-    return int(datetime.combine(day,time.min,g.zone).timestamp()*1000)
-
-
-def local_date(now):
-    try:
-        value = datetime.strptime(request.form.get("when",""),"%Y-%m-%dT%H:%M")
-        instant = value.replace(tzinfo=g.zone)
-        stamp = int(instant.timestamp()*1000)
-        if value.year < 1900 or stamp > now.timestamp()*1000 or moment(stamp).replace(tzinfo=None)!=value:
-            abort(400,"Choose a valid local time up to now.")
-        return stamp
-    except (ValueError, OverflowError, OSError):
-        abort(400, "Choose a valid date and time.")
 
 
 def manage(db):

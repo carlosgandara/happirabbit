@@ -2,6 +2,7 @@
 from pathlib import Path
 from sqlalchemy import inspect,text
 from models import db
+from modules.table_setup import apply_tables, execute_sql
 
 SCHEMA="""
 CREATE TABLE attempts(bucket TEXT PRIMARY KEY, hits INTEGER NOT NULL, expires BIGINT NOT NULL);
@@ -38,8 +39,6 @@ CREATE INDEX reminder_owner ON reminders(owner,state,due);
 CREATE INDEX delivery_due ON reminders(state,due,retry);
 CREATE INDEX reminder_event_time ON reminder_events(reminder,occurred,id);
 """
-DOMAIN_TABLES={line.split()[2].split("(")[0] for line in SCHEMA.splitlines() if line.startswith("CREATE TABLE")}
-
 def check_or_initialize(app):
     engine=db.engine
     initialize=app.config["INITIALIZE_DATABASE"]
@@ -47,25 +46,19 @@ def check_or_initialize(app):
         raise RuntimeError("Require existing storage and disable initialization")
     if engine.dialect.name=="sqlite" and not initialize and engine.url.database!=":memory:" and not Path(engine.url.database).is_file():
         raise RuntimeError("Database missing")
-    existing=set(inspect(engine).get_table_names())
-    if initialize:
-        if existing:
-            raise RuntimeError("Initialization requires an empty database")
-        with engine.begin() as conn:
+    with engine.begin() as conn:
+        if initialize:
+            if inspect(conn).get_table_names():
+                raise RuntimeError("Initialization requires an empty database")
             db.metadata.create_all(conn)
-            auto="SERIAL PRIMARY KEY" if engine.dialect.name=="postgresql" else "INTEGER PRIMARY KEY AUTOINCREMENT"
-            sql=SCHEMA.replace(" id INTEGER PRIMARY KEY"," id "+auto)
-            for statement in sql.split(";"):
-                if statement.strip():
-                    conn.exec_driver_sql(statement)
-    inspector=inspect(engine)
-    missing=(set(db.metadata.tables)|DOMAIN_TABLES)-set(inspector.get_table_names())
-    if missing:
-        raise RuntimeError("Incomplete database. Missing tables: "+", ".join(sorted(missing)))
-    for table in db.metadata.sorted_tables:
-        if set(table.c.keys())-{col["name"] for col in inspector.get_columns(table.name)}:
-            raise RuntimeError("Unexpected columns in "+table.name)
+            execute_sql(conn, SCHEMA)
+        enabled = initialize or app.config.get("AUTO_CREATE_TABLES", False)
+        if enabled and not initialize:
+            if engine.dialect.name != "postgresql" or not app.config["REQUIRE_EXISTING_DATABASE"]:
+                raise RuntimeError("Automatic setup requires verified existing PostgreSQL storage")
+        apply_tables(conn, SCHEMA, db.metadata, enabled=enabled)
+
 
 def delete_owned(uid):
-    for table in ("goals","dots","reminders"):
+    for table in ("goals","dots","reminders","food_entries","foods","saved_items","gym_sets","gym_exercises"):
         db.session.execute(text(f"DELETE FROM {table} WHERE owner=:uid"),{"uid":uid})

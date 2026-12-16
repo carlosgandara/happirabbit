@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block body %}
+{% from "food/_controls.html" import metrics with context %}
+{% set mode='Patterns' %}{% include "dots/_week.html" %}
+<h2>Daily averages</h2>
+{% if averages %}{{metrics(averages)}}<p>Each average includes only days with that value recorded.</p>
+{% elif rows %}<p>Log fluids, nutrition or a price to see daily averages.</p>{% else %}<p>No entries this week.</p>{% endif %}
+{% for key in fields_map if key in total %}
+<section><div class="row"><h2>{{'Spending' if key=='price' else fields_map[key].split(' (')[0]}}</h2><b>{{total[key]|food_value(key)}}</b></div>
+{% for day in days %}
+<div class="food-bar"><span>{{day.strftime('%a')}}</span>
+<progress aria-label="{{day.strftime('%A')}} {{fields_map[key]}}" max="{{total[key] or 1}}" value="{{daily[day].get(key,0)}}"></progress>
+<span>{{daily[day].get(key)|food_value(key)}}</span></div>
+{% endfor %}</section>
+{% endfor %}
+<h2>{{today.strftime('%B %Y')}} so far</h2>
+{% if 'price' in month_total %}<p>Recorded spending <b>{{month_total.price|food_value('price')}}</b></p>{% endif %}
+<section><h2>Most logged</h2>
+{% for name,n in popular %}<div class="row entry"><b>{{name}}</b><span>× {{n}}</span></div>{% else %}<p>No foods logged this month.</p>{% endfor %}</section>
+{% if spending %}<section><h2>Highest spending</h2>{% for name,n in spending %}<div class="row entry"><b>{{name}}</b><span>{{n|food_value('price')}}</span></div>{% endfor %}</section>{% endif %}
+{% endblock %}

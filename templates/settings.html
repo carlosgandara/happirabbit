@@ -37,7 +37,10 @@
     <!-- EXISTING TASKS -->
     <div class="list-section">
         <h3>📋 Your Tasks</h3>
-        {% for color in colors %}
+        {% from "_delete_item.html" import delete_item with context %}
+        {% for hidden in [false,true] %}
+        {% for color in colors if (color.id in archived)==hidden %}
+        {% if hidden and loop.first %}<h3>Archived activities</h3>{% endif %}
         <div class="task-row">
             <form method="POST" class="edit-form">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -51,13 +54,17 @@
                     <button type="submit" class="btn-update">Update</button>
                 </div>
             </form>
-            <form method="POST" class="delete-form">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <input type="hidden" name="action" value="delete">
-                <input type="hidden" name="color_id" value="{{ color.id }}">
-                <button type="submit" class="btn-delete" onclick="return confirm('Delete this activity?');">🗑️</button>
+            <div class="item-actions">
+            <form method="post">
+                <input type="hidden" name="csrf_token" value="{{csrf_token()}}">
+                <input type="hidden" name="action" value="{{'restore' if hidden else 'archive'}}">
+                <input type="hidden" name="color_id" value="{{color.id}}">
+                <button class="activity-toggle">{{'Restore' if hidden else 'Archive'}}</button>
             </form>
+            {{delete_item(color, "This permanently removes the activity. Your time logs will stay.", "color_id")}}
+            </div>
         </div>
+        {% endfor %}
         {% endfor %}
     </div>
 </div>

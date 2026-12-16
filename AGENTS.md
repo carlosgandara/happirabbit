@@ -1,102 +1,373 @@
-# Happi Rabbit engineering rules
+# Happi Rabbit | Engineering rules
 
-## Avoid overengineering
+[Rule index](#appendix-a) · [Procedures](#appendix-b) · [Changelog](#appendix-c)
 
-- Use the simplest solution that meets the current request. Reuse working code and tools. Do not build for hypothetical future needs.
-- Keep unrelated changes out of the same deployment. A menu or wording fix should not carry a database migration or a release workflow redesign.
-- Match verification to the risk of the change. Automate repeatable checks and reuse passing results for the same revision. Do not ask the user to prepare reports that existing tools can generate.
-- Before adding a new mandatory report, approval, deployment blocker, dependency or service, identify the specific failure it prevents, explain why existing safeguards are insufficient and obtain explicit user approval. Never turn a recommendation into a requirement on your own.
-- Preserve data integrity, security, startup checks and rollback capability. If an existing safeguard blocks routine work unnecessarily, identify the exact rule and propose the smallest correction. Do not silently bypass it.
+**MUST** means required, **MUST NOT** means prohibited and **SHOULD** means recommended under RFC 2119. Existing requirements remain mandatory.
 
-## Commercial product requirements
+PRs, tests and incident logs can cite a single rule, for example `DB-006`. IDs stay stable across edits and retired IDs remain reserved.
 
-Happi Rabbit is a commercial service for real customers. Apply these rules to all four Happi Rabbit modules, including prototypes intended for production.
+**Stop and report** applies only to the dependent action under [REL-014](#rel-014). Continue independent work.
 
-- Before implementation, identify affected customer workflows, existing reference behavior, failure and recovery paths, and data ownership. Preserve one shared account and direct, always-visible left sidebar navigation at all screen sizes. Obtain approval before adding steps, customer-facing text, providers or features outside the request.
-- Design for keyboard and touch access, mobile layouts, readable errors, retry safety and predictable outcomes. Protect customer records across concurrent edits, imports, upgrades and rollback. Keep diagnostics useful without recording private content. Verify access isolation and customer recovery using disposable data.
-- For affected services, account for cost, availability, growth, timeouts, duplicate delivery, monitoring, alerts and human support. Check commercial rights and attribution requirements for new dependencies, illustrations, fonts and other assets before shipping.
-- For every change affecting collection, use, access, sharing, storage, retention, deletion, account rights or service commitments, compare the implementation with the Terms, Privacy Policy and the privacy checklist in [the release guide](docs/releases.md). Update disclosures together with the affected behavior. Keep a versioned copy of published policies. Increment the affected policy versions for material changes and verify acceptance through password and Google setup and returning-user review.
-- Keep personal addresses and credentials out of public policy settings. Before commercial launch or publication of revised legal policies confirm the operator, jurisdiction, working domain, actual retention and provider settings and privacy-request handling. Track inbox verification and legal review as advisory follow-ups. Neither blocks deployment. Record evidence and unresolved items in the release decision. A placeholder address, a template or a passing test cannot establish legal compliance.
-- Commercial use alone does not authorize billing. Before offering paid plans, obtain explicit approval for pricing, renewal, cancellation, refunds and tax handling. Verify disclosures, consent, payment failure and cancellation behavior against the actual checkout before enabling it.
-- Follow the verification scope below. Successful startup alone cannot establish customer readiness.
+<a id="work"></a>
+## WORK — Working rules
 
-## Architecture before implementation
+- <a id="work-001"></a>**WORK-001** Every current and future app MUST follow the same platform rules.
+- <a id="work-002"></a>**WORK-002** Agents MUST organize rules by system, keep each rule in one place and link to it from dependent systems.
+- <a id="work-003"></a>**WORK-003** Agents MUST write one short sentence per rule and update the existing system section instead of appending notes.
+- <a id="work-004"></a>**WORK-004** Agents MUST read the shared rules and the sections for the systems your task touches.
+- <a id="work-005"></a>**WORK-005** Agents MUST answer questions with verified facts and MUST NOT make changes when asked only for an explanation.
+- <a id="work-006"></a>**WORK-006** Agents MUST identify the affected screen, environment and evidence before recommending a change.
+- <a id="work-007"></a>**WORK-007** Agents MUST state what remains unverified instead of guessing.
+- <a id="work-008"></a>**WORK-008** Agents MUST explain procedures in order, including prerequisites, verification and recovery.
+- <a id="work-009"></a>**WORK-009** Agents MUST use the simplest solution that preserves existing behavior and customer data.
+- <a id="work-010"></a>**WORK-010** Agents MUST get explicit approval for extra features, steps, dependencies, services or release gates.
+- <a id="work-011"></a>**WORK-011** Agents MUST keep unrelated work out of the change.
 
-- Apply senior engineering judgment. Identify the product goal, existing code, costs, data risks and operational requirements before implementing. Compare the simplest viable architecture against alternatives. Explain material choices, challenge unnecessary complexity and document user-authorized changes.
-- One product with one account uses a modular monolith by default. Keep one repository, one Flask application, one database per environment, one deployment per environment, one authentication engine, one navigation component, one email integration and one diagnostic system. Add capabilities as modules. Existing separate repositories are historical references and do not determine architecture. Do not add distributed sign-in, separate per-module deployments or synchronized code copies without a concrete need and explicit user approval.
-- Preserve working workflows. Never merge records by matching email alone. Rehearse migration on isolated copies, verify ownership, backups and rollback, and obtain explicit authorization before changing production.
-- Build for diagnosis. Every failure must be traceable to the request, route, time, release and failure location. Validate admin authorization on every admin request. Log only defined interaction metadata. Exclude credentials, cookies, tokens, query strings, form contents and private user records. Disclose telemetry, restrict retention and test redaction and access denial.
-- Preserve the timer, weekly goals, event tracking and reminder workflows. Follow the project comparison and approved scope before editing. A local change does not authorize a push or deployment.
+<a id="plat"></a>
+## PLAT — Platform
 
-## Consumer product design standards
+- <a id="plat-001"></a>**PLAT-001** The platform MUST provide login, sessions, navigation, storage access, email and diagnostics.
+- <a id="plat-002"></a>**PLAT-002** Each app MUST own its workflows, business rules and records.
+- <a id="plat-003"></a>**PLAT-003** Agents MUST reuse platform services instead of building separate versions inside an app.
+- <a id="plat-004"></a>**PLAT-004** Agents MUST keep each app usable without starting or completing a workflow in another app.
+- <a id="plat-005"></a>**PLAT-005** Agents MUST route changes to another app's records through the app that owns them.
+- <a id="plat-006"></a>**PLAT-006** Agents MUST document only app-specific behavior in each app's section.
+- <a id="plat-007"></a>**PLAT-007** Agents MUST run one Flask application from one repository with one deployment per environment.
+- <a id="plat-008"></a>**PLAT-008** Agents MUST keep business rules in their owning module and external providers behind shared integrations.
+- <a id="plat-009"></a>**PLAT-009** Agents MUST keep routes focused on validation, authorization and responses.
+- <a id="plat-010"></a>**PLAT-010** Every app MUST show Archive and Delete together on each active item in its management screen without requiring Edit or prior archiving.
+- <a id="plat-011"></a>**PLAT-011** Archive MUST preserve history, hide the item from active lists and show Restore and Delete together on the archived item.
+- <a id="plat-012"></a>**PLAT-012** Delete MUST explain which records will be removed and require explicit confirmation verified by the server.
 
-- Use Apple, Google and Facebook as benchmarks for clarity, consistency, accessibility and attention to detail across every screen. Follow Happi Rabbit's approved design and established workflows. Never assume another company's practices justify a change.
-- Before adding text, controls or steps, identify the user's immediate task and what they need to complete it. Omit unnecessary explanations and implementation details. A request for an administrator feature does not authorize new customer-facing copy. Obtain approval for additions outside the agreed scope.
-- Keep sign-in focused on credentials, Google sign-in, registration, recovery and policy links. Explain data collection, administrator access and retention in the Privacy Policy. Preserve required notices, timely disclosures and consent. Verify retention claims against actual enforcement.
-- Before handing off a UI change, compare the rendered result with the approved design on desktop and mobile. Check wording, hierarchy, readability, keyboard access and overflow. Correct unrequested additions within the changed scope and flag unresolved differences.
+<a id="db"></a>
+## DB — Database · [storage](modules/storage.py)
 
-## Prevent unrequested interface changes
+### DB — Storage
 
-- Before editing shared templates, trace every page that includes them. Record the exact requested difference. Do not turn internal logging, admin controls or implementation details into customer-facing messages.
-- Keep detailed analytics disclosures in the Privacy Policy. Do not add analytics paragraphs to sign-in, registration, Google setup or returning policy review. If a separate notice is required, document its basis and obtain the owner's wording approval before changing those screens. Keep any required disclosures and confirmations in place.
-- On signed-in app screens, keep the app links permanently visible in one left sidebar, including narrow and short screens. Each app must open directly. No menu opener, expandable drawer or intermediate app chooser. Preserve the separate role selection for authorized administrators.
-- For interface changes, run the affected checks with `python -B -m unittest discover -s tests -p test_platform.py -k interface`. Review desktop and mobile views. Treat an unexpected copy, field or navigation difference as a defect. Correct the implementation first. Never update the expected output just to pass a test.
-- Only change the interface expectations for a specifically approved change. Record the owner's instruction in APPROVED-DIFFERENCES.md and inspect the before and after diff. Do not weaken checks or automatically regenerate the expectations.
+- <a id="db-001"></a>**DB-001** Agents MUST use the [shared storage layer](modules/storage.py) for persistent data.
+- <a id="db-002"></a>**DB-002** Agents MUST use one configured database per environment and keep each app's records separate.
+- <a id="db-003"></a>**DB-003** Agents MUST limit every read and write to the authorized account and operation.
+- <a id="db-004"></a>**DB-004** Agents MUST use transactions and database constraints to protect concurrent writes and retries.
+- <a id="db-005"></a>**DB-005** Agents MUST keep shared state in persistent storage across workers, restarts and deployments.
 
-## Production engineering and repository structure
+### DB — External access
 
-- Keep every change as simple and secure as possible. Reuse existing code and patterns when they meet the requirement. Give each business rule one clear home and avoid duplicate implementations, unnecessary abstractions, and dependencies that add little value. Preserve server-side validation, authorization, privacy, and safe defaults when simplifying.
-- Before proposing, adding, or changing activity icons, review the full picker, including all existing rabbit artwork and emojis. Compare what each choice represents. Different labels or artwork can still represent the same activity, as with Rabbit driving and the Car emoji. Reuse the existing choice when it already serves the purpose. Review the full resulting picker again before release.
-- Report existing overlaps with the exact choices and the proposed resolution. Get the user's approval before removing, replacing, or hiding an existing choice or changing saved selections.
+- <a id="db-006"></a>**DB-006** Agents MUST limit access to Neon and all other external databases, including staging and production, to metadata inspection and authorized read queries.
+- <a id="db-007"></a>**DB-007** Agents MUST use only a dedicated database-enforced read-only connection supplied through `AGENT_DATABASE_URL`.
+- <a id="db-008"></a>**DB-008** If the reader is missing or its permissions are uncertain, agents MUST stop database work, report the gap and continue offline.
+- <a id="db-009"></a>**DB-009** Agents MUST NOT use owner sessions, application credentials, management keys or administrative tools for agent access.
+- <a id="db-010"></a>**DB-010** Agents MUST NOT create, change or delete external projects, branches, databases, schemas, roles, settings or records.
+- <a id="db-011"></a>**DB-011** Agents MUST NOT trigger external writes indirectly through scripts, tests, APIs, deployments or other agents.
+- <a id="db-012"></a>**DB-012** External database changes MUST remain under the owner's exclusive control.
+- <a id="db-013"></a>**DB-013** Agents MUST keep the application's customer-facing read and write permissions separate from agent access.
+- <a id="db-014"></a>**DB-014** Agents MUST NOT treat routine deployment approval as authorization for external database changes.
 
-- Keep the application entry point small. Separate authentication, timers, dashboard and reporting, imports and exports, and external provider integrations by responsibility. Keep routes focused on request validation, authorization, and responses. Put reusable business rules in the module that owns them.
-- Keep browser source in `frontend/`, templates in `templates/`, static assets in `static/`, tests in `tests/`, and technical or operational documentation in `docs/`. Keep provider deployment settings outside application logic. Move code in small, reviewable changes and update imports, build configuration, and documentation together.
-- Track source, dependency manifests and lockfiles, and reproducible build configuration. Keep virtual environments, caches, generated bundles, temporary output, local databases, backups, and secret files out of Git. Remove legacy tracked build artifacts from the index in a focused cleanup while preserving local copies and Git history.
-- Enforce authorization and validation on the server. Design writes and migrations to preserve existing records, handle concurrent use, and recover cleanly from failure. Keep credentials and private account data out of logs, diagnostics, and test fixtures.
-- Design for growth and multiple application workers. Keep request handling stateless across instances, persist shared state in the configured database, and use transactions and database constraints for invariants. Avoid cross-account locks, unbounded reads, and synchronous work that grows with all users. Use pagination, bounded requests, indexes, and background jobs where workloads justify them. Measure query and request behavior before adding infrastructure or claiming a change scales.
-- Before release, test the affected user flows, including access checks, failure and retry cases, and preservation of existing data. Use disposable accounts and non-production data for tests. Verify that the deployed revision starts and serves the critical flows. Report any checks that remain unverified.
-- Use the [Authentication runbook](docs/authentication.md) for email/password and Google flows, test commands, expected errors, and release checks. Update it and the relevant automated checks when authentication behavior changes. Keep user errors short and actionable. Record sanitized diagnostics by failure stage rather than asking for full logs, tokens, or callback URLs.
-- Use small, reviewable commits. Keep a clear deployment and rollback path. Avoid production data changes as a side effect of a file move, refactor, build, or routine deployment.
+### DB — Environment boundaries
 
-## Communication
+- <a id="db-016"></a>**DB-016** Agents MUST use `REQUIRE_EXISTING_DATABASE=1` and `INITIALIZE_DATABASE=0` for existing databases.
+- <a id="db-017"></a>**DB-017** Agents MUST NOT substitute an empty database when the intended database is unavailable.
+- <a id="db-018"></a>**DB-018** Agents MUST NOT treat a successful health check as proof that accounts or records are available.
+- <a id="db-019"></a>**DB-019** Localhost MUST use a writable local PostgreSQL database restored from a verified Neon backup.
+- <a id="db-021"></a>**DB-021** Agents MUST reuse the working database across restarts and preserve local edits during nightly refreshes.
+- <a id="db-022"></a>**DB-022** Agents MUST keep localhost database traffic on loopback even when Google sign-in uses a hosted identity provider.
+- <a id="db-023"></a>**DB-023** Agents MUST NOT use SQLite, a blank database, demo data or the read-only snapshot as the localhost application database.
+- <a id="db-028"></a>**DB-028** Agents MUST keep the scheduled read-only Neon export separate from the local application connection.
 
-- Reply with facts, without apologies or emotional validation. Lead with the answer or immediate next action in plain language. Define unfamiliar terms when they first matter.
-- For a process, give the full workflow from the user's current stage to a verified result. Include steps that depend on something the user cannot do yet. For each relevant step, identify who acts, what they prepare, who receives each copy, where and how it is submitted, deadlines, proof to keep, how to confirm success, and what to do if a deadline is missed or a submission fails. Use verified official links or exact addresses when available.
-- When evaluating a decision, explain the facts that matter, why they matter, what can go wrong, what evidence would change the answer, and what to do in each likely case. Give a concrete example when needed. Use facts and documents already provided. Distinguish verified facts from assumptions and ask only for information that materially changes the work.
-- A question asking why authorizes investigation and explanation only. When a requested change is already authorized, correct omissions within that scope. A question alone does not authorize a new edit or deployment. Skip self-blame, repeated summaries, and explanations of the assistant's process. Before replying, check that all parts are addressed and the user can act without another chat. Keep simple answers short.
+<a id="db-p1"></a>
+### DB-P1 — Verify storage before startup or deployment
 
-## Error and solution log
+Use step 4 in every environment. Include the other steps for localhost.
 
-- Before debugging, building or deploying, check [Errors and solutions](docs/error-solutions.md) and the shared log at `~/.codex/app-error-solutions.md` when present for matching symptoms. Follow the evidence for the current revision.
-- Add or update an entry for each failure. Record the date, symptom, affected revision, first useful error, impact, evidence, cause, fix, verification and regression test. Keep ERROR-SOLUTIONS.md as a pointer to the project log. Leave unresolved causes explicitly open. Promote verified reusable lessons to the local shared log when available. Exclude secrets, account data and full logs.
+1. <a id="db-020"></a>**DB-020** On first local setup, agents MUST restore the verified local `happirabbit_snapshot` into a separate working database named `happirabbit_local`.
+2. <a id="db-024"></a>**DB-024** On each Windows app restart, agents MUST load the encrypted local credential using the [local connection steps](docs/authentication.md#google-setup-and-local-profile-checks).
+3. <a id="db-025"></a>**DB-025** Before startup, agents MUST verify that the effective `DATABASE_URL` targets loopback PostgreSQL and `happirabbit_local`.
+4. <a id="db-015"></a>**DB-015** Agents MUST verify storage, schema and existing records with read-only checks before startup or deployment, allowing only pending new tables under [DB-043](#db-043).
+5. <a id="db-027"></a>**DB-027** If the local working copy is missing or invalid, agents MUST stop startup and report the missing restore or configuration without falling back.
+6. <a id="db-026"></a>**DB-026** Before reporting localhost ready, agents MUST confirm the running app uses `happirabbit_local` and recognizes the expected profile and records.
 
-## Prevent repeat production bugs
+**Stop and report** — A failed preflight stops startup or deployment. A failed post-start check blocks readiness. [DB-008](#db-008) governs external access.
 
-- Every confirmed production bug requires a permanent regression test. Reproduce the customer’s failure on the broken revision, verify the test fails for the intended reason, then verify it passes with the fix. If reproduction is blocked, report the gap and keep the incident open.
-- Exercise the actual customer workflow. For forms, load the rendered page and submit the fields it supplies with the same session and clicked action. Never inject a missing field, rename a submitted field or add a second token name to make a test pass. Keep tests for missing or invalid security tokens.
-- For example, tap a rendered RabbitDot button, confirm one event is saved, reload and check the journal. A direct server request with hand-built fields cannot establish that a browser submission works.
-- Keep the fix and regression test together across branches, merges and backports. Before promotion, compare the candidate with current main and relevant fixes in the incident log and other branches. Check for omitted fixes, deleted tests and weakened assertions. Reproduce an omission on the candidate and restore the affected fix with its test. Do not import unrelated changes.
-- Run regression tests in the existing automated pipeline. A failing test blocks promotion. Reuse verified results for the same revision and record the test name in the incident log. No separate report or approval step.
+### DB — Nightly local snapshot
 
-## Reuse and approved differences
+- <a id="db-029"></a>**DB-029** Windows Task Scheduler MUST run `Happi Rabbit - Nightly Neon Snapshot` daily at 2 AM local time on the configured PC.
+- <a id="db-030"></a>**DB-030** The schedule MUST allow missed runs to start when the PC is available and the task owner is signed in.
+- <a id="db-038"></a>**DB-038** Agents MUST reuse the existing task for requested refreshes instead of adding another schedule.
+- <a id="db-031"></a>**DB-031** Agents MUST use `AGENT_DATABASE_URL` to read the production `happiRabbit` database's `happi` schema only.
+- <a id="db-032"></a>**DB-032** Agents MUST refresh only the separate local PostgreSQL database `happirabbit_snapshot`.
+- <a id="db-033"></a>**DB-033** Agents MUST treat the snapshot as read-only and keep localhost edits in a separate working database.
+- <a id="db-034"></a>**DB-034** Agents MUST NOT overwrite working data, send local changes to Neon or use the snapshot as a full disaster recovery backup.
+- <a id="db-035"></a>**DB-035** Agents MUST verify table counts against the same source snapshot and rebuild ID sequences locally before replacing the previous copy.
+- <a id="db-036"></a>**DB-036** If validation fails, agents MUST stop replacement, keep the previous verified copy and report the failed step.
+- <a id="db-037"></a>**DB-037** Agents MUST check the task result and timestamp in `%LOCALAPPDATA%\HappiRabbit\snapshot-status.txt` before reporting freshness.
 
-- Start from current main for a production fix. When the user designates a working reference, inspect the relevant revision, implementation, dependencies, screens, security controls and workflows before editing. Reuse working behavior across all applicable features.
-- For reference-based changes, maintain REFERENCE-COMPARISON.md and APPROVED-DIFFERENCES.md. Record the reference, affected workflows, intended differences, authorization, rationale and equivalent checks. Cover authentication, profile, navigation, storage and deployment where applicable. Reuse valid comparisons and record gaps. Keep changes dependent on an unavailable reference pending.
-- Preserve functionality unless the user requests a change. Obtain explicit approval for extra features, settings, steps, dependencies or architectural changes. Prior drift, silence and agent recommendations do not authorize exceptions.
-- Compare shared implementations and test behavior automatically where possible. Check for missing or stale comparisons, unapproved differences and failed tests on the candidate revision. Correct unrequested changes within scope and report unresolved differences and unprotected paths. Keep evidence in the existing project documents and test results.
+### DB — Migration and recovery
 
-## Accounts and registration
+- <a id="db-039"></a>**DB-039** Agents MUST verify ownership, a readable backup and rollback when reviewing an owner-managed migration.
+- <a id="db-040"></a>**DB-040** Agents MUST rehearse migrations only on disposable local copies.
+- <a id="db-041"></a>**DB-041** Agents MUST limit customer data copies to the authorized snapshot and local restore workflow without changing live records.
+- <a id="db-042"></a>**DB-042** Agents MUST verify existing user data and active timers after deployment.
+- <a id="db-043"></a>**DB-043** On a verified existing database, the local setup or owner-authorized deployment migration MUST automatically create each missing new application table from its versioned definition using `CREATE TABLE IF NOT EXISTS`.
+- <a id="db-044"></a>**DB-044** The migration MUST preserve existing tables, records and `NULL` values and stop if a previously installed table is missing or incompatible.
+- <a id="db-045"></a>**DB-045** Agents MUST verify the resulting schema before startup and follow [DB-006 through DB-014](#db-006) for external databases.
 
-- Preserve Timer Tracker’s registration, sign-in, verification and recovery workflows. Disclose required differences before changing them. All four Happi Rabbit modules share one account. Isolate staging from production and keep standalone applications separate. Never link accounts by matching email alone.
-- During development, test affected paths with disposable data. For deployments that change account workflows and for final releases, verify the relevant deployed flows in a fresh signed-out browser. At final release cover every offered entry point.
-- Verify email delivery, verification links, password recovery, Google registration from both sign-up and sign-in, provider callback, authenticated session and returning sign-in. Check age and policy confirmations. Create a goal, log progress, sign out, confirm private pages are protected, sign back in and verify journal persistence.
-- Record separate outcomes against the deployed revision. Mocks, direct inserts, provider screens and health checks cannot prove customer registration. Report incomplete or blocked checks and the next corrective action. Distinguish deployment success from customer readiness.
+<a id="auth"></a>
+## AUTH — Login and accounts · [authentication](auth.py)
 
-## Development, deployment and final release
+### AUTH — Shared accounts
 
-- **Local edits.** Work on a feature branch with isolated data. Inspect the affected code and risks. Run focused tests and visually inspect changed screens on desktop and mobile. Report unavailable checks. Local edits do not require a live production audit or authorize a push.
-- **Git push.** Push only the requested branch. Check its Railway connection first. Tell the user which environment an automatic deployment will update.
-- **Staging.** A routine Railway request without a production target uses staging unless the user already specified production for this work. Verify the exact deployed revision, startup and affected workflows. Never report staging as production.
-- **Production.** An explicit production request authorizes the complete routine deployment through the protected pull request. Follow [the release guide](docs/releases.md). Verify storage and ownership, security, automated functionality tests, application startup and rollback capability. Run `python scripts/production_audit.py` on the committed candidate after staging serves it. Merge through GitHub only after required checks pass. Verify the live revision, affected flows and existing user data, including active timers. No direct pushes to main or production uploads via the Railway CLI.
-- **Final release.** Only an explicit “final release” command for the current work starts this process, case-insensitively. Examples, questions, earlier releases and routine deployment commands do not trigger it. Include production deployment, reference comparison, full automated checks and deployed critical workflows. For non-cosmetic final releases, obtain one independent review against the approved scope. Record the decision and findings against the exact revision. Re-review changed candidates. The implementer cannot approve their own work.
-- **All deployments.** Keep unrelated work separate. Use the existing automated pipeline. Do not require manual report links, a GitHub approval click or independent review for cosmetic changes. Never bypass mandatory checks or fabricate evidence. If a check fails, fix the cause within scope or identify the exact blocker. Report the environment, revision, verified results and outstanding issues.
+- <a id="auth-001"></a>**AUTH-001** The app MUST use the same login, registration, verification, recovery and sign-out behavior on localhost, staging and production.
+- <a id="auth-002"></a>**AUTH-002** The app MUST use the [shared authentication flow](docs/authentication.md) for every app.
+- <a id="auth-003"></a>**AUTH-003** Switching apps MUST NOT require another login.
+- <a id="auth-004"></a>**AUTH-004** Signing out MUST end access to every app in that session.
+- <a id="auth-005"></a>**AUTH-005** The app MUST show Google and email options on both sign-in and registration pages.
+- <a id="auth-011"></a>**AUTH-011** The app MUST show returning users only the policy review they still owe.
+- <a id="auth-013"></a>**AUTH-013** The app MUST NOT link, merge or grant access by email alone.
+- <a id="auth-015"></a>**AUTH-015** Agents MUST keep standalone app accounts separate until the owner completes a verified migration.
+
+### AUTH — Configuration
+
+- <a id="auth-016"></a>**AUTH-016** Agents MUST match `BASE_URL`, trusted origins and Google callbacks to the intended environment.
+- <a id="auth-017"></a>**AUTH-017** Agents MUST check `NEON_AUTH_LINKING` and `NEON_AUTH_BASE_URL` without exposing credentials.
+- <a id="auth-018"></a>**AUTH-018** Agents MUST keep `SECRET_KEY` and `JWT_SECRET_KEY` stable across workers and unique to each environment.
+- <a id="auth-019"></a>**AUTH-019** Agents MUST use the same loopback origin throughout login and allow insecure cookies only on HTTP loopback.
+- <a id="auth-020"></a>**AUTH-020** Agents MUST rebuild a missing or stale Google bundle with `npm ci` followed by `npm run build:neon-auth`.
+
+<a id="auth-p1"></a>
+### AUTH-P1 — Resolve a Google identity
+
+After step 2, use steps 3–4 for linked users or steps 5–6 for new users. Step 7 covers unexpected setup prompts.
+
+1. <a id="auth-006"></a>**AUTH-006** The app MUST check the verified Google identity through the shared sign-in route after either Google entry point.
+2. <a id="auth-009"></a>**AUTH-009** The app MUST NOT create an account on a failed identity check, provider outage or unlinked email match.
+3. <a id="auth-012"></a>**AUTH-012** The app MUST verify the Google issuer and subject before granting access to an existing profile.
+4. <a id="auth-007"></a>**AUTH-007** The app MUST send linked returning users to their existing profile without asking them to create a password or register again.
+5. <a id="auth-008"></a>**AUTH-008** The app MUST NOT show Google account setup unless the sign-in route returns HTTP 403 with `google_signup_available`.
+6. <a id="auth-010"></a>**AUTH-010** The app MUST require password setup, age confirmation and policy acceptance before creating a new Google profile.
+7. <a id="auth-014"></a>**AUTH-014** If an existing user sees registration, agents MUST check the entry route, [database target](#db), auth endpoint and identity link before suggesting any account action.
+
+**Stop and report** — A failed identity check or provider error stops account creation. If a returning user sees setup unexpectedly, stop account advice until [AUTH-014](#auth-014) is complete. Report the failing stage without exposing identity data.
+
+<a id="auth-p2"></a>
+### AUTH-P2 — Verify login by task
+
+Select the checks for the current task before starting. Development scope is defined by [TEST-001](#test-001).
+
+1. <a id="auth-024"></a>**AUTH-024** For deployed authentication changes and final releases, agents MUST verify affected flows in a fresh browser with disposable accounts.
+2. <a id="auth-021"></a>**AUTH-021** Agents MUST verify login, registration, recovery and both Google handoffs before reporting the preview ready.
+3. <a id="auth-022"></a>**AUTH-022** After changes to either Google flow, agents MUST verify new and returning users through both Google entry points.
+4. <a id="auth-025"></a>**AUTH-025** At final release, agents MUST verify every registration entry, email delivery, reset link, Google callback, returning login and policy confirmation.
+5. <a id="auth-026"></a>**AUTH-026** Agents MUST verify a saved goal survives sign-out and sign-in and that private pages reject signed-out access.
+6. <a id="auth-023"></a>**AUTH-023** Agents MUST report the local URL and distinguish simulations, provider redirects, verified callbacks and authenticated sessions.
+
+**Stop and report** — If a required check fails or cannot run, stop the readiness claim and report the unverified flow under [TEST-005](#test-005).
+
+<a id="ui"></a>
+## UI — Navigation and forms · [shared layout](templates/base.html)
+
+- <a id="ui-001"></a>**UI-001** The sidebar MUST show every app available to the signed-in user on the left at every screen size.
+- <a id="ui-002"></a>**UI-002** The interface MUST open each app in one tap without a menu or intermediate chooser.
+- <a id="ui-003"></a>**UI-003** The interface MUST give each form one purpose, one main heading and one primary action.
+- <a id="ui-004"></a>**UI-004** The interface MUST put instructions and required disclosures beside the controls they explain.
+- <a id="ui-005"></a>**UI-005** The interface MUST give age confirmation and policy agreement separate checkbox rows with visible spacing.
+- <a id="ui-006"></a>**UI-006** The interface MUST link the Terms and Privacy Policy within the agreement and place the arbitration notice and opt-out link directly below it.
+- <a id="ui-007"></a>**UI-007** The interface MUST keep analytics details in the Privacy Policy and preserve required notices.
+- <a id="ui-008"></a>**UI-008** Agents MUST reuse shared components and remove redundant wording.
+- <a id="ui-009"></a>**UI-009** Agents MUST trace every screen that uses a shared component before changing it.
+- <a id="ui-010"></a>**UI-010** The interface MUST preserve keyboard access, visible focus, readable errors and mobile layouts.
+- <a id="ui-011"></a>**UI-011** For UI edits, agents MUST run `python -B -m unittest discover -s tests -p test_platform.py -k interface` and inspect desktop and mobile layouts.
+- <a id="ui-012"></a>**UI-012** Agents MUST submit rendered forms with their actual session, fields and selected action.
+- <a id="ui-013"></a>**UI-013** Agents MUST preserve tests for missing and invalid security tokens.
+- <a id="ui-014"></a>**UI-014** Each screen MUST have one primary purpose and follow the established pattern for equivalent screens.
+- <a id="ui-015"></a>**UI-015** Tracking dashboards MUST show each active item once for quick logging without repeating totals, entry lists or setup forms.
+- <a id="ui-016"></a>**UI-016** Tracking apps MUST keep item setup in management, entry history in Journal and comparisons in Progress or its equivalent.
+- <a id="ui-017"></a>**UI-017** Agents MUST obtain explicit user approval before changing the purpose of a screen or adding another workflow to it.
+- <a id="ui-018"></a>**UI-018** Tracking dashboards MUST reuse the RabbitFood tile layout and preserve each app's tap behavior unless the user explicitly requests a change.
+- <a id="ui-019"></a>**UI-019** Tapping a Gym Rabbit tile MUST open the entry form and MUST NOT log or repeat a workout before the user selects Save workout.
+
+<a id="mail"></a>
+## MAIL — Email delivery
+
+- <a id="mail-001"></a>**MAIL-001** Agents MUST check `ENABLE_EMAIL`, `EMAIL_FROM` and `BREVO_API_KEY` without printing secrets.
+- <a id="mail-002"></a>**MAIL-002** Agents MUST use the shared email integration for verification, password recovery and reminder delivery.
+- <a id="mail-003"></a>**MAIL-003** Agents MUST check the sender, provider access and actual error before requesting an IP change.
+- <a id="mail-004"></a>**MAIL-004** Agents MUST restrict test email to approved recipients.
+- <a id="mail-005"></a>**MAIL-005** Agents MUST prevent preview workers and retries from sending duplicate customer reminders.
+
+<a id="admin"></a>
+## ADMIN — Administration
+
+- <a id="admin-001"></a>**ADMIN-001** The app MUST offer the User or Administrator choice only to the designated verified account with an active grant.
+- <a id="admin-002"></a>**ADMIN-002** The app MUST check authorization on every administrator request.
+
+<a id="diag"></a>
+## DIAG — Diagnostics and incident recovery
+
+- <a id="diag-001"></a>**DIAG-001** Agents MUST trace failures by support ID, time, route, revision and failure location.
+- <a id="diag-002"></a>**DIAG-002** Agents MUST log only approved interaction metadata within the disclosed retention period.
+- <a id="diag-003"></a>**DIAG-003** Agents MUST exclude secrets, cookies, tokens, query strings, form contents and private records from diagnostics.
+- <a id="diag-004"></a>**DIAG-004** Agents MUST test access denial and redaction when diagnostics change.
+- <a id="diag-005"></a>**DIAG-005** Before troubleshooting, building or deploying, agents MUST consult [project incidents](docs/error-solutions.md) and `~/.codex/app-error-solutions.md` when present.
+- <a id="diag-006"></a>**DIAG-006** Agents MUST reproduce each production bug with a failing regression test and ship the passing test with the fix.
+- <a id="diag-007"></a>**DIAG-007** Agents MUST record the date, revision, symptom, impact, first failure, cause, fix, verification and prevention in the project incident log.
+- <a id="diag-008"></a>**DIAG-008** Agents MUST keep unresolved incidents open and share only verified, sanitized lessons.
+
+<a id="time"></a>
+## TIME — Time Tracker · [module](modules/timer/)
+
+- <a id="time-001"></a>**TIME-001** Time Tracker MUST keep stopwatch, countdown, activities and time logs inside Time Tracker.
+- <a id="time-002"></a>**TIME-002** Time Tracker MUST preserve the active timer when the user switches apps or reloads.
+- <a id="time-003"></a>**TIME-003** Agents MUST verify elapsed time and the Journal after stopping a timer.
+- <a id="time-004"></a>**TIME-004** Agents MUST check the full icon picker for duplicate meanings before changing choices.
+- <a id="time-005"></a>**TIME-005** Agents MUST report overlaps and get approval before hiding or replacing icons or saved selections.
+
+<a id="week"></a>
+## WEEK — Weekly Rabbit · [module](modules/weekly/)
+
+- <a id="week-001"></a>**WEEK-001** Weekly Rabbit MUST use Monday through Sunday for weekly goals.
+- <a id="week-002"></a>**WEEK-002** Weekly Rabbit MUST keep goal creation, scheduling, progress and accomplishments inside Weekly Rabbit.
+- <a id="week-003"></a>**WEEK-003** Weekly Rabbit MUST credit early entries to the selected day and retain the actual entry date.
+- <a id="week-004"></a>**WEEK-004** Weekly Rabbit MUST add only the amount entered and show the saved amount and updated progress.
+- <a id="week-005"></a>**WEEK-005** Weekly Rabbit MUST undo only the selected entry and recalculate completion.
+
+<a id="dot"></a>
+## DOT — RabbitDot · [module](modules/dots/)
+
+- <a id="dot-001"></a>**DOT-001** RabbitDot MUST record one occurrence per intentional tap and ignore duplicate submissions.
+- <a id="dot-002"></a>**DOT-002** RabbitDot MUST undo only the selected occurrence.
+- <a id="dot-003"></a>**DOT-003** RabbitDot MUST keep dot history and patterns consistent with saved occurrences.
+
+<a id="rem"></a>
+## REM — Rabbit Reminder · [module](modules/reminders/)
+
+- <a id="rem-001"></a>**REM-001** Rabbit Reminder MUST keep scheduling, snoozing, completion and reminder history inside Rabbit Reminder.
+- <a id="rem-002"></a>**REM-002** Rabbit Reminder MUST respect the user's time zone when calculating delivery times.
+- <a id="rem-003"></a>**REM-003** Agents MUST verify scheduled delivery separately from saving the reminder.
+- <a id="rem-004"></a>**REM-004** Rabbit Reminder MUST keep completed, skipped and missed outcomes consistent with history.
+
+<a id="env"></a>
+## ENV — Environment and portability · [configuration](config.py)
+
+- <a id="env-001"></a>**ENV-001** When moving hosts, agents MUST change environment settings and preserve application logic.
+- <a id="env-002"></a>**ENV-002** Agents MUST keep machine paths, credentials and provider identifiers out of source code.
+- <a id="env-003"></a>**ENV-003** Agents MUST verify effective process settings because they can override `.env`.
+- <a id="env-004"></a>**ENV-004** Agents MUST report missing configuration instead of silently disabling a feature.
+- <a id="env-005"></a>**ENV-005** Agents MUST follow [external services](docs/external-services.md) for provider changes, identity mapping, cutover and rollback.
+
+<a id="local"></a>
+## LOCAL — Localhost · [setup](README.md)
+
+- <a id="local-001"></a>**LOCAL-001** For each preview, agents MUST follow [DB-P1](#db-p1) and [AUTH-P2](#auth-p2).
+- <a id="local-002"></a>**LOCAL-002** Agents MUST start the normal app with `python -B app.py` from the repository root.
+- <a id="local-003"></a>**LOCAL-003** Agents MUST NOT launch a user preview through test fixtures or mocks.
+- <a id="local-004"></a>**LOCAL-004** Agents MUST check the existing process before restarting the configured port.
+
+<a id="host"></a>
+## HOST — Hosted server · [Dockerfile](Dockerfile)
+
+- <a id="host-001"></a>**HOST-001** Agents MUST use the existing Gunicorn entry point `app:app`, mail probe, port binding and [health check](railway.toml).
+- <a id="host-002"></a>**HOST-002** Agents MUST use HTTPS and secure cookies on the actual public domain.
+- <a id="host-003"></a>**HOST-003** Agents MUST verify the running revision, generated links and callbacks on the intended host.
+
+<a id="dev"></a>
+## DEV — Implementation
+
+- <a id="dev-001"></a>**DEV-001** Agents MUST work on a feature branch with isolated data and start production fixes from current main.
+- <a id="dev-002"></a>**DEV-002** Agents MUST inspect the designated reference before editing and preserve its working workflows.
+- <a id="dev-003"></a>**DEV-003** Agents MUST record scope and evidence in [reference comparison](REFERENCE-COMPARISON.md) and [approved differences](APPROVED-DIFFERENCES.md).
+- <a id="dev-004"></a>**DEV-004** Agents MUST keep changes dependent on an unavailable reference pending.
+- <a id="dev-005"></a>**DEV-005** Agents MUST compare shared code and behavior for unapproved differences and stale evidence before release.
+- <a id="dev-006"></a>**DEV-006** Agents MUST keep browser source in `frontend/`, templates in `templates/`, assets in `static/`, tests in `tests/` and documentation in `docs/`.
+- <a id="dev-007"></a>**DEV-007** Agents MUST track source, manifests and lockfiles without committing generated bundles, secrets, caches, backups or local databases.
+- <a id="dev-008"></a>**DEV-008** Agents MUST measure performance before adding infrastructure.
+
+<a id="test"></a>
+## TEST — Verification
+
+- <a id="test-001"></a>**TEST-001** Agents MUST test only affected workflows during development and reuse passing results for the same revision.
+- <a id="test-002"></a>**TEST-002** Agents MUST check first-time, returning, empty, error and retry states where affected.
+- <a id="test-003"></a>**TEST-003** Agents MUST change expected behavior in tests only for an approved change.
+- <a id="test-004"></a>**TEST-004** Agents MUST check for omitted fixes and weakened tests before promotion.
+- <a id="test-005"></a>**TEST-005** Agents MUST report incomplete checks separately from deployment success.
+
+<a id="priv"></a>
+## PRIV — Commercial and privacy changes
+
+- <a id="priv-001"></a>**PRIV-001** Agents MUST check new services and assets for cost, rights, availability, failure recovery and support needs.
+- <a id="priv-002"></a>**PRIV-002** Agents MUST compare data and service changes with the Terms, Privacy Policy and [privacy checklist](docs/releases.md).
+- <a id="priv-003"></a>**PRIV-003** Agents MUST preserve published policies and version material changes with matching acceptance checks.
+- <a id="priv-004"></a>**PRIV-004** Agents MUST verify operator, jurisdiction, domain, retention and request handling before publishing revised policies.
+- <a id="priv-005"></a>**PRIV-005** Agents MUST keep personal addresses and credentials out of public policy settings.
+- <a id="priv-006"></a>**PRIV-006** Agents MUST record inbox verification and legal review as advisory follow-ups without adding deployment gates.
+- <a id="priv-007"></a>**PRIV-007** Agents MUST obtain approval for pricing, billing, tax, renewal, cancellation and refund terms before enabling payments.
+
+<a id="rel"></a>
+## REL — Deployment and release · [release guide](docs/releases.md)
+
+- <a id="rel-001"></a>**REL-001** Agents MUST NOT treat local edits as permission to push or deploy.
+- <a id="rel-002"></a>**REL-002** Agents MUST check automatic deployment targets before pushing only the requested branch.
+- <a id="rel-003"></a>**REL-003** Agents MUST use staging for a routine Railway request unless the user has specified production for this work.
+- <a id="rel-004"></a>**REL-004** Before promoting to production, agents MUST verify security, tests, rollback and [database checks](#db).
+- <a id="rel-005"></a>**REL-005** Agents MUST run `python scripts/production_audit.py` on the committed candidate after staging serves it.
+- <a id="rel-006"></a>**REL-006** Agents MUST promote production through the protected GitHub pull request after required checks pass.
+- <a id="rel-007"></a>**REL-007** Agents MUST NOT push directly to main or upload production through the Railway CLI.
+- <a id="rel-008"></a>**REL-008** For authentication changes and final releases, agents MUST follow [AUTH-P2](#auth-p2).
+- <a id="rel-009"></a>**REL-009** Agents MUST start a final release only on an explicit “final release” command for the current work.
+- <a id="rel-010"></a>**REL-010** A final release MUST include reference review, full automated checks, production deployment and live workflow verification.
+- <a id="rel-011"></a>**REL-011** Agents MUST record an independent review against each non-cosmetic final candidate and repeat it if the candidate changes.
+- <a id="rel-012"></a>**REL-012** Agents MUST NOT bypass required checks.
+- <a id="rel-013"></a>**REL-013** After deployment, agents MUST verify the target environment, revision, affected workflows and [data integrity](#db).
+- <a id="rel-014"></a>**REL-014** If a required check fails, agents MUST stop the dependent action and report the exact blocker and next corrective action.
+
+<a id="appendix-a"></a>
+## Appendix-A — Rule ID index
+
+The last column maps each ID in ascending order to its original line in the pre-edit file identified in [Appendix C](#appendix-c). The two opening principles are included.
+
+| Area | System | Rule IDs | Original lines in ID order |
+| --- | --- | --- | --- |
+| [WORK](#work) | Working rules | WORK-001–WORK-011 | 3, 5, 9, 10, 12, 14, 16, 18, 20, 22, 24 |
+| [PLAT](#plat) | Platform | PLAT-001–PLAT-009 | 29, 31, 33, 35, 37, 39, 41, 42, 43 |
+| [PLAT](#plat) | Item management | PLAT-010 through PLAT-012 | Added in revision 3 |
+| [DB](#db) | Database | DB-001–DB-042 | 51, 52, 53, 54, 55, 59, 60, 61, 62, 63, 64, 65, 66, 67, 71, 72, 73, 74, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 104, 105, 106, 107 |
+| [DB](#db) | New tables | DB-043 through DB-045 | Added in revision 2 |
+| [AUTH](#auth) | Login and accounts | AUTH-001–AUTH-026 | 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 129, 130, 131, 132, 133, 137, 138, 139, 140, 141, 142 |
+| [UI](#ui) | Navigation and forms | UI-001–UI-013 | 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158 |
+| [UI](#ui) | Screen responsibilities | UI-014 through UI-017 | Added in revision 4 |
+| [UI](#ui) | Dashboard tiles | UI-018 through UI-019 | Added in revision 5 |
+| [MAIL](#mail) | Email delivery | MAIL-001–MAIL-005 | 162, 163, 165, 167, 169 |
+| [ADMIN](#admin) | Administration | ADMIN-001–ADMIN-002 | 174, 175 |
+| [DIAG](#diag) | Diagnostics and incident recovery | DIAG-001–DIAG-008 | 179, 181, 183, 185, 187, 188, 189, 190 |
+| [TIME](#time) | Time Tracker | TIME-001–TIME-005 | 200, 202, 204, 206, 208 |
+| [WEEK](#week) | Weekly Rabbit | WEEK-001–WEEK-005 | 216, 218, 220, 222, 224 |
+| [DOT](#dot) | RabbitDot | DOT-001–DOT-003 | 232, 234, 236 |
+| [REM](#rem) | Rabbit Reminder | REM-001–REM-004 | 244, 246, 248, 250 |
+| [ENV](#env) | Environment and portability | ENV-001–ENV-005 | 257, 258, 259, 260, 261 |
+| [LOCAL](#local) | Localhost | LOCAL-001–LOCAL-004 | 265, 266, 267, 268 |
+| [HOST](#host) | Hosted server | HOST-001–HOST-003 | 272, 273, 274 |
+| [DEV](#dev) | Implementation | DEV-001–DEV-008 | 280, 282, 284, 286, 288, 290, 292, 294 |
+| [TEST](#test) | Verification | TEST-001–TEST-005 | 298, 299, 300, 301, 302 |
+| [PRIV](#priv) | Commercial and privacy changes | PRIV-001–PRIV-007 | 308, 310, 312, 314, 316, 318, 320 |
+| [REL](#rel) | Deployment and release | REL-001–REL-014 | 325, 327, 329, 331, 333, 335, 337, 339, 340, 341, 342, 343, 344, 345 |
+
+<a id="appendix-b"></a>
+## Appendix-B — Procedure index
+
+| Procedure | When to use it | Stop before |
+| --- | --- | --- |
+| [DB-P1](#db-p1) | Startup or deployment, with local-only steps for localhost | Launch, promotion or readiness when storage checks fail |
+| [AUTH-P1](#auth-p1) | Either Google entry point | Granting access or creating a profile without the required identity result |
+| [AUTH-P2](#auth-p2) | Preview, authentication changes or final release | Claiming readiness with missing evidence |
+
+<a id="appendix-c"></a>
+## Appendix-C — Changelog
+
+| Date | Revision | Change |
+| --- | --- | --- |
+| 2026-12-15 | 1 | Indexed 179 rules by system, named three procedures and made existing stop conditions explicit. |
+| 2026-12-15 | 2 | Require automatic creation of missing new tables during authorized migrations and preserve external access restrictions. |
+| 2026-12-15 | 3 | Require Archive and Delete across all apps. |
+| 2026-12-15 | 4 | Separate logging, setup, history and progress. |
+| 2026-12-15 | 5 | Share RabbitFood tile styling and require explicit Gym Rabbit saves. |
+| 2026-12-15 | 6 | Clarify PLAT-010 through PLAT-012 for visible actions and server confirmation. |
+
+Pre-edit AGENTS.md SHA-256: `48FC0068830828AC1BD3934B5FC17CCC640531FF756E65B8F17AFEF155E81957`.

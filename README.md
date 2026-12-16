@@ -1,13 +1,16 @@
 # Happi Rabbit
 
-One account connects four tools for tracking time, following weekly goals, counting recurring events and remembering upcoming tasks. Use the sidebar to switch tools without signing in again.
+One account connects seven tools for tracking time, following weekly goals, counting recurring events and remembering upcoming tasks, logging food, finding saved items and tracking workouts. Use the sidebar to switch tools without signing in again.
 
 | Tool | Typical use | Where to look |
 | --- | --- | --- |
 | Time Tracker | Start a stopwatch or countdown for an activity and review time by day | Timer, Weekly Journal, Activities |
 | Weekly Rabbit | Set a Monday–Sunday goal, schedule days and log progress early | Dashboard, Goals, Journal, Accomplishments |
 | RabbitDot | Tap once per occurrence and review frequency over time | Dashboard, Dots, Journal, Patterns |
-| Rabbit Reminder | Schedule a reminder, snooze it or mark it done | Dashboard, Reminders, History |
+| Rabbit Reminder | Schedule a reminder, snooze it or mark it done | Dashboard, Reminders, Journal |
+| Gym Rabbit | Log sets, reps, weight, minutes or miles and review personal records | Dashboard, Exercises, Journal, Progress |
+| Forgetful Rabbit | Search saved links, numbers, addresses, notes and prompts | Dashboard, Saved, Archive |
+| RabbitFood | Tap a food or drink to log nutrition, liters and price | Dashboard, Foods, Journal, Patterns |
 
 For example, use a timer to measure a walk, a weekly goal to aim for four walks, a dot to count each outing and a reminder to schedule the next one. Each tool keeps its own records.
 
@@ -60,6 +63,14 @@ For a **new disposable local database only**, leave DATABASE_URL unset and run t
 ```sh
 python -B -c "import os; os.environ.update(INITIALIZE_DATABASE='1', REQUIRE_EXISTING_DATABASE='0'); import app"
 ```
+
+### Automatic table setup
+
+On the configured Windows machine run `powershell -NoProfile -ExecutionPolicy RemoteSigned -File .\start-local.ps1` from the repository root. Stop the previous server first. The launcher uses the encrypted local setup credential only for the setup process, then starts the normal app on port 5250 with the restricted account. Setup targets only the restored happirabbit_local database on loopback.
+
+For owner-authorized PostgreSQL deployments set `AUTO_CREATE_TABLES=1`, `REQUIRE_EXISTING_DATABASE=1` and `INITIALIZE_DATABASE=0` on the intended service. Verify a readable backup, database, search path and schema permissions first. The configured role needs permission to create tables and indexes and reference users. The default without opt-in is validation only. Never use the read-only snapshot connection for deployment.
+
+Startup checks the baseline, then applies new numbered tables and indexes in one transaction before serving traffic. Concurrent workers serialize this step. The first authorized run adopts matching existing tables and records checksums in happi_table_versions. Without previous history, a completely absent feature cannot be distinguished from one never installed. Verify the expected feature inventory before first adoption. Missing baseline tables, partial installations, missing recorded tables and incompatible required columns stop startup. Investigate storage or restore from a verified backup before retrying. Never initialize an existing database to clear an error.
 
 For existing storage, skip initialization and set DATABASE_URL, REQUIRE_EXISTING_DATABASE=1 and INITIALIZE_DATABASE=0. Use an isolated development database. Never point local initialization or tests at production.
 

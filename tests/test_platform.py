@@ -81,10 +81,9 @@ class Platform(unittest.TestCase):
                         "Terms of Service", "Privacy Policy"], credentials),
             "/register": (["Give me my time back.", "Register", "Email", "Password"] + consent +
                           ["Register", "Sign up with Google", "Sign in", "Forgot password?"], credentials + checks),
-            "/neon-account/signup": (["Create account with Google"] + notice +
-                ["Finish setting up your account", "Create a Happi Rabbit password",
-                 "Choose a password for Happi Rabbit. You’ll use it to confirm changes like deleting your account.",
-                 "I am 18 or older."] + agreement + ["Create Happi Rabbit Account", "Continue with Google"],
+            "/neon-account/signup": (["Create account with Google", "Create password",
+                "I am 18 or older.", "I agree to the", "Terms of Service", "and acknowledge the",
+                "Privacy Policy", "."] + notice + ["Create Account", "Continue with Google"],
                 ["password"] + checks),
             "/neon-account/signin": (["Continue with Google", "Choose the Google account you used to register.",
                                       "Continue with Google", "Create account with Google"], []),
@@ -114,7 +113,7 @@ class Platform(unittest.TestCase):
     def test_interface_direct_sidebar(self):
         self.register("sidebar@example.invalid")
         links = [("Time Tracker", "/timer"), ("Weekly Rabbit", "/weekly/"),
-                 ("RabbitDot", "/dots/"), ("Rabbit Reminder", "/reminders/")]
+                 ("RabbitDot", "/dots/"), ("Rabbit Reminder", "/reminders/"), ("RabbitFood", "/food/"), ("Forgetful Rabbit", "/forgetful/"), ("Gym Rabbit", "/gym/")]
         for path in ["/"] + [url for _, url in links]:
             with self.subTest(path=path):
                 html = self.client.get(path).get_data(as_text=True)
@@ -193,6 +192,102 @@ class Platform(unittest.TestCase):
             if fields.get("action") == action:
                 return fields
         self.fail(f"Missing {action} form on {path}")
+
+    def test_weekly_quick_actions(self):
+        self.register("quick@example.invalid")
+        path = "/weekly/"
+        self.assertIn(b"Create a goal", self.client.get(path).data)
+        create = self.rendered_fields(path, "create")
+        self.assertEqual(self.client.post(path, data=dict(create, name="Gym", unit="visits", target=3)).status_code, 303)
+        for amount in ("2", "1"):
+            log = self.rendered_fields(path, "log")
+            self.assertEqual(self.client.post(path, data=dict(log, amount=amount)).status_code, 303)
+        undo = self.rendered_fields(path, "undo")
+        self.assertEqual(self.client.post(path, data=undo).status_code, 303)
+        self.assertIn(b"2 of 3 visits", self.client.get(path).data)
+        self.assertIn(b"Tap an activity to start", self.client.get("/timer").data)
+        for page in ("/timer", path, "/dots/", "/reminders/"):
+            self.assertIn(b">Journal</a>", self.client.get(page).data)
+
+    def test_food_fluids(self):
+        self.register("water@example.invalid")
+        path = "/food/"
+        form = dict(self.rendered_fields(path+"foods", "create"), name="Water")
+        for amount in ["-1", "0.0001"]:
+            self.assertEqual(self.client.post(path+"foods", data=dict(form, fluid_ml=amount)).status_code, 400)
+        self.assertEqual(self.client.post(path+"foods", data=dict(form, fluid_ml=".355")).status_code, 303)
+        for total in [b"0.355 L", b"0.71 L"]:
+            tap = self.rendered_fields(path, "log")
+            self.assertEqual(self.client.post(path, data=tap).status_code, 303)
+            self.assertIn(total, self.client.get(path+"journal").data)
+        self.assertIn(b'value="0.355"', self.client.get("/food/foods").data)
+        for page in ["journal", "patterns"]:
+            self.assertIn(b"0.71 L", self.client.get(path + page).data)
+
+    def test_food_journal_totals(self):
+        self.register("meal@example.invalid")
+        path = "/food/"
+        form = self.rendered_fields(path+"foods", "create")
+        self.client.post(path+"foods", data=dict(form, name="Meal", calories="320", protein="15", carbs="32", fat="8"))
+        for _ in range(2):
+            self.client.post(path, data=self.rendered_fields(path, "log"))
+        weekly, daily = self.client.get(path+"journal").text.split("<h2>Daily totals</h2>")
+        for period in (weekly, daily):
+            for value in ("640", "30 g", "64 g", "16 g"):
+                self.assertIn("<strong>"+value+"</strong>", period)
+
+    def test_food_history(self):
+        self.register("food@example.invalid")
+        path = "/food/"
+        self.assertIn(b"Add food", self.client.get(path+"foods").data)
+        self.assertNotIn(b'food-new', self.client.get(path).data)
+        create = self.rendered_fields(path+"foods", "create")
+        coffee = dict(create, name="Coffee", calories="120", protein="2.5", price="5.50")
+        self.assertEqual(self.client.post(path+"foods",data=dict(coffee,price="-1")).status_code,400)
+        self.assertEqual(self.client.post(path+"foods",data=coffee).status_code,303)
+        tap = self.rendered_fields(path, "log")
+        self.assertEqual(self.client.post(path,data=dict(tap,csrf_token="bad")).status_code,400)
+        for _ in range(2):
+            self.assertEqual(self.client.post(path,data=tap).status_code,303)
+        dashboard = self.client.get(path).data
+        self.assertIn(b"Coffee logged",dashboard)
+        self.assertEqual(dashboard.count(b'aria-label="Log Coffee"'),1)
+        for duplicate in (b"food-entry", b"food-stats", b"food-new", b'value="create"'):
+            self.assertNotIn(duplicate, dashboard)
+        self.assertEqual(self.client.post(path,data=coffee).status_code,400)
+        journal = self.client.get("/food/journal").data
+        self.assertEqual(journal.count(b'class="food-entry"'),1)
+        self.assertIn(b"$5.50",journal)
+        edit = self.rendered_fields("/food/foods","edit")
+        self.assertEqual(self.client.post("/food/foods",data=dict(edit,name="Coffee",price="0")).status_code,303)
+        self.assertIn(b"$0.00",self.client.get(path).data)
+        self.assertIn(b"$5.50",self.client.get("/food/patterns").data)
+        second = self.rendered_fields(path, "log")
+        self.client.post(path,data=second)
+        undo = self.rendered_fields(path,"undo")
+        self.assertEqual(self.client.post(path,data=undo).status_code,303)
+        entry = self.rendered_fields(path+"journal","edit")
+        when = re.search(r'name="when" required value="([^"]+)"',self.client.get(path+"journal").text)[1]
+        self.assertEqual(self.client.post(path+"journal",data=dict(entry,quantity=2,price="3.25",when=when)).status_code,303)
+        self.assertIn(b"$6.50",self.client.get("/food/journal").data)
+        self.assertEqual(self.client.post("/food/foods",data=dict(self.rendered_fields("/food/foods","delete"),confirm="yes")).status_code,303)
+        self.assertIn(b"$6.50",self.client.get("/food/journal").data)
+        self.assertEqual(self.client.post(path+"journal",data=self.rendered_fields(path+"journal","delete")).status_code,303)
+        self.assertNotIn(b"$6.50",self.client.get("/food/journal").data)
+
+    def test_food_isolation(self):
+        self.register("other-food@example.invalid")
+        path = "/food/"
+        self.client.post(path+"foods",data=dict(self.rendered_fields(path+"foods","create"),name="Toast"))
+        tap = self.rendered_fields(path,"log")
+        self.client.post(path,data=tap)
+        self.assertNotIn(b"Spent",self.client.get(path).data)
+        entry = self.rendered_fields(path+"journal","delete")
+        self.client=app.test_client()
+        self.register("separate-food@example.invalid")
+        self.assertNotIn(b"Toast", self.client.get(path).data)
+        for path,action in [("/food/",tap),("/food/journal",entry)]:
+            self.assertEqual(self.post(path,**{k:v for k,v in action.items() if k!="csrf_token"}).status_code,404)
 
     def test_modules(self):
         page=self.register("test@example.invalid")

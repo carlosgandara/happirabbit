@@ -1,0 +1,60 @@
+@import url("dashboard-tiles.css");
+.title{flex-wrap:wrap;margin-bottom:22px}
+.title button{padding-inline:13px}
+h1+h2{margin-top:20px}
+strong{display:block;font-size:19px;overflow-wrap:anywhere}
+.numbers{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 18px}
+.numbers b{background:#fff;border:1px solid #ebdfd7;font-size:15px;padding:6px 10px;border-radius:12px}
+.line{border-top:1px solid #eee;padding:12px 0}
+.pair{display:flex;gap:12px}
+.pair label{flex:1;margin-top:0;min-width:0}
+.save{width:100%}
+.empty{text-align:center}
+@media(max-width:760px){header nav{flex-wrap:wrap;gap:6px 10px;padding:8px 0;font-size:14px}.brand{width:100%}.brand img{width:32px}nav a[aria-current=page]{padding:8px 6px}}
+@media(max-width:480px){main{padding-top:20px}.title h1{font-size:23px}.title button{font-size:14px;padding:12px 9px}nav{font-size:13px;justify-content:space-between;gap:6px}}
+.training{background:#432946;color:white;border:0}
+.week-track{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:14px 0}
+.week-track>*{text-align:center;font-size:13px;color:#f0dfeb}
+.week-track b{display:grid;place-items:center;aspect-ratio:1;max-width:43px;border-radius:50%;margin:6px auto 0;background:#5f4664}
+.week-track a b{background:#c7efab;color:#29481c;font-size:20px}
+.training .numbers{margin-bottom:0;color:#392439}
+.numbers b:nth-child(1){background:#ffdfb3}.numbers b:nth-child(2){background:#cbe9ff}.numbers b:nth-child(3){background:#daf0b3}
+.numbers b{border:0}
+.training-day{background:#fffdf9;scroll-margin-top:16px}
+.movement{border-top:1px solid #eadde1}
+.movement summary{padding:14px 0;overflow-wrap:anywhere}
+.movement summary small{display:block;margin:4px 0 0 23px;white-space:normal}
+.movement summary span,.record-grid span{font-size:23px}
+.milestone{background:#daf0b3;display:flow-root;overflow-wrap:anywhere}
+.milestone img{float:right;margin-left:12px;width:min(24%,76px)}
+.milestone p,.period{margin:6px 0 0}
+.milestone h2{font-size:clamp(21px,4vw,28px)}
+.key{display:flex;gap:16px;font-size:14px;flex-wrap:wrap}
+.key b::before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;background:#633757;margin-right:6px}
+.key b+b::before{background:#ffac79}
+.measure{margin-top:14px;border-top:1px solid #eee3df;padding-top:12px}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;font-size:14px}
+.bar b{min-width:60px;text-align:right}
+.bar progress{margin:6px 0;--accent:#633757}
+.bar+.bar progress{--accent:#ffac79}
+.gain{background:#d6f5d5;color:#23522e;padding:4px 9px;border-radius:12px;font-size:14px}
+.record-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px;margin:12px 0}
+.record-grid article{margin:0;background:#ffe2ba;overflow-wrap:anywhere}
+.record-grid article:nth-child(3n+2){background:#d7ecfa}
+.record-grid article:nth-child(3n){background:#e5d9ff}
+.record-grid h3,.record-grid article>.row:first-child{margin:0}
+.record-grid strong{font-size:22px}
+.prior{margin:16px 0}
+.manage .item-confirm{margin:auto}
+
+main>.row:has(>h1){flex-wrap:wrap}
+main>.row:has(>h1) small{white-space:normal;overflow-wrap:anywhere}
+.manage>.row>div{min-width:0}
+@media(max-width:420px){
+ .week-track{gap:2px}
+ .week-track>*{font-size:11px}
+ .week-track a b{font-size:14px}
+ .training{padding:12px}
+ .training-day .numbers{gap:4px}
+ .key{gap:9px;font-size:13px}
+}

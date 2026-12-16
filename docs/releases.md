@@ -10,9 +10,11 @@ The repo owner controls GitHub's release-approval environment. Keep required rev
 
 ## Development
 
+[Automatic table setup](../README.md#automatic-table-setup) supports only new table groups. Each numbered SQL file must contain CREATE TABLE IF NOT EXISTS and any CREATE INDEX IF NOT EXISTS statements for that group. Use the same integer ID conventions as 002 and 003. Keep column changes and data migrations outside this path. Verify the snapshot reader has access to new tables before the next export.
+
 1. Start a feature branch from current main. Use isolated test data. Run only relevant checks locally and inspect rendered changes.
 2. Increment VERSION once per release candidate. Use major.minor.patch. The first candidate is 0.1.0. This is not a declaration of stability.
-3. Never edit or delete a numbered migration. For schema changes, append the next numbered SQL file, for example 002_add_index.sql. Test it on a disposable PostgreSQL copy and record rollback and compatibility. The audit detects changes to the three existing schema files, enforces numbering and checks for a nonempty migration. It does not execute SQL or prove compatibility. Keep production initialization off.
+3. Never edit or delete a numbered migration. For schema changes, append the next numbered SQL file, for example 004_new_feature.sql. Test it on a disposable PostgreSQL copy and record rollback and compatibility. The audit detects changes to the three existing schema files, enforces numbering and checks for a nonempty migration. It does not execute SQL or prove compatibility. Keep production initialization off.
 4. Use a draft PR for iteration. The lightweight job checks source and the safeguard tests. Never expose secrets in PRs or logs.
 
 ## Staging and recovery

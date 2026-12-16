@@ -143,7 +143,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function selectMode(countdown) {
         countdownMode = countdown;
-        heading.textContent = countdown ? 'Tap a Color to Set a Timer' : 'Tap a Color to Start';
+        heading.textContent = countdown ? 'Tap an activity to set a timer' : 'Tap an activity to start';
         modeButton.textContent = countdown ? 'Back to Stopwatch' : 'Timer';
     }
 

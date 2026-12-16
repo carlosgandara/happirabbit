@@ -7,6 +7,8 @@
 !frontend/**
 !modules/
 !modules/**/*.py
+!migrations/
+!migrations/*.sql
 !templates/
 !templates/**
 !static/

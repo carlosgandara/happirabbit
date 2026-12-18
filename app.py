@@ -43,7 +43,7 @@ for feature in (weekly,dots,reminders,food,forgetful,gym):
     app.register_blueprint(feature)
 app.jinja_env.globals["new_entry_id"]=lambda:secrets.token_hex(16)
 
-@app.get("/")
+@app.get("/home")
 def home():
     return render_template("home.html")
 

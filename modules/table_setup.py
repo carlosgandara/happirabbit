@@ -10,7 +10,9 @@ FILES = sorted(ROOT.glob("[0-9][0-9][0-9]_*.sql"))
 if not {"002_rabbitfood.sql", "003_forgetful.sql", "004_gym.sql", "005_activity_archives.sql"} <= {p.name for p in FILES}:
     raise RuntimeError("Missing packaged table migrations")
 
-MIGRATIONS = {p.stem: p.read_text(encoding="utf8") for p in FILES}
+# Existing installations require owner-managed indexes, never DDL during web startup.
+RESOURCE_INDEXES = (ROOT / "006_resource_indexes.sql").read_text(encoding="utf8")
+MIGRATIONS = {p.stem: p.read_text(encoding="utf8") for p in FILES if p.name != "006_resource_indexes.sql"}
 LEDGER = "happi_table_versions"
 
 

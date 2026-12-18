@@ -151,6 +151,146 @@ class Platform(unittest.TestCase):
         self.post("/logout")
         self.assertEqual(self.client.get("/timer").status_code,303)
 
+    def test_session_return(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+        from auth import utcnow
+        from datetime import timedelta
+        from models import LoginSession
+
+        self.register("resume@example.invalid")
+        self.assertIn("Tap an activity to start",self.client.get("/").text)
+        self.assertIn('aria-label="Home"',self.client.get("/home").text)
+        for path in ("/login","/neon-account/signin"):
+            self.assertEqual(self.client.get(path).location,"/timer")
+        with self.client.session_transaction() as state:
+            csrf = state["csrf_token"]
+        result = self.client.post("/start",json={"color":"blue"},headers={"X-CSRF-Token":csrf})
+        self.assertEqual(result.status_code,200)
+        with patch("auth.utcnow",return_value=utcnow()+timedelta(minutes=3)):
+            self.assertTrue(self.client.get("/active-timer").json["active"])
+
+        old = self.client.get_cookie("refresh_token").value
+        sid = old.split(".")[0]
+        browser = self.client.get_cookie("session").value
+        def tab(refresh=old, same_browser=True):
+            client=app.test_client()
+            client.set_cookie("refresh_token",refresh)
+            if same_browser:
+                client.set_cookie("session",browser)
+            return client
+
+        with app.app_context():
+            expires=db.session.get(LoginSession,sid).expires_at
+        # Two requests from sleeping tabs, both without a usable access token.
+        tabs=[tab(),tab()]
+        start=Barrier(2)
+        def resume(client):
+            start.wait(timeout=5)
+            return client.get("/active-timer")
+        with patch("auth.time",return_value=104), ThreadPoolExecutor(2) as pool:
+            responses=list(pool.map(resume,tabs))
+        self.assertEqual([r.status_code for r in responses],[200,200])
+        self.assertTrue(all(r.json["activity"]=="Work" for r in responses))
+        successor=tabs[0].get_cookie("refresh_token").value
+        self.assertNotEqual(successor,old)
+        self.assertEqual(successor,tabs[1].get_cookie("refresh_token").value)
+        with patch("auth.time",return_value=105):
+            # Lost response across a window boundary, same cookies on retry.
+            retry=tab()
+            self.assertEqual(retry.get("/timer").status_code,200)
+            self.assertEqual(retry.get_cookie("refresh_token").value,successor)
+            self.assertEqual(tab(same_browser=False).get("/active-timer").status_code,401)
+        with patch("auth.time",return_value=115):
+            self.assertEqual(tab().get("/active-timer").status_code,401)
+        with app.app_context():
+            self.assertEqual(db.session.get(LoginSession,sid).expires_at,expires)
+
+        # A reopened browser only has the persistent cookie.
+        self.client=tab(successor,same_browser=False)
+        page=self.client.get("/login",follow_redirects=True)
+        self.assertEqual(page.request.path,"/timer")
+        self.assertTrue(self.client.get("/active-timer").json["active"])
+        self.assertEqual(self.client.get("/admin").status_code,403)
+        self.assertEqual(self.post("/logout").status_code,303)
+        for client in tabs:
+            self.assertEqual(client.get("/active-timer").status_code,401)
+            self.assertEqual(client.get("/timer").location,"/login")
+
+    def test_session_expiry(self):
+        from auth import utcnow
+        from datetime import timedelta
+        self.register("expired@example.invalid")
+        with patch("auth.utcnow",return_value=utcnow()+timedelta(days=31)):
+            self.assertEqual(self.client.get("/timer").location,"/login")
+            self.assertEqual(self.client.get("/login").status_code,200)
+            self.assertEqual(self.client.get("/active-timer").status_code,401)
+
+    def test_google_timer_and_password(self):
+        from models import NeonIdentity
+        email = "linked-admin@example.invalid"
+        issuer = "https://id.example.invalid"
+        fields = dict(password=PW, terms_version=TERMS_VERSION, privacy_version=PRIVACY_VERSION,
+                      age_confirmed="1", policy_agreed="1")
+        def google(mode="signin", **data):
+            with self.client.session_transaction() as state:
+                csrf = state["csrf_token"]
+            return self.client.post("/neon-account/"+mode,json=dict(token="fake",**data),
+                                    headers={"X-CSRF-Token":csrf})
+        with patch.dict(app.config, NEON_AUTH_LINKING=True, NEON_AUTH_BASE_URL=issuer), \
+             patch.object(diag,"ADMIN",email), patch("auth.verified_neon_identity") as verify:
+            verify.return_value=(issuer,"linked",email)
+            for path in ("/login","/register"):
+                self.assertIn('id="google-launch"',self.client.get(path).text)
+                self.assertEqual(google().json["code"],"google_signup_available")
+            self.assertEqual(google("signup").status_code,400)
+            self.assertEqual(google("signup",**fields).json["location"],"/timer")
+            self.assertIn("Tap an activity to start",self.client.get("/timer").text)
+            with app.app_context():
+                uid=User.query.filter_by(email=email).one().id
+                db.session.add(AdminGrant(user_id=uid))
+                db.session.commit()
+            self.post("/logout")
+            for path in ("/login","/register"):
+                self.client.get(path)
+                self.assertEqual(google().json["location"],"/timer")
+                page=self.client.get("/timer")
+                self.assertIn('class="color-grid',page.text)
+                self.assertIn("Switch mode",page.text)
+                self.assertEqual(self.client.get("/admin").status_code,403)
+                self.post("/logout")
+                self.assertEqual(self.client.get("/timer").status_code,303)
+            self.client.get("/login")
+            verify.return_value=(issuer,"different",email)
+            self.assertEqual(google().status_code,403)
+            verify.side_effect=OSError("simulated provider outage")
+            self.assertEqual(google().status_code,401)
+            fallback=self.client.get("/login?google=failed").text
+            self.assertIn("Happi Rabbit password",fallback)
+            self.assertIn("Forgot password?",fallback)
+            self.assertEqual(self.post("/login",email=email,password="incorrect").status_code,401)
+            verify.reset_mock()
+            self.assertEqual(self.post("/login",email=email,password=PW).status_code,303)
+            verify.assert_not_called()
+            self.assertEqual(self.client.get("/choose").status_code,200)
+            self.post("/logout")
+            self.client.get("/forgot-password")
+            with patch("auth.send_email") as send:
+                self.post("/forgot-password",email=email)
+                token=send.call_args.args[-1]
+            self.assertIn(self.post("/reset-password?token="+token,password="SecondSample456!").status_code,(200,303))
+            self.client.get("/login")
+            verify.reset_mock()
+            self.assertEqual(self.post("/login",email=email,password="SecondSample456!").status_code,303)
+            verify.assert_not_called()
+            self.assertEqual(self.client.get("/timer").location,"/choose")
+            self.assertEqual(self.client.get("/choose").status_code,200)
+            self.post("/choose",mode="user")
+            self.assertIn('class="color-grid',self.client.get("/timer").text)
+            with app.app_context():
+                self.assertEqual(User.query.filter_by(email=email).one().id,uid)
+                self.assertEqual(db.session.get(NeonIdentity,uid).subject,"linked")
+
     def test_admin(self):
         page=self.register(diag.ADMIN,True)
         self.assertIn(b"Administrator",page.data)
@@ -192,6 +332,131 @@ class Platform(unittest.TestCase):
             if fields.get("action") == action:
                 return fields
         self.fail(f"Missing {action} form on {path}")
+
+    def test_retry_identity(self):
+        from modules.reminders import delivery
+        from urllib.error import HTTPError
+        from io import BytesIO
+        import json
+        row=dict(id=1,owner=10,revision=3,due=12345,name="Test",email="test@example.invalid")
+        with app.app_context(),patch.object(delivery,"urlopen") as mail:
+            mail.return_value.__enter__.return_value.status=201
+            delivery.send(row)
+            delivery.send(row)
+            delivery.send(dict(row,revision=4))
+            keys=[json.loads(call.args[0].data)["headers"]["idempotencyKey"] for call in mail.call_args_list]
+            self.assertEqual(keys[0],keys[1])
+            self.assertNotEqual(keys[0],keys[2])
+            mail.side_effect=HTTPError("",400,"",{},BytesIO(b'{"code":"duplicate_parameter"}'))
+            delivery.send(row)
+            mail.side_effect=HTTPError("",400,"",{},BytesIO(b'{"code":"invalid_parameter"}'))
+            with self.assertRaises(HTTPError):
+                delivery.send(row)
+
+    def test_idle_scheduler(self):
+        from threading import Event
+        from modules.reminders import delivery
+
+        class EndTest(Exception):
+            pass
+
+        waits = []
+        def wait(delay):
+            waits.append(delay)
+            if len(waits)==2:
+                raise EndTest
+            delivery.wake(app)
+
+        changed = Event()
+        with patch.dict(app.extensions), patch.object(delivery,"Event",return_value=changed), \
+             patch.object(changed,"wait",side_effect=wait), \
+             patch.object(delivery,"Thread") as thread, \
+             patch.object(delivery,"next_delay",side_effect=[None,3600]) as check, \
+             patch.object(delivery,"poll") as poll:
+            delivery.start(app)
+            with self.assertRaises(EndTest):
+                thread.call_args.kwargs["target"]()
+            self.assertEqual(waits,[None,3600])
+            self.assertEqual(check.call_count,2)
+            poll.assert_not_called()
+
+    def test_resource_limits(self):
+        from sqlalchemy import event
+        from threading import Event
+        from datetime import datetime, UTC, timedelta
+        from modules.reminders import delivery
+        page = self.register("resource-check@example.invalid")
+        token = re.search(b'name="event-page" content="([^"]+)',page.data)[1].decode()
+        with self.client.session_transaction() as session:
+            headers = {"X-CSRF-Token":session["csrf_token"]}
+
+        def batch(events):
+            return self.client.post("/interaction", json={"page":token,"events":events}, headers=headers)
+        clicks = [{"action":"Button","seconds":2}]*10
+        self.assertEqual(batch(clicks+[{}]).status_code,400)
+        self.assertEqual(batch(clicks[:1]+[{"action":"private text"}]).status_code,400)
+        queries = []
+        def capture(conn, cursor, statement, params, ctx, many):
+            queries.append(statement.lower())
+        with app.app_context():
+            engine = db.engine
+        event.listen(engine,"before_cursor_execute",capture)
+        try:
+            self.assertEqual(batch(clicks).status_code,204)
+            self.assertEqual(sum("insert into admin_activity" in q for q in queries),1)
+            queries.clear()
+            self.assertFalse(self.client.get("/active-timer").json["active"])
+            self.assertEqual(sum("timer_sessions" in q or "countdowns" in q for q in queries),1)
+        finally:
+            event.remove(engine,"before_cursor_execute",capture)
+        with app.app_context():
+            self.assertEqual(Activity.query.filter_by(kind="click",action="Button").count(),10)
+            uid = User.query.filter_by(email="resource-check@example.invalid").one().id
+            from models import Countdown, Log
+            from auth import utcnow
+            end = utcnow()-timedelta(seconds=10)
+            db.session.add(Countdown(owner_id=uid,token="c"*32,color="blue",activity="Read",
+                                     start_time=end-timedelta(minutes=1),end_time=end))
+            db.session.commit()
+        for _ in range(2):
+            self.assertFalse(self.client.get("/active-timer").json["active"])
+        with app.app_context():
+            self.assertEqual(Log.query.filter_by(owner_id=uid,activity="Read").one().duration,60)
+            db.session.execute(db.text("INSERT INTO foods (owner,name,icon) VALUES (:owner,:name,'f')"),
+                               [{"owner":uid,"name":f"Sample {i:02}"} for i in range(41)])
+            db.session.commit()
+        for path in ["/food/","/food/foods"]:
+            first=self.client.get(path).text
+            self.assertIn('href="?page=2"',first)
+            self.assertNotIn("Sample 40",first)
+            self.assertIn("Sample 40",self.client.get(path+"?page=2").text)
+
+        changed = Event()
+        due = (datetime.now(UTC)+timedelta(hours=1)).replace(second=0,microsecond=0)
+        with patch.dict(app.extensions,reminder_wake=changed):
+            self.assertEqual(self.post("/reminders/reminders",action="create",name="Wake",
+                                      when=due.strftime("%Y-%m-%dT%H:%M"),cadence="never").status_code,303)
+            self.assertTrue(changed.is_set())
+        with app.app_context(), patch.object(delivery,"send") as send:
+            self.assertGreater(delivery.next_delay(),0)
+            with patch.object(delivery,"clock",return_value=int(due.timestamp()*1000)):
+                self.assertEqual(delivery.next_delay(),0)
+                from concurrent.futures import ThreadPoolExecutor
+                from threading import Barrier
+                start = Barrier(3)
+                def compete(_):
+                    with app.app_context():
+                        start.wait(timeout=5)
+                        return delivery.poll()
+                with ThreadPoolExecutor(3) as pool:
+                    self.assertEqual(sum(pool.map(compete,range(3))),1)
+                self.assertEqual(delivery.poll(),0)
+                send.assert_called_once()
+                self.assertGreater(delivery.next_delay(),0)
+        self.post("/reminders/",**self.rendered_fields("/reminders/","done"))
+        with app.app_context():
+            self.assertIsNone(delivery.next_delay())
+        self.assertEqual(self.post("/profile/delete",current_password=PW,confirm_delete="1").status_code,303)
 
     def test_weekly_quick_actions(self):
         self.register("quick@example.invalid")

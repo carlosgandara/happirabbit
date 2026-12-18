@@ -3,7 +3,7 @@
 from datetime import datetime, timedelta
 from functools import lru_cache
 from hashlib import sha256
-from hmac import compare_digest
+from hmac import compare_digest, new as hmac_new
 import json
 import os
 import re
@@ -111,15 +111,33 @@ def get_login():
     session_id, separator, secret = refresh.partition(".")
     if not separator or len(session_id) != 32 or len(secret) > 64:
         return None
-    new_secret = token_urlsafe(32)
+    # Concurrent requests can all carry the cookie from before rotation.
+    # Derive one successor per signed browser session and five-second window.
+    window = int(time()) // 5
+    binding = session.get("csrf_token", "")
+    def successor(slot):
+        data = f"refresh-v1:{session_id}:{secret}:{binding}:{slot}".encode()
+        return hmac_new(current_app.secret_key.encode(), data, sha256).hexdigest()
+
+    new_secret = successor(window)
     updated = LoginSession.query.filter(
         LoginSession.id == session_id, LoginSession.refresh_digest == digest(secret),
         LoginSession.expires_at > now,
     ).update({"refresh_digest": digest(new_secret)})
     if not updated:
         db.session.rollback()
-        return None
     login = db.session.get(LoginSession, session_id)
+    if not login or login.expires_at <= utcnow():
+        return None
+    if not updated:
+        # Accept only the immediate predecessor, for less than ten seconds.
+        # A retry never creates a second rotation or extends the session.
+        for candidate in (new_secret, successor(window - 1)):
+            if compare_digest(login.refresh_digest, digest(candidate)):
+                new_secret = candidate
+                break
+        else:
+            return None
     g.rotated_tokens = (sign_access(login), f"{login.id}.{new_secret}")
     db.session.commit()
     return login
@@ -238,7 +256,14 @@ def email_token(user, purpose, age, subject, message, endpoint):
 
 
 def render_form(mode, message=None, status=200, *, check_email=False):
-    return render_template("account.html", mode=mode, message=message,
+    google_url = None
+    if mode in ("Sign in", "Register") and current_app.config["NEON_AUTH_LINKING"]:
+        from werkzeug.exceptions import ServiceUnavailable
+        try:
+            google_url = neon_endpoint()
+        except (ServiceUnavailable, ValueError):
+            current_app.logger.warning("Invalid Google sign-in endpoint")
+    return render_template("account.html", mode=mode, message=message, google_url=google_url,
                            form_status=status, check_email=check_email,
                            terms_version=TERMS_VERSION, privacy_version=PRIVACY_VERSION), status
 
@@ -259,13 +284,13 @@ def accept_policies():
     if not login_session:
         return redirect(url_for("auth.login"), code=303)
     if db.session.get(PolicyAcceptance, (login_session.user_id, TERMS_VERSION, PRIVACY_VERSION)):
-        return redirect(url_for("home"), code=303)
+        return redirect(url_for("index" if session.get("mode_login") == login_session.id else "home"), code=303)
     if request.method == "POST":
         if error := policy_error():
             return render_form("Review account terms", error, 400)
         record_policy_acceptance(login_session.user_id)
         db.session.commit()
-        return redirect(url_for("home"), code=303)
+        return redirect(url_for("index" if session.get("mode_login") == login_session.id else "home"), code=303)
     return render_form("Review account terms")
 
 
@@ -363,7 +388,10 @@ def add_default_activities(user_id):
 @auth.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "GET":
-        return render_form("Sign in")
+        if get_login():
+            return redirect(url_for("index"), code=303)
+        return render_form("Sign in", "Google sign-in did not finish. Sign in with your Happi Rabbit password."
+                           if request.args.get("google") == "failed" else None)
     throttle()
     if db.engine.dialect.name == "sqlite":
         db.session.execute(text("BEGIN IMMEDIATE"))
@@ -383,7 +411,7 @@ def login():
     return start_tracker_session(user, redirect(url_for("home"), code=303))
 
 
-def start_tracker_session(user, response):
+def start_tracker_session(user, response, *, google=False):
     secret = token_urlsafe(32)
     login_session = LoginSession(
         id=uuid4().hex, user_id=user.id, refresh_digest=digest(secret), expires_at=utcnow() + REFRESH_AGE,
@@ -391,6 +419,12 @@ def start_tracker_session(user, response):
     db.session.add(login_session)
     db.session.commit()
     session.clear()
+    if not google:
+        session["choose_on_login"] = login_session.id
+    else:
+        # Google opens the timer as a user. Admin access still requires Switch mode.
+        session["mode_login"] = login_session.id
+        session["mode"] = "user"
     g.user_id = user.id
     return set_auth_cookies(response, (sign_access(login_session), f"{login_session.id}.{secret}"))
 
@@ -498,6 +532,9 @@ def verified_neon_identity(url, token):
 
 @auth.route("/neon-account/<mode>", methods=["GET", "POST"])
 def neon_account(mode):
+    if (request.method == "GET" and mode == "signin" and
+            not {"google_return","google_error"}.intersection(request.args) and get_login()):
+        return redirect(url_for("index"), code=303)
     if not current_app.config["NEON_AUTH_LINKING"] or mode not in {"link", "signin", "signup"}:
         abort(404)
     url = neon_endpoint()
@@ -539,7 +576,7 @@ def neon_account(mode):
                 db.session.add(NeonIdentity(user_id=user.id, issuer=issuer, subject=subject))
                 record_policy_acceptance(user.id)
                 add_default_activities(user.id)
-                return start_tracker_session(user, jsonify(location=url_for("home")))
+                return start_tracker_session(user, jsonify(location=url_for("index")), google=True)
             except IntegrityError:
                 db.session.rollback()
                 return jsonify(error="An account was just created with this email. Try signing in instead."), 409
@@ -548,7 +585,7 @@ def neon_account(mode):
                 return jsonify(error="You can create a Happi Rabbit account with this Google email.",
                                code="google_signup_available"), 403
             return jsonify(error="This Google account is not connected to a Happi Rabbit profile. Use the main sign-in page or create a new account."), 403
-        return start_tracker_session(user, jsonify(location=url_for("home")))
+        return start_tracker_session(user, jsonify(location=url_for("index")), google=True)
 
     user = db.session.get(User, owner_id)
     if not user or not user.verified or user.email != email:

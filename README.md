@@ -85,7 +85,7 @@ Run `python -B app.py` and open [the sign-in page](http://127.0.0.1:5250/login).
 | BASE_URL, PORT, COOKIE_SECURE | Public origin, listening port and HTTPS cookie protection. Use secure cookies in production. |
 | ENABLE_EMAIL, EMAIL_FROM, BREVO_API_KEY | Brevo verification, recovery and reminder delivery. Verify the sender and outbound IP permissions. |
 | NEON_AUTH_LINKING, NEON_AUTH_BASE_URL | Google authentication through Neon Auth. Configure the provider to allow the deployed origin and redirects. |
-| REMINDER_WORKER | Enable on one process only after verifying email delivery and retiring any duplicate scheduler. |
+| REMINDER_WORKER | Enable on every web worker that accepts reminder writes. Each schedules its local changes, reloads deadlines on startup and uses shared PostgreSQL row claims. Restart failed workers promptly. If an instance is removed without replacement, restart a survivor to rescan pending deadlines. Verify email delivery and retire duplicate schedulers first. |
 | ADMIN_EMAIL | The verified designated account also needs an explicit database grant and must select administrator mode. |
 | POLICY_OPERATOR, POLICY_CONTACT | Public operator name and monitored support address for terms and privacy requests. |
 
@@ -104,3 +104,8 @@ Export each module separately before replacing data. Review the import preview a
 - [Authentication checks](docs/authentication.md)
 - [Providers, backups and rollback](docs/external-services.md)
 - [Known issues and fixes](docs/error-solutions.md)
+
+### Resource checks
+The release suite runs browser request budgets and database regression tests. Measure the idle and active workload, plan limits, current monthly bill and projected incremental cost before adding infrastructure. Record unknowns explicitly.
+
+New installations build the indexes in [006_resource_indexes.sql](migrations/006_resource_indexes.sql). For existing databases the owner must rehearse and apply this additive script separately with a verified backup and check query plans before scaling. Reverting application code leaves the indexes usable. No scheduled database polling is required when no deadlines exist.

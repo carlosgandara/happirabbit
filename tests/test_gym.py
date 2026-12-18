@@ -52,6 +52,27 @@ class Gym(unittest.TestCase):
         self.send("delete","exercises",confirm="yes")
         self.assertIn("Bench press",self.client.get(self.path+"journal").text)
 
+    def test_history_query_budget(self):
+        import sqlite3
+        from pathlib import Path
+        from modules.gym.routes import PRIOR_BEST
+        root=Path(__file__).resolve().parents[1]/"migrations"
+        conn=sqlite3.connect(":memory:")
+        self.addCleanup(conn.close)
+        conn.executescript((root/"004_gym.sql").read_text())
+        for sql in (root/"006_resource_indexes.sql").read_text().split(";"):
+            if " ON gym_sets" in sql:
+                conn.execute(sql)
+        conn.executemany("""INSERT INTO gym_sets(owner,exercise,name,kind,occurred,batch,position,amount,weight)
+                            VALUES(?,?,'Lift','weight',?,'test',?,10,?)""",
+                         ((owner,i%10,i,i,i) for owner in [1,2] for i in range(2000)))
+        args=(1,1,1,1,1500)
+        plan=conn.execute("EXPLAIN QUERY PLAN "+PRIOR_BEST,args).fetchall()
+        self.assertTrue(any("gym_best" in step[-1] for step in plan))
+        rows=conn.execute(PRIOR_BEST,args).fetchall()
+        self.assertEqual(len(rows),10)
+        self.assertEqual([row[-1] for row in rows],list(range(1490,1500)))
+
     def test_gym_undo_and_isolation(self):
         self.register("pushups@example.invalid")
         self.send("create","exercises",name="Push-ups",kind="reps")

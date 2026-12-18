@@ -1,7 +1,7 @@
 import { createAuthClient } from '@neon/auth';
 import { setupGoogleSignIn } from './google-signin.js';
 
-const preview = document.getElementById('neon-signup-preview');
+const preview = document.getElementById('neon-signup-preview') || document.getElementById('google-launch');
 const mode = preview.dataset.mode;
 const client = createAuthClient(preview.dataset.authUrl);
 if (mode === 'preview') setupPreview();

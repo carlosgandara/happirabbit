@@ -46,3 +46,15 @@ User requested optional liquid intake in liters. Extend the existing per-serving
 2026-12-15 User selected RabbitFood tile styling and approved removing Gym Rabbit repeat. Share the tile CSS and palette from templates/food/home.html and static/css/food.css. Keep food tap-to-log. Gym opens the existing editor and requires Save workout. Verify both dashboards, save, undo and rejection of repeat.
 
 2026-12-15 User requested visible Archive and Delete in every app and motivational Gym reports. Reviewed all seven management views, ownership checks, reminder scheduling, timer locks, weekly history, gym totals and food patterns. Reuse RabbitDot confirmation, preserve archive history, and add only an activity archive association. Compare Journal and Progress with disposable logs. Test role boundaries, confirmation, restore and automatic migration locally.
+
+## 2026-12-18 Resource use
+User approved audit items 1-7 against 4770e4f. Replace constant reminder checks with due-time scheduling, reduce timer and admin polling, batch activity, consolidate queries and bound catalog reads. Preserve session and admin authorization, immediate errors, per-user history, reminder claims and retry behavior. Exclude backups. Verify through isolated resource and workflow tests in the existing release suite.
+
+### Resource budgets and concurrent delivery
+User approved six scalability requirements for the local candidate. Review against 4770e4f and the current efficiency edits covers timer and analytics request budgets, reminder claim ownership and retries, indexed gym records and release tests. Keep account scoping, deleted exercise snapshots, deadlines and existing integration credentials. No external writes, new services or backup changes.
+
+### 2026-12-18 Direct Google login
+User requests a single Google action to reach the timer and independent email/password access to the same account. Reuse auth.py, account.html, the Google callback and signed sessions. Start Google sessions in User mode, keep Switch mode and admin authorization. Keep email admin choice, policy checks, registration, recovery, verified issuer and subject checks. Test callbacks with isolated identities, outage fallback and returning sessions. No database or credential changes.
+
+### 2026-12-18 Session continuity
+User requested direct timer access on valid browser return, idle renewal fixes and permanent regression checks. Compare auth.py, timer routes, sidebar and admin selection against 4770e4f and the local Google launcher. Preserve five-minute access, 30-day server expiry, revocation, policy checks, CSRF protection, explicit admin selection and Home navigation. Reproduce concurrent renewal with identical cookies and test replay rejection, interruption, sleep and restored tabs.

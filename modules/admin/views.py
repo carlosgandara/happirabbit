@@ -19,8 +19,8 @@ def register(app):
         live=now-timedelta(seconds=60)
         today=A.query.filter(A.at>=cutoff,A.page.notin_(("admin_dashboard","admin_refresh")))
         counts=dict(today.with_entities(A.kind,func.count()).group_by(A.kind).all())
-        users=today.with_entities(func.count(func.distinct(A.user_id))).scalar()
-        seconds=today.with_entities(func.sum(A.seconds)).scalar() or 0
+        users, duration=today.with_entities(func.count(func.distinct(A.user_id)),func.sum(A.seconds)).one()
+        seconds=duration or 0
         actions=today.filter(A.kind=="click").with_entities(A.page,A.action,func.count().label("hits")).group_by(
             A.page,A.action).order_by(func.count().desc()).limit(8).all()
         active=today.filter(A.at>=live,A.user_id.isnot(None)).with_entities(

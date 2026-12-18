@@ -47,6 +47,7 @@ def register(app):
     def active_colors():
         return owned(ColorMap).filter(~ColorMap.id.in_(text("SELECT activity FROM activity_archives")))
 
+    @app.route("/")
     @app.route("/timer")
     def index():
         colors = active_colors().all()
@@ -672,18 +673,19 @@ def register(app):
 
     @app.before_request
     def save_expired_countdown():
-        if request.endpoint in {"index", "dashboard", "active_timer", "get_logs_by_date"}:
+        if request.endpoint in {"index", "dashboard", "get_logs_by_date"}:
             now = datetime.utcnow()
-            expired = owned(Countdown).filter(Countdown.end_time <= now)
-            if expired.first():
-                db.session.rollback()
-                lock_activity_writes()
-                countdown = expired.first()
-                if countdown and finish_countdown(countdown, now):
-                    db.session.commit()
-                else:
-                    db.session.rollback()
+            if owned(Countdown).filter(Countdown.end_time <= now).first():
+                finalize_expired(now)
 
+    def finalize_expired(now):
+        db.session.rollback()
+        lock_activity_writes()
+        countdown = owned(Countdown).filter(Countdown.end_time <= now).first()
+        if countdown and finish_countdown(countdown, now):
+            db.session.commit()
+        else:
+            db.session.rollback()
 
     def countdown_status(countdown):
         return {
@@ -782,13 +784,21 @@ def register(app):
 
         return jsonify(success=True, log_id=log_entry.id, duration_seconds=log_entry.duration)
 
+    def timer_state():
+        return (db.session.query(Countdown, TimerSession)
+            .select_from(User)
+            .outerjoin(Countdown, Countdown.owner_id == User.id)
+            .outerjoin(TimerSession, TimerSession.owner_id == User.id)
+            .filter(User.id == g.user_id).first() or (None, None))
+
     @app.route("/active-timer")
     def active_timer():
-        """Check if there's an active timer session."""
-        countdown = owned(Countdown).first()
+        countdown, session = timer_state()
+        if countdown and countdown.end_time <= datetime.utcnow():
+            finalize_expired(datetime.utcnow())
+            countdown, session = timer_state()
         if countdown:
             return jsonify(countdown_status(countdown))
-        session = owned(TimerSession).first()
         if session:
             elapsed = (datetime.utcnow() - session.start_time).total_seconds()
             return jsonify({

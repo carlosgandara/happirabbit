@@ -27,31 +27,41 @@ CONTROLS=("Time Tracker","Weekly Rabbit","RabbitDot","Rabbit Reminder","Home","A
 
 def allowed():
     uid=g.get("user_id")
-    if not uid or not db.session.get(AdminGrant,uid):
+    if not uid or not ADMIN:
         return False
-    user=db.session.get(User,uid)
-    return bool(user and user.verified and user.email==ADMIN)
+    return db.session.execute(db.select(User.id).join(AdminGrant, AdminGrant.user_id==User.id)
+        .where(User.id==uid, User.verified.is_(True), User.email==ADMIN)).first() is not None
 
 def save(kind,page,action,*,status=None,seconds=0,elapsed=0,problem=None,uid=None,reference=None):
     ref=reference or secrets.token_hex(12)
     row=dict(user_id=uid,at=utcnow(),kind=kind,page=page,action=action,status=status,
              elapsed_ms=elapsed,seconds=seconds,reference=ref)
-    if problem:
-        category,location=problem
-        current_app.logger.warning(json.dumps(dict(reference=ref,category=category,location=location,
-                                         route=page,status=status,release=RELEASE)))
+    persist([(row, problem)], ref)
+    return ref
+
+
+def persist(events, ref):
+    for row, problem in events:
+        if problem:
+            category,location=problem
+            current_app.logger.warning(json.dumps(dict(reference=ref,category=category,location=location,
+                                         route=row["page"],status=row.get("status"),release=RELEASE)))
     try:
         with db.engine.begin() as connection:
-            result=connection.execute(Activity.__table__.insert().values(**row))
-            if problem:
-                connection.execute(Failure.__table__.insert().values(event_id=result.inserted_primary_key[0],
-                    category=category,location=location[:700],release=RELEASE))
+            routine = [row for row, problem in events if not problem]
+            if routine:
+                connection.execute(Activity.__table__.insert(), routine)
+            for row, problem in events:
+                if problem:
+                    category, location = problem
+                    result = connection.execute(Activity.__table__.insert().values(**row))
+                    connection.execute(Failure.__table__.insert().values(event_id=result.inserted_primary_key[0],
+                        category=category,location=location[:700],release=RELEASE))
             if secrets.randbelow(64)==0:
                 ids=db.select(Activity.id).where(Activity.at<utcnow()-timedelta(days=30)).order_by(Activity.at).limit(500)
                 connection.execute(db.delete(Activity).where(Activity.id.in_(ids)))
     except Exception as exc:
         current_app.logger.error("Activity write failed %s %s",ref,type(exc).__name__)
-    return ref
 
 def describe(exc):
     base=Path(current_app.root_path)
@@ -123,7 +133,7 @@ def install(app):
             return
         g.can_admin=allowed()
         g.admin=g.can_admin and session.get("admin_login")==g.login_id
-        if g.can_admin and session.get("mode_login")!=g.login_id and request.endpoint!="choose_mode":
+        if g.can_admin and session.get("choose_on_login")==g.login_id and request.endpoint!="choose_mode":
             if request.method=="GET" and not request.is_json:
                 return redirect("/choose",303)
             abort(403)
@@ -132,12 +142,13 @@ def install(app):
 
     @app.route("/choose",methods=["GET","POST"])
     def choose_mode():
-        if not allowed():
+        if not g.get("can_admin"):
             abort(403)
         if request.method=="POST":
             mode=request.form.get("mode")
             if mode not in ("user","admin"):
                 abort(400)
+            session.pop("choose_on_login",None)
             session["mode_login"]=g.login_id
             session.pop("admin_login",None)
             if mode=="admin":
@@ -165,24 +176,38 @@ def install(app):
             abort(400)
         if sid!=g.login_id:
             abort(403)
-        action=data.get("action")
-        seconds=data.get("seconds",0)
-        if type(seconds)!=int or not 0<=seconds<=20:
+        batch=data.get("events",[data])
+        if not isinstance(batch,list) or not 1<=len(batch)<=10:
             abort(400)
-        problem=None
-        if action in CONTROLS:
-            kind="click"
-        elif action=="Active":
-            kind="time"
-        elif action in ("Browser error","Unhandled promise","Resource failed"):
-            kind="error"
-            line=data.get("line")
-            file=data.get("file")
-            if file not in ("app.js","weekly.js","dots.js","reminders.js","activity.js","schedule.js","neon-signup.bundle.js"):
-                file="page"
-            problem=(action,f"{file}:{line if type(line)==int and 0<line<1000000 else 0}")
-        else:
-            abort(400)
+        events=[]
+        for item in batch:
+            if not isinstance(item,dict):
+                abort(400)
+            kind,action,seconds,problem=validate_event(item)
+            events.append((dict(user_id=g.user_id,at=utcnow(),kind=kind,page=page,action=action,
+                                elapsed_ms=0,seconds=seconds,reference=ref),problem))
         db.session.remove()
-        save(kind,page,action,uid=g.user_id,seconds=seconds,problem=problem,reference=ref)
+        persist(events,ref)
         return "",204
+
+
+def validate_event(data):
+    action=data.get("action")
+    seconds=data.get("seconds",0)
+    if type(seconds)!=int or not 0<=seconds<=20:
+        abort(400)
+    problem=None
+    if action in CONTROLS:
+        kind="click"
+    elif action=="Active":
+        kind="time"
+    elif action in ("Browser error","Unhandled promise","Resource failed"):
+        kind="error"
+        line=data.get("line")
+        file=data.get("file")
+        if file not in ("app.js","weekly.js","dots.js","reminders.js","activity.js","schedule.js","neon-signup.bundle.js"):
+            file="page"
+        problem=(action,f"{file}:{line if type(line)==int and 0<line<1000000 else 0}")
+    else:
+        abort(400)
+    return kind,action,seconds,problem

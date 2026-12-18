@@ -1,7 +1,8 @@
 from contextlib import closing
 import secrets
 from datetime import timedelta
-from flask import g
+from flask import g, current_app
+from .delivery import wake
 from modules.storage import connect, lock
 from .manage import moment, save, act, clock, label
 from flask import Flask, abort, redirect, render_template, request, session, url_for
@@ -14,6 +15,13 @@ bp=Blueprint("reminders",__name__,url_prefix="/reminders")
 bp.register_blueprint(backups)
 bp.register_blueprint(reports)
 bp.add_app_template_filter(label,"repeat_label")
+
+@bp.after_request
+def reschedule(response):
+    if request.method == "POST" and response.status_code < 400:
+        wake(current_app)
+    return response
+
 
 @bp.route("/",methods=["GET","POST"])
 def home():

@@ -113,23 +113,36 @@ def totals(rows):
     return result
 
 
-def records(db, week):
-    # Earlier ties keep the first date a record was reached.
-    ranked = db.execute("""WITH ranked AS (
-        SELECT *, ROW_NUMBER() OVER (PARTITION BY exercise, CASE WHEN occurred<? THEN 0 ELSE 1 END
-            ORDER BY COALESCE(weight,0) DESC,amount DESC,occurred,id) AS rank_no
-        FROM gym_sets WHERE owner=?)
-        SELECT * FROM ranked WHERE rank_no=1 ORDER BY occurred,id""", (midnight(week),g.uid)).fetchall()
-    best = {}
+# Seek to each distinct exercise in the owner index, including deleted exercises.
+# Fetch one prior best per exercise instead of sorting every historical set.
+PRIOR_BEST = """
+WITH RECURSIVE exercises(exercise) AS (
+    SELECT MIN(exercise) FROM gym_sets WHERE owner=?
+    UNION ALL
+    SELECT (SELECT MIN(s.exercise) FROM gym_sets s
+            WHERE s.owner=? AND s.exercise>e.exercise)
+    FROM exercises e WHERE e.exercise IS NOT NULL
+)
+SELECT exercise,kind,name,weight,amount,occurred FROM gym_sets WHERE owner=? AND id IN (
+    SELECT (SELECT s.id FROM gym_sets s WHERE s.owner=? AND s.exercise=e.exercise AND s.occurred<?
+            ORDER BY COALESCE(s.weight,0) DESC,s.amount DESC,s.occurred,s.id LIMIT 1)
+    FROM exercises e WHERE e.exercise IS NOT NULL
+) ORDER BY occurred,id
+"""
+
+
+def records(db, week, rows):
+    previous = db.execute(PRIOR_BEST, (g.uid,)*4 + (midnight(week),)).fetchall()
+    best = {row["exercise"]: row for row in previous}
+    prior = best.copy()
     improved = {}
-    for row in ranked:
+    for row in rows:
         key = row["exercise"]
         old = best.get(key)
-        if old is None:
+        if old is None or (row["weight"] or 0,row["amount"]) > (old["weight"] or 0,old["amount"]):
             best[key] = row
-        elif (row["weight"] or 0,row["amount"]) > (old["weight"] or 0,old["amount"]):
-            improved[key] = old
-            best[key] = row
+            if key in prior:
+                improved[key] = prior[key]
     return sorted(best.values(), key=lambda r: (r["exercise"] in improved,r["occurred"]), reverse=True), improved
 
 
@@ -161,7 +174,6 @@ def home():
                 ORDER BY occurred DESC,id DESC LIMIT 1)
                 WHERE e.owner=? AND e.archived=0 ORDER BY e.id""", (g.uid,)).fetchall()
         if page == "progress":
-            best, improved = records(db, week)
             prior = db.execute("""SELECT kind,amount,weight,occurred FROM gym_sets
                                   WHERE owner=? AND occurred>=? AND occurred<?""",
                                (g.uid, midnight(week-timedelta(days=7)), midnight(week))).fetchall()
@@ -171,6 +183,8 @@ def home():
                                 ORDER BY occurred,id""", (g.uid, midnight(week), midnight(end+timedelta(days=1)))).fetchall()
             for row in rows:
                 grouped[moment(row["occurred"]).date()].append(row)
+        if page == "progress":
+            best, improved = records(db, week, rows)
         if page == "home":
             token = session.pop("gym_notice", None)
             if token:

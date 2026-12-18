@@ -8,7 +8,7 @@
 <button class="light">Undo</button></form>
 {% endif %}
 <div class="tiles">
-{% for food in foods if not food.archived %}
+{% for food in foods %}
 <form method="post" onsubmit="this.querySelector('button').disabled=true">
 {{fields('log',food.id)}}<input type="hidden" name="entry_id" value="{{new_entry_id()}}">
 <button class="tile" style="--tint:{{colors[(food.id-1) % (colors|length)]}}" aria-label="Log {{food.name}}">
@@ -20,4 +20,5 @@
 <div class="empty"><img src="/static/food.svg" width="96" alt=""><a href="{{url_for('.foods')}}">Add your first food or drink in Foods</a></div>
 {% endfor %}
 </div>
+{% include "food/_pages.html" %}
 {% endblock %}

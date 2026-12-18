@@ -1,0 +1,80 @@
+// Exercise the real browser scripts against a simulated clock without network access.
+const assert = require('node:assert/strict');
+const vm = require('node:vm');
+const fs = require('node:fs');
+const test = require('node:test');
+
+function screen(script) {
+  let now = 0;
+  const calls = [], intervals = [], events = {};
+  const listen = (key, fn) => { (events[key] ??= []).push(fn); };
+  const fire = (name, event) => (events[name] || []).forEach(fn => fn(event));
+  const element = {
+    addEventListener() {}, closest() {}, querySelectorAll: key => key==='option' ? [{defaultSelected:true}] : [],
+    textContent: '[]', contains: () => false,
+    querySelector: selector => selector === 'details[open]' ? null :
+      {selectedIndex:0, options:[{defaultSelected:true}]}
+  };
+  const document = {
+    addEventListener:listen, hasFocus:()=>true, getElementById:()=>element,
+    querySelector:key=>key.startsWith('meta') || key==='.color-grid' ? element : null
+  };
+  vm.runInNewContext(fs.readFileSync('static/js/'+script+'.js','utf8'), {
+    document, window:{addEventListener:listen}, location:{search:''},
+    Date:{now:()=>now}, setInterval:(fn,ms)=>intervals.push({fn,ms}),
+    fetch:async (url,opts)=>{
+      calls.push({url, body:opts && opts.body});
+      return {ok:true, json:async()=>({active:false}), text:async()=>''};
+    }
+  });
+  fire('DOMContentLoaded');
+  async function advance(seconds) {
+    await new Promise(setImmediate);
+    for(let i=0;i<seconds;i++){
+      now+=1000;
+      for(const {fn,ms} of intervals) if(now%ms===0) await fn();
+    }
+  }
+  return {calls,fire,advance,document};
+}
+
+test('timer and admin stop idle traffic and resume on input',async()=>{
+  for(const [script,count] of [['app',2],['admin',1]]){
+    const page=screen(script);
+    await page.advance(600);
+    assert.equal(page.calls.length,count,script);
+    page.fire('keydown');
+    assert.equal(page.calls.length,count+1);
+    page.document.hidden=true;
+    await page.advance(120);
+    assert.equal(page.calls.length,count+1);
+  }
+});
+
+test('routine clicks batch, errors and page exit flush immediately',async()=>{
+  const page=screen('activity');
+  const click=()=>page.fire('click',{target:{closest:()=>null}});
+  click(); click();
+  assert.equal(page.calls.length,0);
+  await page.advance(60);
+  assert.equal(page.calls.length,1);
+  assert.equal(JSON.parse(page.calls[0].body).events.filter(e=>e.action==='Control').length,2);
+  page.fire('error',{message:'error'});
+  assert.equal(page.calls.length,2);
+  click();
+  page.fire('pagehide');
+  assert.equal(page.calls.length,3);
+  await page.advance(600);
+  assert.equal(page.calls.length,3);
+});
+
+test('ten minutes of regular use stay within the per-tab request budgets',async()=>{
+  for(const [script,budget] of [['app',21],['admin',20],['activity',10]]){
+    const page=screen(script);
+    for(let i=0;i<60;i++){
+      page.fire('keydown');
+      await page.advance(10);
+    }
+    assert.equal(page.calls.length,budget,script);
+  }
+});

@@ -7,7 +7,7 @@ from sqlalchemy import inspect, text
 
 ROOT = Path(__file__).resolve().parents[1] / "migrations"
 FILES = sorted(ROOT.glob("[0-9][0-9][0-9]_*.sql"))
-if not {"002_rabbitfood.sql", "003_forgetful.sql", "004_gym.sql", "005_activity_archives.sql"} <= {p.name for p in FILES}:
+if not {"002_rabbitfood.sql", "003_forgetful.sql", "004_gym.sql", "005_activity_archives.sql", "007_consent_receipts.sql"} <= {p.name for p in FILES}:
     raise RuntimeError("Missing packaged table migrations")
 
 # Existing installations require owner-managed indexes, never DDL during web startup.
@@ -62,7 +62,15 @@ def apply_tables(conn, baseline, metadata, *, enabled=False, local_setup=False):
         if local_setup:
             conn.exec_driver_sql("GRANT SELECT ON happi_table_versions TO happirabbit_local_app")
 
+    receipt_table = "consent_receipts"
+    if receipt_table in existing:
+        columns = {c["name"] for c in inspector.get_columns(receipt_table)}
+        if {"user_id", "account_id", "accepted_at", "device_expires", "expires", "closed_at"} <= columns:
+            receipt_table = "encrypted_consent_receipts"
+
     for version, sql in MIGRATIONS.items():
+        if version == "007_consent_receipts":
+            sql = sql.replace("consent_receipts", receipt_table)
         tables = definitions(sql)
         checksum = hashlib.sha256(sql.encode()).hexdigest()
         if not tables or (version in recorded and recorded[version] != checksum):
@@ -89,3 +97,4 @@ def apply_tables(conn, baseline, metadata, *, enabled=False, local_setup=False):
         if enabled and version not in recorded:
             conn.execute(text("INSERT INTO happi_table_versions(version,checksum) VALUES (:v,:c)"),
                          {"v": version, "c": checksum})
+    return receipt_table

@@ -57,9 +57,7 @@ def persist(events, ref):
                     result = connection.execute(Activity.__table__.insert().values(**row))
                     connection.execute(Failure.__table__.insert().values(event_id=result.inserted_primary_key[0],
                         category=category,location=location[:700],release=RELEASE))
-            if secrets.randbelow(64)==0:
-                ids=db.select(Activity.id).where(Activity.at<utcnow()-timedelta(days=30)).order_by(Activity.at).limit(500)
-                connection.execute(db.delete(Activity).where(Activity.id.in_(ids)))
+
     except Exception as exc:
         current_app.logger.error("Activity write failed %s %s",ref,type(exc).__name__)
 
@@ -98,7 +96,7 @@ def start(app):
         response.headers["X-Request-ID"]=g.ref
         endpoint=request.endpoint or "unknown"
         status=response.status_code
-        if endpoint in ("static","auth.health") or (status<400 and endpoint in ("pulse","active_timer","admin_refresh")):
+        if endpoint in ("static","auth.health","auth.operations") or (status<400 and endpoint in ("pulse","active_timer","admin_refresh")):
             return response
         elapsed=int(1000*(time.monotonic()-g.started))
         problem=g.get("problem")
@@ -133,10 +131,6 @@ def install(app):
             return
         g.can_admin=allowed()
         g.admin=g.can_admin and session.get("admin_login")==g.login_id
-        if g.can_admin and session.get("choose_on_login")==g.login_id and request.endpoint!="choose_mode":
-            if request.method=="GET" and not request.is_json:
-                return redirect("/choose",303)
-            abort(403)
         if request.endpoint in ("admin_dashboard","admin_refresh") and not g.admin:
             abort(403)
 
@@ -148,7 +142,6 @@ def install(app):
             mode=request.form.get("mode")
             if mode not in ("user","admin"):
                 abort(400)
-            session.pop("choose_on_login",None)
             session["mode_login"]=g.login_id
             session.pop("admin_login",None)
             if mode=="admin":

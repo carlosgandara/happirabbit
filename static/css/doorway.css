@@ -1,37 +1,27 @@
-body {background:radial-gradient(ellipse at center,#fffef3,#fff2df);min-height:100svh}
-.nav {justify-content:center;background:none;border:0;padding:18px 0}
-.nav .brand {font-size:27px;letter-spacing:-1px}
-.nav .brand img {width:46px}
-.door-scene {display:grid;grid-template-columns:1fr min(394px,92vw) 1fr;align-items:end;max-width:1460px;margin:10px auto 0;isolation:isolate}
-.story {width:100%;align-self:center;max-height:540px}
-.garden {grid-column:3;grid-row:1}
-.rabbit-account {
- grid-column:2;grid-row:1;width:100%;margin:0;padding:76px 32px 30px;
- border:14px solid transparent;border-radius:50% 50% 6px 6px / 160px 160px 6px 6px;
- background:linear-gradient(#fffcdd,#fffdf7 33%) padding-box,
- repeating-linear-gradient(90deg,#c78152 0 2px,#e39e66 2px 6px,#edb27e 6px 10px,#e5a370 10px 20px) border-box;
- box-shadow:inset 0 0 0 3px #935631,inset 0 0 29px #ffce7899,0 0 0 3px #754431,0 8px 0 3px #995933,0 13px 23px #81482033
-}
-.rabbit-account h1 {font-size:32px;letter-spacing:-1px}
-.account-form {gap:7px;grid-template-columns:minmax(0,1fr)}
-.account-form input {width:100%;border-color:#bdada5}
-.account-form input:focus-visible,.account-form button:focus-visible {outline:3px solid #236962;outline-offset:2px}
-.account-form button {min-height:44px;font:bold 16px Arial;cursor:pointer}
+body {background:#fff7ec;min-height:100svh}
+.nav {justify-content:flex-start;background:none;border:0;padding:24px 0;width:min(1000px,90%);margin:auto}
+.nav .brand {font-size:25px;letter-spacing:-1px}
+.nav .brand img {width:42px}
+.door-scene {display:grid;grid-template-columns:1.15fr 1fr;align-items:center;gap:7%;width:min(1000px,90%);margin:clamp(24px,7vh,90px) auto 38px}
+.intro h2 {font:700 clamp(42px,5vw,66px)/1.04 Georgia,serif;letter-spacing:-.045em;margin:0;color:#422838}
+.intro span {color:#9a3e57;display:block}
+.intro p {font-size:clamp(17px,1.6vw,20px);line-height:1.5;color:#604854;max-width:400px;margin:18px 0}
+.intro svg {display:block;width:95%;max-width:425px}
+.door-scene .rabbit-account {width:100%;max-width:440px;margin:0;padding:clamp(22px,3vw,40px);border:1px solid #ecdcd1;border-radius:24px;background:#fff;box-shadow:0 16px 46px #67312110;box-sizing:border-box}
+.rabbit-account h1 {font-size:32px;letter-spacing:-1px;margin:0 0 22px}
+.account-form {gap:9px;grid-template-columns:minmax(0,1fr)}
+.account-form input {width:100%;border-color:#bdada5;min-height:45px;box-sizing:border-box;font-size:16px}
+.rabbit-account :focus-visible {outline:3px solid #236962;outline-offset:2px}
+.account-form button {min-height:46px;font:bold 16px Arial;cursor:pointer}
 .account-links {font-size:14px;gap:8px 16px}
-.motto {text-align:center;font:bold 24px Georgia,serif;color:#78354f;margin:30px auto 14px}
 .policy-footer {font-size:14px;padding:12px}
-@media(min-width:560px) and (max-width:800px){
- .door-scene {grid-template-columns:1fr 328px 1fr}
- .rabbit-account {padding:66px 16px 26px}
-}
-@media(max-width:559px){
- .story {position:absolute;top:0;width:min(19vw,84px)}
- .maze {left:0}
- .garden {right:0}
- .nav .brand {font-size:clamp(19px,5.5vw,25px)}
- .nav .brand img {width:32px}
- .door-scene {margin-top:22px}
- .rabbit-account {padding:68px clamp(14px,5vw,32px) 25px}
- .nav {padding:10px 0}
- .motto {font-size:21px}
+@media(max-width:760px){
+ .nav {justify-content:center;padding:14px 0}
+ .door-scene {grid-template-columns:100%;justify-items:center;margin:8px auto 12px;gap:18px}
+ .intro {text-align:center;max-width:420px}
+ .intro h2 {font-size:clamp(26px,7vw,34px)}
+ .intro span {display:inline}
+ .intro p {font-size:16px;line-height:1.35;margin:10px auto 0}
+ .intro svg {width:156px;margin:8px auto 0}
+ .rabbit-account h1 {font-size:25px;margin-bottom:14px}
 }

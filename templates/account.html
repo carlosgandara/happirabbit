@@ -2,7 +2,7 @@
 {% from "_rabbit_scene.html" import rabbit_scene %}
 {% set review = mode == 'Review account terms' %}
 {% set doorway = mode == 'Sign in' %}
-{% block page_styles %}{% if review %}<link rel="stylesheet" href="/static/css/review.css">{% elif doorway %}<link rel="stylesheet" href="/static/css/doorway.css">{% endif %}{% endblock %}
+{% block page_styles %}{% if review %}<link rel="stylesheet" href="/static/css/review.css">{% elif doorway %}<link rel="stylesheet" href="/static/css/doorway.css?v=2">{% endif %}{% endblock %}
 {% block content %}
 {% if review %}
     {% include "_review.html" %}
@@ -64,7 +64,6 @@
 </div>
 {% if mode == 'Sign in' %}
 </div>
-<p class="motto">Less chaos. More hops.</p>
 <footer class="policy-footer"><a href="{{ url_for('auth.terms') }}">Terms of Service</a><a href="{{ url_for('auth.privacy') }}">Privacy Policy</a></footer>
 {% endif %}
 {% endif %}

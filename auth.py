@@ -34,7 +34,7 @@ REFRESH_AGE = timedelta(days=30)
 VERIFICATION_AGE = timedelta(hours=1)
 AUTH_WINDOW_SECONDS = 15 * 60
 ACCOUNT_FAILURE_LIMIT = 5
-TERMS_VERSION = "happi-4"
+TERMS_VERSION = "happi-5"
 PRIVACY_VERSION = TERMS_VERSION
 DEFAULT_ACTIVITIES = (
     ("blue", "#4f8cf7", "Work"), ("green", "#38a169", "Rest"),
@@ -69,10 +69,19 @@ def policy_error(fields=None):
 
 def record_policy_acceptance(user_id):
     insert = postgres_insert if db.engine.dialect.name == "postgresql" else sqlite_insert
+    from modules.consent import record, receipt_table
+    now = utcnow()
     acceptance = insert(PolicyAcceptance).values(
-        user_id=user_id, terms_version=TERMS_VERSION, privacy_version=PRIVACY_VERSION, accepted_at=utcnow(),
+        user_id=user_id, terms_version=TERMS_VERSION, privacy_version=PRIVACY_VERSION, accepted_at=now,
     )
-    db.session.execute(acceptance.on_conflict_do_nothing())
+    user = db.session.get(User, user_id)
+    if db.session.execute(acceptance.on_conflict_do_nothing()).rowcount:
+        record(user, TERMS_VERSION, PRIVACY_VERSION, now)
+    elif not user.verified:
+        # A replacement registration must not preserve someone else's unverified device.
+        db.session.execute(text(f"DELETE FROM {receipt_table()} WHERE owner=:uid"), {"uid":user_id})
+        db.session.get(PolicyAcceptance, (user_id,TERMS_VERSION,PRIVACY_VERSION)).accepted_at = now
+        record(user, TERMS_VERSION, PRIVACY_VERSION, now)
 
 
 def sign_access(login):
@@ -177,6 +186,8 @@ def install_auth(app):
         if request.endpoint and request.endpoint != "static":
             response.headers["Cache-Control"] = "no-store"
             response.headers["Referrer-Policy"] = "no-referrer"
+            response.headers["X-Content-Type-Options"] = "nosniff"
+            response.headers["X-Frame-Options"] = "SAMEORIGIN"
         return response
 
 
@@ -408,10 +419,10 @@ def login():
         return render_form("Sign in", "Check your email and password, and verify your email before signing in.", 401)
     if failures:
         db.session.delete(failures)
-    return start_tracker_session(user, redirect(url_for("home"), code=303))
+    return start_tracker_session(user, redirect(url_for("index"), code=303))
 
 
-def start_tracker_session(user, response, *, google=False):
+def start_tracker_session(user, response):
     secret = token_urlsafe(32)
     login_session = LoginSession(
         id=uuid4().hex, user_id=user.id, refresh_digest=digest(secret), expires_at=utcnow() + REFRESH_AGE,
@@ -419,12 +430,8 @@ def start_tracker_session(user, response, *, google=False):
     db.session.add(login_session)
     db.session.commit()
     session.clear()
-    if not google:
-        session["choose_on_login"] = login_session.id
-    else:
-        # Google opens the timer as a user. Admin access still requires Switch mode.
-        session["mode_login"] = login_session.id
-        session["mode"] = "user"
+    session["mode_login"] = login_session.id
+    session["mode"] = "user"
     g.user_id = user.id
     return set_auth_cookies(response, (sign_access(login_session), f"{login_session.id}.{secret}"))
 
@@ -479,6 +486,14 @@ def reset_password():
     LoginSession.query.filter_by(user_id=user_id).delete()
     db.session.commit()
     return render_form("Sign in", "Password updated. Sign in with your new password.")
+
+
+@auth.get("/status")
+def operations():
+    from time import monotonic
+    stamp, checks = current_app.extensions.get("operations", (0, {}))
+    fresh = bool(checks) and monotonic() - stamp < 26 * 3600
+    return jsonify(fresh=fresh, checks=checks), 200 if fresh and all(checks.values()) else 503
 
 
 @auth.get("/health")
@@ -576,7 +591,7 @@ def neon_account(mode):
                 db.session.add(NeonIdentity(user_id=user.id, issuer=issuer, subject=subject))
                 record_policy_acceptance(user.id)
                 add_default_activities(user.id)
-                return start_tracker_session(user, jsonify(location=url_for("index")), google=True)
+                return start_tracker_session(user, jsonify(location=url_for("index")))
             except IntegrityError:
                 db.session.rollback()
                 return jsonify(error="An account was just created with this email. Try signing in instead."), 409
@@ -585,7 +600,7 @@ def neon_account(mode):
                 return jsonify(error="You can create a Happi Rabbit account with this Google email.",
                                code="google_signup_available"), 403
             return jsonify(error="This Google account is not connected to a Happi Rabbit profile. Use the main sign-in page or create a new account."), 403
-        return start_tracker_session(user, jsonify(location=url_for("index")), google=True)
+        return start_tracker_session(user, jsonify(location=url_for("index")))
 
     user = db.session.get(User, owner_id)
     if not user or not user.verified or user.email != email:

@@ -41,7 +41,31 @@ def verify_migrations(conn):
 
 class TableSetup(unittest.TestCase):
     def test_table_setup(self):
-        engine = create_engine("sqlite://")
-        with engine.begin() as conn:
-            verify_migrations(conn)
-        engine.dispose()
+        from support import engine, isolated
+        isolated.cluster.tool("createdb", "-T", "template0", "migration_fixture")
+        fixture = create_engine(engine.url.set(database="migration_fixture"))
+        try:
+            with fixture.begin() as conn:
+                with conn.begin_nested() as original:
+                    verify_migrations(conn)
+                    original.rollback()
+                conn.exec_driver_sql("""CREATE TABLE consent_receipts(
+                    user_id INTEGER, account_id INTEGER, accepted_at TIMESTAMP,
+                    expires TIMESTAMP, device_expires TIMESTAMP, closed_at TIMESTAMP)""")
+                conn.exec_driver_sql("INSERT INTO consent_receipts(account_id) VALUES (42)")
+                db.metadata.create_all(conn)
+                execute_sql(conn, SCHEMA)
+                for setup in (True, False):
+                    name = apply_tables(conn, SCHEMA, db.metadata, enabled=setup)
+                    self.assertEqual(name, "encrypted_consent_receipts")
+                self.assertEqual(conn.exec_driver_sql("SELECT account_id FROM consent_receipts").scalar(),42)
+        finally:
+            fixture.dispose()
+
+    def test_database_configuration(self):
+        import support
+        from config import database_uri
+        for invalid in (None, "", "sqlite://", "mysql://localhost/test"):
+            with self.assertRaises(RuntimeError):
+                database_uri(invalid)
+        self.assertEqual(database_uri(support.isolated.url), support.engine.url)

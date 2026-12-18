@@ -77,3 +77,18 @@ Direct login verification on 2026-12-18. Rebuilt the Google bundle. Four targete
 User requested direct timer access on valid browser return, idle renewal fixes and permanent regression checks. Compare auth.py, timer routes, sidebar and admin selection against 4770e4f and the local Google launcher. Preserve five-minute access, 30-day server expiry, revocation, policy checks, CSRF protection, explicit admin selection and Home navigation. Reproduce concurrent renewal with identical cookies and test replay rejection, interruption, sleep and restored tabs.
 
 Session return verification on 2026-12-18. Seven targeted tests passed. With a disposable account and a four-second access lifetime only in the test server, browser navigation to /login returned to /timer with the activity selector visible. Home opened /home. No Railway changes or live idle verification.
+
+### Platform reliability and consent lifecycle
+The user approved the seven audit priorities, GitHub workflow notifications and a four-year post-closure consent receipt with identifying, network and device evidence. Reference 6fd0052 includes auth.py, modules/schema.py, the seven modules, tests and .github/workflows/production.yml. Preserve login choices, session checks, user isolation, backup format and one-click navigation. Add isolated PostgreSQL recovery tests, cross-account and failure tests, operational signals, versioned policy and encrypted consent evidence. Keep user content out of receipts. Do not contact real customers, change hosted data, alter the nightly snapshot or deploy as part of this work.
+
+### 2026-12-18 Engineering rules
+User requested enforcement of the PostgreSQL-only application and single release suite. The previous fixture, migration test, Docker smoke test and config allowed SQLite. Preserve portable SQLite file transfers, use disposable PostgreSQL for checks, retain resource and approval checks, and reject duplicate full discovery. Check all workflow files for duplicate runs and preserve the existing same-repository, non-draft PR restriction. No hosted changes.
+
+### Sign-in presentation
+User approved replacing the maze and door with one rabbit, a dashboard and a concise description. Keep the account.html controls, Google handoff, recovery, legal links and registration intact. Check test_interface_account_copy and both layout widths.
+
+### Consistent sign-in destination
+The user reported password sign-in forcing the mode picker. Match the Google session in auth.py for both methods. Open Timer with user privileges after policy checks. Preserve explicit Switch mode and server-side grants in modules/admin/diagnostics.py. Check password fallback, reset, Google and admin denial before selection.
+
+### Staging migration 007
+Staging has a legacy consent_receipts table with linked records. User authorized staging backup, migration 007 and grants only. Preserve the old table and select a distinct encrypted table on this layout. Verify both layouts and existing counts. No production changes.

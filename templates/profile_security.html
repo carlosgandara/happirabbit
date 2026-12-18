@@ -3,7 +3,7 @@
 <div class="container rabbit-account profile-page" data-private-history>
     <h1>{{ 'Delete Account' if deleting else 'Change Password' }}</h1>
     {% if deleting %}
-    <p>This permanently removes your account, activities, timers, goals, dots, reminders and all related history from the live app and signs you out on all devices. Download any records you want to keep first.</p>
+    <p>This permanently removes your account, activities, timers, goals, dots, reminders and all related history from the live app and signs you out on all devices. Download any records you want to keep first. We retain consent evidence for four years after closure. See the <a href="/privacy">Privacy Policy</a>.</p>
     <p><a href="{{ url_for('export_database') }}">Export Database</a></p>
     {% endif %}
     {% if error %}<p class="account-message" role="alert">{{ error }}</p>{% endif %}

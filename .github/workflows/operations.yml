@@ -1,0 +1,15 @@
+name: Happi Rabbit production monitoring
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  production:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Inspect cached service checks
+        run: |
+          curl --retry 2 --max-time 10 -sS https://happirabbit-production.up.railway.app/status |
+            jq -e 'if .fresh and .checks.retention and .checks.email and .checks.identity and (.checks | all) then true else error("Unhealthy checks " + (.checks | tostring)) end'

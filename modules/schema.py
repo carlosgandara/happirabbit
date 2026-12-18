@@ -56,7 +56,7 @@ def check_or_initialize(app):
         if enabled and not initialize:
             if engine.dialect.name != "postgresql" or not app.config["REQUIRE_EXISTING_DATABASE"]:
                 raise RuntimeError("Automatic setup requires verified existing PostgreSQL storage")
-        apply_tables(conn, SCHEMA, db.metadata, enabled=enabled)
+        app.extensions["receipt_table"] = apply_tables(conn, SCHEMA, db.metadata, enabled=enabled)
         if initialize:
             execute_sql(conn, RESOURCE_INDEXES)
 

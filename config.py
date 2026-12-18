@@ -4,16 +4,15 @@ from dotenv import load_dotenv
 from sqlalchemy.engine import make_url
 
 load_dotenv(Path(__file__).with_name(".env"),interpolate=False)
-LOCAL_DATABASE = Path(__file__).resolve().with_name("happi-local.db")
 
 
 def database_uri(database_url):
     if not database_url:
-        return f"sqlite:///{LOCAL_DATABASE.as_posix()}"
+        raise RuntimeError("Set DATABASE_URL to a PostgreSQL database.")
     url = make_url(database_url)
-    if url.drivername in {"postgres", "postgresql", "postgresql+psycopg"}:
-        return url.set(drivername="postgresql+psycopg2")
-    return url
+    if url.get_backend_name() not in {"postgres", "postgresql"}:
+        raise RuntimeError("Happi Rabbit requires PostgreSQL application storage.")
+    return url.set(drivername="postgresql+psycopg2")
 
 
 class Config:
@@ -22,6 +21,7 @@ class Config:
     NEON_AUTH_BASE_URL = os.getenv("NEON_AUTH_BASE_URL", "")
     MAIL_ENABLED = os.getenv("ENABLE_EMAIL") == "1"
     REMINDER_WORKER = os.getenv("REMINDER_WORKER") == "1"
+    CONSENT_ENCRYPTION_KEY = os.getenv("CONSENT_ENCRYPTION_KEY", "")
     SECRET_KEY = os.getenv("SECRET_KEY")
     JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY")
     BASE_URL = os.getenv("BASE_URL", "").rstrip("/")

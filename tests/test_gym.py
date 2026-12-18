@@ -1,12 +1,8 @@
 import unittest
-import test_platform as platform
+import support as platform
 
 
-class Gym(unittest.TestCase):
-    setUp = platform.Platform.setUp
-    register = platform.Platform.register
-    post = platform.Platform.post
-    rendered_fields = platform.Platform.rendered_fields
+class Gym(platform.Case):
     path = "/gym/"
 
     def send(self, action, page="", status=303, **values):

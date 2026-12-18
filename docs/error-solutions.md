@@ -72,3 +72,18 @@ The Google form opened a second launcher and the verified callback selected the 
 ### 2026-12-18 Idle return and concurrent renewal
 
 Two requests holding the same expired access cookie and valid refresh cookie returned 200 then 401 in a disposable local reproduction. The first rotated the secret before the second could authenticate. The timer interpreted the second response as a sign-out. The reported three-minute timing was not reproduced. Immediate retries now recover the same successor using the server key, previous secret, signed session context and current or previous five-second window. The server still requires an unexpired matching session. Regression tests verified two successful concurrent requests, bounded retries, rejected stale secrets, expiry and logout. Production verification remains open.
+
+### 2026-12-18 Staging 0.2.1 deployment and Brevo rejection
+
+Open for email. Deployment b68f502d-7dc0-455e-9f2b-e0e347388a8e reached SUCCESS. Staging health returned 6fd0052 and production stayed at 4770e4f. Read-only checks matched all 164 expected columns, table migration checksums and nine application record counts before and after deployment. Signed-out timer redirected to login. Each Google entry reached accounts.google.com in one click. Provider callback and live authenticated idle renewal remain unverified. The staging mail probe returned HTTP 401 with rejected IP 152.55.181.208. Verify the sender IP in Brevo and retest delivery, verification and recovery before relying on email. Recheck egress after deployment.
+
+## 2026-12-18 - Consent retention on account closure
+
+The deletion path removed policy acceptances with the profile. No independent consent evidence survived. Migration 007 and the closure transaction preserve encrypted confirmation evidence separately and schedule expiry four calendar years after closure. Local PostgreSQL and SQLite tests verified deletion, rollback, expiry and access isolation. PostgreSQL dump and restore matched the source fixture. Hosted verification remains open pending owner setup, key configuration and deployment. Previously deleted evidence cannot be recreated by this change.
+
+## 2026-12-18 - Duplicate release suite
+
+The release job ran full discovery twice because the default SQLite invocation remained alongside PostgreSQL. Migration and container checks also used SQLite storage. Removed fallback storage and the redundant run. The source audit checks the release plan, resource checks and change evidence. Eight safeguard tests and two PostgreSQL configuration and migration tests passed locally, including rejection of duplicate commands. Docker startup on the GitHub runner remains unverified.
+
+### 2026-12-18 Password login forced administrator mode picker
+Password sign-in sent the granted account to Home with choose_on_login, triggering /choose. Google entered Timer directly. Both now establish User mode and open Timer after required policy checks. Four local tests passed including simulated Google, password recovery, session and admin authorization checks. Keep direct redirect and access-denial assertions. Live Google and hosted verification remain pending.

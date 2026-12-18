@@ -22,6 +22,8 @@ PRs, tests and incident logs can cite a single rule, for example `DB-006`. IDs s
 - <a id="work-009"></a>**WORK-009** Agents MUST use the simplest solution that preserves existing behavior and customer data.
 - <a id="work-010"></a>**WORK-010** Agents MUST get explicit approval for extra features, steps, dependencies, services or release gates.
 - <a id="work-011"></a>**WORK-011** Agents MUST keep unrelated work out of the change.
+- <a id="work-012"></a>**WORK-012** After every code change, agents MUST immediately tell the user which files changed, what changed, why, and which environments were affected.
+- <a id="work-013"></a>**WORK-013** Agents MUST report which checks passed, failed or remain unverified and disclose any unintended changes.
 
 <a id="plat"></a>
 ## PLAT — Platform
@@ -302,6 +304,12 @@ Select the checks for the current task before starting. Development scope is def
 - <a id="test-005"></a>**TEST-005** Agents MUST report incomplete checks separately from deployment success.
 - <a id="test-006"></a>**TEST-006** Agents MUST regression-test inactivity, sleep, browser restarts, concurrent tabs, interrupted requests and provider outages for affected workflows.
 - <a id="test-007"></a>**TEST-007** Agents MUST reproduce reported failures and keep automated tests for the original trigger, recovery and rejected invalid requests.
+- <a id="test-008"></a>**TEST-008** Application storage MUST use PostgreSQL in development, tests, staging and production, with SQLite reserved for portable import and export files.
+- <a id="test-009"></a>**TEST-009** Tests MUST start disposable PostgreSQL and stop on setup failure without falling back to another database.
+- <a id="test-010"></a>**TEST-010** Agents MUST run only affected checks during edits and reserve one full PostgreSQL suite per release candidate for the existing final release workflow.
+- <a id="test-011"></a>**TEST-011** The source audit MUST reject duplicate full suites, SQLite application storage in CI and missing resource checks.
+- <a id="test-012"></a>**TEST-012** Before adding a dependency or parallel implementation, agents MUST document the existing alternative, why reuse fails and the user's approval in APPROVED-DIFFERENCES.md.
+- <a id="test-013"></a>**TEST-013** Agents MUST preserve the shared architecture and enforce measured resource budgets under DEV-008 through DEV-017.
 
 <a id="priv"></a>
 ## PRIV — Commercial and privacy changes
@@ -339,7 +347,7 @@ The last column maps each ID in ascending order to its original line in the pre-
 
 | Area | System | Rule IDs | Original lines in ID order |
 | --- | --- | --- | --- |
-| [WORK](#work) | Working rules | WORK-001–WORK-011 | 3, 5, 9, 10, 12, 14, 16, 18, 20, 22, 24 |
+| [WORK](#work) | Working rules | WORK-001–WORK-013 | Revision 12 |
 | [PLAT](#plat) | Platform | PLAT-001–PLAT-009 | 29, 31, 33, 35, 37, 39, 41, 42, 43 |
 | [PLAT](#plat) | Item management | PLAT-010 through PLAT-012 | Added in revision 3 |
 | [DB](#db) | Database | DB-001–DB-042 | 51, 52, 53, 54, 55, 59, 60, 61, 62, 63, 64, 65, 66, 67, 71, 72, 73, 74, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 104, 105, 106, 107 |
@@ -364,6 +372,7 @@ The last column maps each ID in ascending order to its original line in the pre-
 | [DEV](#dev) | Engineering review and resource use | DEV-009 through DEV-017 | Revisions 7 through 9 |
 | [TEST](#test) | Verification | TEST-001–TEST-005 | 298, 299, 300, 301, 302 |
 | [TEST] | Session continuity | TEST-006 through TEST-007 | Revision 10 |
+| [TEST](#test) | Engineering safeguards | TEST-008 through TEST-013 | Revision 11 |
 | [PRIV](#priv) | Commercial and privacy changes | PRIV-001–PRIV-007 | 308, 310, 312, 314, 316, 318, 320 |
 | [REL](#rel) | Deployment and release | REL-001–REL-014 | 325, 327, 329, 331, 333, 335, 337, 339, 340, 341, 342, 343, 344, 345 |
 
@@ -391,5 +400,7 @@ The last column maps each ID in ascending order to its original line in the pre-
 | 2026-12-18 | 8 | Add resource regression checks and deadline-based reminder delivery. |
 | 2026-12-18 | 9 | Require measured costs, indexed history, concurrent claims and performance budgets. |
 | 2026-12-18 | 10 | Cover idle return, concurrent renewal and recovery after interruptions. |
+| 2026-12-18 | 11 | Enforce PostgreSQL isolation, a single release suite and reuse checks. |
+| 2026-12-18 | 12 | Report every code change and its verification to the user. |
 
 Pre-edit AGENTS.md SHA-256: `48FC0068830828AC1BD3934B5FC17CCC640531FF756E65B8F17AFEF155E81957`.

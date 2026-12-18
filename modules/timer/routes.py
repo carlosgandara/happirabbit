@@ -198,6 +198,8 @@ def register(app):
 
     def delete_account_records(user):
         from modules.schema import delete_owned
+        from modules.consent import close
+        close(user)
         delete_owned(user.id)
         for model in (AccountToken, LoginSession, NeonIdentity, PolicyAcceptance):
             model.query.filter_by(user_id=user.id).delete()

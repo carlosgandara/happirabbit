@@ -4,6 +4,15 @@ from time import time_ns
 from zoneinfo import ZoneInfo
 from flask import abort, g, request, session
 
+ICONS = {
+    "bell":"General", "appointment":"Appointment", "phone":"Call", "bills":"Pay bills",
+    "shopping":"Shopping", "school":"School", "family":"Family", "birthday":"Birthday",
+    "dentist":"Dentist", "car":"Car service", "exercise":"Gym", "work":"Work",
+    "meeting":"Meeting", "travel":"Travel", "pets":"Pets", "package":"Pickup or delivery",
+    "dinner":"Dinner", "home":"Home", "heart":"Anniversary", "tasks":"Tasks",
+}
+
+
 def clock():
     return time_ns() // 1000000
 
@@ -13,7 +22,18 @@ def moment(stamp):
 def midnight(day):
     return int(datetime.combine(day,time.min,g.zone).timestamp()*1000)
 
+def weekdays(row):
+    if row["cadence"] == "weekly":
+        return [datetime.fromisoformat(row["anchor"]).weekday()]
+    if row["cadence"] == "weekdays":
+        # Seven bits, Monday first. Legacy weekly intervals stay unchanged.
+        return [i for i in range(7) if row["days"] & (1 << i)]
+    return []
+
+
 def label(row):
+    if row["cadence"] in ("weekdays", "weekly"):
+        return "Weekly · " + ", ".join(calendar.day_abbr[i] for i in weekdays(row))
     if row["cadence"] == "custom":
         return f"Every {row['days']} days"
     return row["cadence"].capitalize()
@@ -25,6 +45,16 @@ def following(row, after):
     zone = ZoneInfo(row["zone"])
     first = datetime.fromisoformat(row["anchor"]).replace(tzinfo=zone)
     cursor = datetime.fromtimestamp(after/1000,zone)
+    if cadence == "weekdays":
+        start = max(first.date(), cursor.date())
+        selected = weekdays(row)
+        for offset in range(8):
+            day = start + timedelta(days=offset)
+            if day.weekday() in selected:
+                stamp = int(datetime.combine(day, first.time(), zone).timestamp()*1000)
+                if stamp > after:
+                    return stamp
+        raise ValueError("Missing weekly days")
     if cadence in ("daily","weekly","custom"):
         days = row["days"]
         elapsed = (cursor.date()-first.date()).days
@@ -45,6 +75,9 @@ def following(row, after):
     return int(candidate.timestamp()*1000)
 
 def save(db):
+    icon = request.form.get("icon", "bell")
+    if icon not in ICONS:
+        abort(400, "Choose a reminder icon.")
     name = request.form.get("name","").strip()
     repeat = request.form.get("cadence","never")
     days = {"daily":1,"weekly":7,"monthly":1,"yearly":1,"never":1,
@@ -61,16 +94,29 @@ def save(db):
         abort(400,"Choose a valid future time.")
     if not 1<=len(name)<=100 or not days or not 1<=days<=3650 or any(ord(c)<32 for c in name):
         abort(400,"Enter a reminder and a valid repeat interval.")
+    if repeat == "weekly":
+        selected = set(request.form.getlist("weekday"))
+        if not selected or not selected <= set("0123456"):
+            abort(400, "Choose at least one weekday.")
+        repeat = "weekdays"
+        days = sum(1 << int(i) for i in selected)
+        due = following(dict(cadence=repeat, days=days, zone=zone, anchor=local.isoformat()), due-1)
     args = (name,local.isoformat(timespec="minutes"),zone,repeat,days,due,due,g.uid)
     if request.form.get("action")=="create":
-        db.execute("""INSERT INTO reminders(name,anchor,zone,cadence,days,scheduled,due,owner)
-                      VALUES(?,?,?,?,?,?,?,?)""",args)
+        key = db.execute("""INSERT INTO reminders(name,anchor,zone,cadence,days,scheduled,due,owner)
+                      VALUES(?,?,?,?,?,?,?,?) RETURNING id""",args).fetchone()[0]
     else:
         row = owned(db)
         if row["state"].startswith("archived"):
             abort(400, "Restore this reminder before editing it.")
         db.execute("""UPDATE reminders SET name=?,anchor=?,zone=?,cadence=?,days=?,scheduled=?,due=?,
                    state='active',retry=0,notified=0,revision=revision+1 WHERE owner=? AND id=?""",args+(row["id"],))
+        key = row["id"]
+    if icon != "bell":
+        db.execute("""INSERT INTO reminder_icons(reminder,icon) VALUES(?,?)
+                      ON CONFLICT(reminder) DO UPDATE SET icon=excluded.icon""", (key,icon))
+    elif "icon" in request.form and request.form.get("action") == "edit":
+        db.execute("DELETE FROM reminder_icons WHERE reminder=?", (key,))
     session["reminders_notice"] = "Saved · "+name
 
 def owned(db):

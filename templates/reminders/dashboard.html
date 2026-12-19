@@ -1,16 +1,34 @@
-{% extends "base.html" %}{% block body %}
-<div class="row"><h1>Upcoming</h1><a class="add-reminder" href="/reminders/reminders">+ Add reminder</a></div>
+{% extends "base.html" %}{% block body %}{% from "reminders/_icon.html" import rabbit with context %}
+<div class="row"><h1>Today</h1><a class="add-reminder" href="/reminders/reminders">+ Add reminder</a></div>
 {% include "reminders/_notice.html" %}
-{% for r in rows %}
+{% macro card(r) %}
 {% set due=r.due|moment %}
 <article class="reminder {{'urgent' if r.due<=now else ''}}">
 <div class="row"><div><small>{{"Due · " if r.due<=now else ""}}{{"Today" if due.date()==(now|moment).date() else due.strftime("%a, %b %d")}} · {{due.strftime("%I:%M %p").lstrip("0")}}</small>
-<h2>{{r.name}}</h2></div><a href="/reminders/reminders?edit={{r.id}}">Edit</a></div>
+<h2>{{rabbit(r.icon)}}{{r.name}}</h2></div><a href="/reminders/reminders?edit={{r.id}}">Edit</a></div>
 <form class="actions" method="post"><input type="hidden" name="csrf_token" value="{{csrf_token()}}"><input type="hidden" name="id" value="{{r.id}}"><input type="hidden" name="revision" value="{{r.revision}}">
 <button name="action" value="done">Done</button>
 {% if r.due<=now %}<button name="action" value="snooze" class="light">Snooze 10 min</button>{% endif %}
 <button name="action" value="skip" class="light">Skip</button>
 {% if r.cadence!="never" %}<span>{{r|repeat_label}}</span>{% endif %}
 </form></article>
-{% else %}<section class="hero"><img src="/static/reminders.svg" width="94" alt=""><h2>What do you want to remember?</h2><p>Pick a time and we’ll email you.</p><a href="/reminders/reminders" class="add-reminder">Create a reminder</a></section>{% endfor %}
-{% include "reminders/_pages.html" %}{% endblock %}
+{% endmacro %}
+{% set current = namespace(upcoming=false) %}
+{% for r in rows %}
+{% if not current.upcoming and (r.due|moment).date() > today %}
+{% if loop.first and page==1 %}<p>No reminders today.</p>{% endif %}
+<h2>Upcoming</h2>{% set current.upcoming=true %}
+{% endif %}
+{{card(r)}}
+{% else %}
+{% if overdue %}<p>No reminders today.</p>{% else %}
+<section class="hero"><img src="/static/reminders.svg" width="94" alt=""><h2>What do you want to remember?</h2><p>Choose a date and time to get started.</p><a href="/reminders/reminders" class="add-reminder">Create a reminder</a></section>
+{% endif %}{% endfor %}
+{% include "reminders/_pages.html" %}
+{% if overdue %}
+<details class="overdue" {% if older>1 %}open{% endif %}>
+<summary>Overdue ({{30 if overdue|length>30 else overdue|length}}{{'+' if overdue|length>30 else ''}})</summary>
+{% for r in overdue[:30] %}{{card(r)}}{% endfor %}
+<div class="row">{% if older>1 %}<a href="?older={{older-1}}">Newer</a>{% endif %}{% if overdue|length>30 %}<a href="?older={{older+1}}">Older</a>{% endif %}</div>
+</details>
+{% endif %}{% endblock %}

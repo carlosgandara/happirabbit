@@ -17,6 +17,9 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha }}
+      - name: Check staged scope records for each proposed commit
+        run: python -B scripts/scope.py verify "${{ github.event.pull_request.base.sha }}"
+      - run: python -B -m unittest discover -s tests -p test_scope.py
       - run: python scripts/production_audit.py --source-only --base "${{ github.event.pull_request.base.sha }}"
       - run: python -m unittest discover -s tests -p test_safeguards.py
       - uses: actions/setup-python@v5

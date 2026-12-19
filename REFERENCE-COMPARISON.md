@@ -107,3 +107,21 @@ User requested a local fix for the ten-user slowdown. Compare against bebdffb an
 
 ### Change-based GitHub Actions
 User requested test selection for general changes. At bebdffb the release job always runs the benchmark and full suite. Keep staging verification, source checks, the mandatory production-audit job, container checks and deployed verification. Select focused tests from the complete base-to-head diff. Shared, unrecognized or structural changes require full coverage. Test scope selection and fail-closed behavior locally.
+
+### Forgetful Rabbit People
+User requested People under Add item, searchable by name and remembered details, then local startup. Compare 862b016 saved items, filters and dialogs. Reuse account ownership, receipts, notes, editing and lifecycle actions. Add a one-to-one table through local setup because migration 003 restricts item kinds. Leave existing rows and authentication unchanged. Check search, isolation, retries and deletion on disposable PostgreSQL. No external deployment.
+
+### Forgetful Rabbit faces and Notes
+User requested five original rabbit faces for People and removal of AI prompts. Reuse the SVG and radio picker pattern from templates/_activity_icon.html. Keep previous person icons on existing records and show legacy prompts under Notes without rewriting stored data. Verify the picker, save, edit, filtering and archive locally.
+
+## 2026-12-19 · Scope safeguard
+
+WORK-016 through WORK-019 referred to a missing script. The new scope checks use Git staged trees, local hooks and the existing production PR workflow. Exercise enforcement with tests/test_scope.py. No customer workflows change.
+
+## Rabbit Reminder · 2026-12-19
+
+Rabbit Reminder previously used one ordered active list and a seven-day interval. Reuse its owner checks, reminder rows, schedule calculation, backups, scheduler and history. Check weekday completion, time zones, calendar, email pause and existing controls locally.
+
+### Rabbit Reminder icons
+
+Reuse the existing rabbit sprite for matching artwork and the local dialog pattern. Preserve titles, recurrence, ownership and signed backups. Default to the bell rabbit for existing reminders.

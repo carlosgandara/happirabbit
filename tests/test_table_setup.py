@@ -19,7 +19,7 @@ def verify_migrations(conn):
     with unittest.TestCase().assertRaisesRegex(RuntimeError, "owner setup"):
         apply_tables(conn, SCHEMA, db.metadata)
     apply()
-    assert {"foods", "food_entries", "saved_items"} <= set(inspect(conn).get_table_names())
+    assert {"foods", "food_entries", "saved_items", "saved_people"} <= set(inspect(conn).get_table_names())
     conn.exec_driver_sql("INSERT INTO users(id,email,password_hash,verified) VALUES(1,'test@example.invalid','unused',TRUE)")
     conn.exec_driver_sql("INSERT INTO foods(owner,name,icon) VALUES(1,'Water','W')")
     apply()

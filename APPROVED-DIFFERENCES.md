@@ -88,3 +88,21 @@ User requested a local fix for the ten-user slowdown. Compare against bebdffb an
 
 ### Change-based GitHub Actions
 User requested test selection for general changes. At bebdffb the release job always runs the benchmark and full suite. Keep staging verification, source checks, the mandatory production-audit job, container checks and deployed verification. Select focused tests from the complete base-to-head diff. Shared, unrecognized or structural changes require full coverage. Test scope selection and fail-closed behavior locally.
+
+### Forgetful Rabbit People
+User requested People under Add item, searchable by name and remembered details, then local startup. Compare 862b016 saved items, filters and dialogs. Reuse account ownership, receipts, notes, editing and lifecycle actions. Add a one-to-one table through local setup because migration 003 restricts item kinds. Leave existing rows and authentication unchanged. Check search, isolation, retries and deletion on disposable PostgreSQL. No external deployment.
+
+### Forgetful Rabbit faces and Notes
+User requested five original rabbit faces for People and removal of AI prompts. Reuse the SVG and radio picker pattern from templates/_activity_icon.html. Keep previous person icons on existing records and show legacy prompts under Notes without rewriting stored data. Verify the picker, save, edit, filtering and archive locally.
+
+## 2026-12-19 · Scope safeguard
+
+User requested the missing scope safeguard. Add scripts/scope.py, its local hooks, focused tests and commit record verification to the existing production pull request workflow. No deployment authorized.
+
+## Rabbit Reminder · 2026-12-19
+
+User approved pausing reminder email, grouping current and overdue reminders, adding Calendar and History navigation, and choosing multiple weekdays.
+
+### Rabbit Reminder icons
+
+User requested twenty rabbit illustrations for reminders, including Tasks, with no medication or hydration choices.

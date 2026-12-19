@@ -10,14 +10,14 @@
 <small class="{{'achieved' if g.total>=g.target else ''}}">
 {% if g.total>=g.target %}✓ {% endif %}
 {% if g.schedule %}{{g.completed_days}} / {{g.schedule|length}} days{% if g.unit!='once' %}<br>{{g.total|fmt(g.unit)}} / {{g.target|fmt(g.unit)}}{% endif %}
-{% elif g.unit=='once' %}{{g.total|fmt(g.unit)}}{% else %}{{g.total|fmt('dollars' if g.unit=='dollars' else 'count')}} / {{g.target|fmt(g.unit)}}{% endif %}
+{% elif g.unit=='once' %}{{g.total|fmt(g.unit)}}{% else %}{{g.total|fmt(g.unit if g.unit in ('hours','dollars') else 'count')}} / {{g.target|fmt(g.unit)}}{% endif %}
 </small></th>
 {% for day in days %}
 {% set n=daily.get((g.id, day.isoformat())) %}
 {% if day in g.schedule %}
 <td class="scheduled">{% if n and n>=g.per_day %}✓{% else %}○{% endif %}
 {% if g.unit!='once' %}{{(n or g.per_day)|duration if g.unit=='hours' else (n or g.per_day)|fmt(g.unit)}}{% endif %}</td>
-{% else %}<td>{{('✓' if g.unit=='once' else n|fmt('count')) if n else '–'}}</td>{% endif %}
+{% else %}<td>{{('✓' if g.unit=='once' else n|fmt('hours' if g.unit=='hours' else 'count')) if n else '–'}}</td>{% endif %}
 {% endfor %}
 </tr>
 {% endfor %}
@@ -30,7 +30,7 @@
 <div class="row entry"><div><small>{% if l.performed_day and l.performed_day!=l.day %}Performed {{l.performed_day}} · Applied to {{l.day}}{% else %}{{l.day}}{% endif %}</small><br><b>{{l.name}}</b> · {{l.amount|fmt(l.unit)}}</div>
 {% if l.unit!='once' %}
 <details><summary>Edit</summary><form method="post">{{fields('edit-entry',l.id)}}
-<label>Amount<input type="number" name="amount" value="{{l.amount/100}}" min="{{l.unit|log_step}}" step="{{l.unit|log_step}}" required></label>
+<label>Amount{% if l.unit=='hours' %} in minutes{% endif %}<input type="number" name="{{'minutes' if l.unit=='hours' else 'amount'}}" value="{{l.amount|as_minutes if l.unit=='hours' else l.amount/100}}" min="{{l.unit|log_step}}" step="{{l.unit|log_step}}" required></label>
 <button>Save</button></form></details>{% endif %}
 <form method="post" onsubmit="return confirm('Remove this entry and update the total?')">{{fields('undo',l.id)}}<button class="light">Undo</button></form></div>
 {% else %}Your entries will appear here.{% endfor %}

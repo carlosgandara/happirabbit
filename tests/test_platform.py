@@ -110,6 +110,27 @@ class Platform(Case):
         self.post("/logout")
         self.assertEqual(self.client.get("/timer").status_code,303)
 
+    def test_dot_recency_and_undo(self):
+        from datetime import datetime, timedelta
+        self.register("dot-labels@example.invalid")
+        self.post("/dots/dots", action="create", name="Coffee", color="#99e1c6")
+        path = "/dots/"
+        def submit(action):
+            return self.client.post(path, data=self.rendered_fields(path, action))
+        self.assertIn("<small>Never logged</small>", self.client.get(path).text)
+        with patch("modules.dots.routes.datetime") as clock:
+            for days, text in [(14, "2 weeks ago"), (7, "1 week ago"), (3, "3 days ago"), (1, "yesterday")]:
+                clock.now.side_effect = lambda zone: datetime.now(zone) - timedelta(days=days)
+                self.assertEqual(submit("log").status_code, 303)
+                clock.now.side_effect = lambda zone: datetime.now(zone)
+                self.assertIn(f"<small>Last: {text}</small>", self.client.get(path).text)
+        self.assertEqual(submit("log").status_code, 303)
+        self.assertEqual(submit("undo").status_code, 303)
+        self.assertIn("<small>Last: yesterday</small>", self.client.get(path).text)
+        for count in (1, 2, 3):
+            self.assertEqual(submit("log").status_code, 303)
+        self.assertIn("<small>Today: 3 times</small>", self.client.get(path).text)
+
     def test_modules(self):
         page=self.register("test@example.invalid")
         self.assertNotIn(b"How would you like",page.data)
@@ -131,10 +152,10 @@ class Platform(Case):
         missing = {k:v for k,v in tap.items() if k != "csrf_token"}
         for invalid in (missing, {**missing, "csrf_token":"wrong"}):
             self.assertEqual(self.client.post("/dots/", data=invalid).status_code, 400)
-        self.assertIn(b"Coffee, 0 today", self.client.get("/dots/").data)
+        self.assertIn(b"Coffee, Never logged", self.client.get("/dots/").data)
         for _ in range(2):
             self.assertEqual(self.client.post("/dots/", data=tap).status_code, 303)
-        self.assertIn(b"Coffee, 1 today", self.client.get("/dots/").data)
+        self.assertIn(b"Coffee, Today: 1 time", self.client.get("/dots/").data)
         journal = self.client.get("/dots/journal").data
         self.assertEqual(journal.count(b'class="event"'), 1)
         self.assertIn("csrf_token", self.rendered_fields("/dots/journal", "add"))

@@ -9,6 +9,10 @@ from flask import current_app
 from modules.storage import connect, Postgres
 from .manage import clock, finish, following
 
+# Resume reminder email by setting this to True. Account email is independent.
+REMINDER_EMAIL = False
+
+
 def send(row):
     cfg=current_app.config
     occurrence = f"{cfg['BASE_URL']}/reminders/{row['owner']}/{row['id']}/{row['revision']}/{row['due']}"
@@ -46,7 +50,7 @@ def poll():
             expiry=min(r["due"]+86400000,tomorrow or r["due"]+86400000)
             if now>=expiry:
                 finish(db,r,"Missed",now)
-            elif r["notified"] or not current_app.config["MAIL_ENABLED"]:
+            elif not REMINDER_EMAIL or r["notified"] or not current_app.config["MAIL_ENABLED"]:
                 db.execute("UPDATE reminders SET retry=? WHERE id=?", (expiry,r["id"]))
             else:
                 db.execute("UPDATE reminders SET retry=? WHERE id=?",(claim_until,r["id"]))

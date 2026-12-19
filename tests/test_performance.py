@@ -63,7 +63,8 @@ class Performance(Case):
             self.assertEqual(self.post("/reminders/reminders",action="create",name="Wake",
                                       when=due.strftime("%Y-%m-%dT%H:%M"),cadence="never").status_code,303)
             self.assertTrue(changed.is_set())
-        with app.app_context(), patch.object(delivery,"send") as send:
+        with app.app_context(), patch.object(delivery,"REMINDER_EMAIL",True), \
+                patch.object(delivery,"send") as send:
             self.assertGreater(delivery.next_delay(),0)
             with patch.object(delivery,"clock",return_value=int(due.timestamp()*1000)):
                 self.assertEqual(delivery.next_delay(),0)

@@ -25,6 +25,19 @@ PRs, tests and incident logs can cite a single rule, for example `DB-006`. IDs s
 - <a id="work-012"></a>**WORK-012** After every code change, agents MUST immediately tell the user which files changed, what changed, why, and which environments were affected.
 - <a id="work-013"></a>**WORK-013** Agents MUST report which checks passed, failed or remain unverified and disclose any unintended changes. Agents MUST explain results in plain language, including what changed, what it means for the user and what remains unverified.
 
+- <a id="work-014"></a>**WORK-014** Before taking action, agents MUST tell the user exactly what they will change or check, where, and what they will leave untouched.
+- <a id="work-015"></a>**WORK-015** Agents MUST enforce every applicable AGENTS.md rule before acting and stop the affected step on conflicts.
+- <a id="work-016"></a>**WORK-016** Before editing, agents MUST inspect existing changes and record only necessary paths with `python scripts/scope.py plan <paths...>`.
+- <a id="work-017"></a>**WORK-017** Agents MUST obtain explicit approval before expanding the task, even inside a listed file.
+- <a id="work-018"></a>**WORK-018** Agents MUST compare every changed line with the request, remove only their own unrelated edits and preserve other work.
+- <a id="work-019"></a>**WORK-019** Agents MUST use the scope checks below without bypassing them or treating a passing check as proof of user intent.
+
+### Scope checks
+1. Run `python scripts/scope.py install` once per checkout before planning.
+2. Stage only authorized changes, then run `python scripts/scope.py show` to read the staged diff and tree ID.
+3. After reviewing every line, run `python scripts/scope.py review <tree-id>` with the ID shown and repeat the review if anything changes.
+4. Commit only when authorized. The local hook records the reviewed file list and exact revision in the commit message. GitHub checks that record before promotion. Keep private information out of commit messages.
+
 <a id="plat"></a>
 ## PLAT — Platform
 
@@ -190,6 +203,7 @@ Select the checks for the current task before starting. Development scope is def
 - <a id="ui-017"></a>**UI-017** Agents MUST obtain explicit user approval before changing the purpose of a screen or adding another workflow to it.
 - <a id="ui-018"></a>**UI-018** Tracking dashboards MUST reuse the RabbitFood tile layout and preserve each app's tap behavior unless the user explicitly requests a change.
 - <a id="ui-019"></a>**UI-019** Tapping a Gym Rabbit tile MUST open the entry form and MUST NOT log or repeat a workout before the user selects Save workout.
+- <a id="ui-020"></a>**UI-020** Agents MUST use unambiguous wording in replies and interfaces, with clear labels and units that distinguish counts, clock times and elapsed time.
 
 <a id="mail"></a>
 ## MAIL — Email delivery
@@ -350,7 +364,7 @@ The last column maps each ID in ascending order to its original line in the pre-
 
 | Area | System | Rule IDs | Original lines in ID order |
 | --- | --- | --- | --- |
-| [WORK](#work) | Working rules | WORK-001–WORK-013 | Revision 14 |
+| [WORK](#work) | Working rules | WORK-001–WORK-019 | Revision 16 |
 | [PLAT](#plat) | Platform | PLAT-001–PLAT-009 | 29, 31, 33, 35, 37, 39, 41, 42, 43 |
 | [PLAT](#plat) | Item management | PLAT-010 through PLAT-012 | Added in revision 3 |
 | [DB](#db) | Database | DB-001–DB-042 | 51, 52, 53, 54, 55, 59, 60, 61, 62, 63, 64, 65, 66, 67, 71, 72, 73, 74, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 104, 105, 106, 107 |
@@ -361,6 +375,7 @@ The last column maps each ID in ascending order to its original line in the pre-
 | [UI](#ui) | Navigation and forms | UI-001–UI-013 | 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158 |
 | [UI](#ui) | Screen responsibilities | UI-014 through UI-017 | Added in revision 4 |
 | [UI](#ui) | Dashboard tiles | UI-018 through UI-019 | Added in revision 5 |
+| [UI](#ui) | Unambiguous wording | UI-020 | Revision 17 |
 | [MAIL](#mail) | Email delivery | MAIL-001–MAIL-005 | 162, 163, 165, 167, 169 |
 | [ADMIN](#admin) | Administration | ADMIN-001–ADMIN-002 | 174, 175 |
 | [DIAG](#diag) | Diagnostics and incident recovery | DIAG-001–DIAG-008 | 179, 181, 183, 185, 187, 188, 189, 190 |
@@ -409,5 +424,7 @@ The last column maps each ID in ascending order to its original line in the pre-
 | 2026-12-18 | 13 | Reuse one authorized account throughout each lifecycle test. |
 | 2026-12-18 | 14 | Explain results in plain language. |
 | 2026-12-18 | 15 | Select release checks from the complete change. |
+| 2026-12-19 | 16 | Require advance scope statements and review of staged changes. |
+| 2026-12-19 | 17 | Require clear wording and distinguish counts from times. |
 
 Pre-edit AGENTS.md SHA-256: `48FC0068830828AC1BD3934B5FC17CCC640531FF756E65B8F17AFEF155E81957`.

@@ -9,7 +9,7 @@ One account connects seven tools for tracking time, following weekly goals, coun
 | RabbitDot | Tap once per occurrence and review frequency over time | Dashboard, Dots, Journal, Patterns |
 | Rabbit Reminder | Schedule a reminder, snooze it or mark it done | Dashboard, Reminders, Journal |
 | Gym Rabbit | Log sets, reps, weight, minutes or miles and review personal records | Dashboard, Exercises, Journal, Progress |
-| Forgetful Rabbit | Search saved links, numbers, addresses, notes and prompts | Dashboard, Saved, Archive |
+| Forgetful Rabbit | Search saved links, numbers, addresses, notes and people | Dashboard, Saved, Archive |
 | RabbitFood | Tap a food or drink to log nutrition, liters and price | Dashboard, Foods, Journal, Patterns |
 
 For example, use a timer to measure a walk, a weekly goal to aim for four walks, a dot to count each outing and a reminder to schedule the next one. Each tool keeps its own records.

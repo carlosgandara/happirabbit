@@ -4,7 +4,7 @@
 {% set feature = module in ['weekly','dots','reminders','food','forgetful','gym'] %}
 {% set active = module if feature else 'home' if request.endpoint=='home' else 'admin' if request.endpoint in ['admin_dashboard','admin_refresh'] else 'account' if request.endpoint in ['profile','change_password','delete_profile','import_profile'] else 'timer' %}
 {% macro progress_text(value,target,unit) -%}
-{{value|fmt('dollars' if unit=='dollars' else 'count')}} of {{target|fmt({'visits':'visit','pages':'page','times':'time'}.get(unit,unit) if target==100 else unit)}}
+{{value|fmt(unit if unit in ('hours','dollars') else 'count')}} of {{target|fmt({'visits':'visit','pages':'page','times':'time'}.get(unit,unit) if target==100 else unit)}}
 {%- endmacro %}
 {% macro fields(action,id=0) %}
 <input type="hidden" name="csrf_token" value="{{csrf_token()}}">
@@ -30,7 +30,7 @@
     {% if feature %}
     <header><nav data-loading-navigation>
     <a class="brand" href="/home"><img src="/static/{{module}}.svg" width="49" alt="">{{ {'weekly':'Weekly Rabbit','dots':'RabbitDot','reminders':'Rabbit Reminder','food':'RabbitFood','forgetful':'Forgetful Rabbit','gym':'Gym Rabbit'}[module] }}</a>
-    {% set tabs={'gym':[('home','Dashboard'),('exercises','Exercises'),('journal','Journal'),('progress','Progress')], 'forgetful':[('home','Dashboard'),('saved','Saved'),('archive','Archive')], 'food':[('home','Dashboard'),('foods','Foods'),('journal','Journal'),('patterns','Patterns')], 'weekly':[('home','Dashboard'),('week','Goals'),('journal','Journal'),('accomplishments','Accomplishments')], 'dots':[('home','Dashboard'),('dots','Dots'),('journal','Journal'),('patterns','Patterns')], 'reminders':[('home','Dashboard'),('reminders','Reminders'),('history','Journal')]} %}
+    {% set tabs={'gym':[('home','Dashboard'),('exercises','Exercises'),('journal','Journal'),('progress','Progress')], 'forgetful':[('home','Dashboard'),('saved','Saved'),('archive','Archive')], 'food':[('home','Dashboard'),('foods','Foods'),('journal','Journal'),('patterns','Patterns')], 'weekly':[('home','Dashboard'),('week','Goals'),('journal','Journal'),('accomplishments','Accomplishments')], 'dots':[('home','Dashboard'),('dots','Dots'),('journal','Journal'),('patterns','Patterns')], 'reminders':[('home','Dashboard'),('reminders','Reminders'),('calendar','Calendar'),('history','History')]} %}
     {% for key,title in tabs[module] %}<a href="{{url_for(module+'.'+key)}}{% if module=='weekly' and key=='journal' and week %}?week={{week}}{% endif %}" {% if key in ['history','journal'] %}data-dashboard-link{% endif %} {% if request.endpoint==module+'.'+key %}aria-current="page"{% endif %}>{{title}}</a>{% endfor %}
     </nav></header>
     {% elif not review and (active!='home' or not g.user_id) %}

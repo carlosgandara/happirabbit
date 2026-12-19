@@ -9,9 +9,10 @@
 {% for dot in dots if not dot.archived %}
 <form method="post" onsubmit="this.querySelector('button').disabled=true">
 {{fields("log",dot.id)}}<input type="hidden" name="entry_id" value="{{new_entry_id()}}">
-<button class="dot-tap" style="--dot:{{dot.color}}" aria-label="Record {{dot.name}}, {{dot.total}} today">
+{% set label=dot_label(dot.total, dot.latest, now.date()) %}
+<button class="dot-tap" style="--dot:{{dot.color}}" aria-label="Record {{dot.name}}, {{label}}">
 <span class="circle">{{dot.total}}</span><b>{{dot.name}}</b>
-<small>{% if dot.latest %}Last at {{(dot.latest|moment).strftime("%I:%M %p").lstrip("0")}}{% else %}None today{% endif %}</small>
+<small>{{label}}</small>
 </button></form>
 {% else %}<section class="empty"><img src="/static/dots.svg" alt="" width="100">
 <h2>What would you like to track?</h2><p>Give it a name and a color. Tap once each time it happens.</p>

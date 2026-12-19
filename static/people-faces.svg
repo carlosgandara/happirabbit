@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <g id="head"><ellipse cx="32" cy="34" rx="22" ry="25"/><circle cx="11" cy="36" r="5"/><circle cx="53" cy="36" r="5"/></g>
+ <g id="eyes" fill="#301e29"><ellipse cx="23" cy="34" rx="2.5" ry="3.3"/><ellipse cx="41" cy="34" rx="2.5" ry="3.3"/></g>
+ <path id="happy" d="M18 35q5-7 10 0m8 0q5-7 10 0" stroke="#301e29" fill="none" stroke-width="3" stroke-linecap="round"/>
+ <path id="smile" d="M26 45q6 6 12 0" fill="none" stroke="#682c31" stroke-width="2.6" stroke-linecap="round"/>
+ <path id="grin" d="M24 44q8 2 16 0q-8 15-16 0" fill="white" stroke="#783936" stroke-width="1.5"/>
+ <path id="bob" d="M6 52Q-2 3 32 3Q65 3 58 52Q32 65 6 52"/>
+ <path id="short" d="M9 34Q2 4 30 4Q60 3 55 33L48 25L45 17Q38 24 15 22Z"/>
+ <path id="part" d="M9 37Q1 3 32 4Q61 3 55 37Q50 23 35 16Q28 25 13 27Z"/>
+ <path id="bang" d="M9 35Q3 3 31 4Q62 4 55 36L50 26H33L29 18V26H14Z"/>
+ <path id="curl" d="M10 31Q1 28 6 19Q3 9 15 10Q19 0 28 5Q37-2 44 6Q57 4 56 15Q65 26 54 31L49 22Q41 27 36 20Q30 28 23 21Q19 26 14 23Z"/>
+ <path id="beard" d="M10 31Q15 45 23 42Q32 37 41 42Q49 45 54 31Q54 61 32 61Q10 61 10 31"/>
+ <g id="glasses" fill="none" stroke="#342537" stroke-width="2.6"><circle cx="22" cy="35" r="8"/><circle cx="42" cy="35" r="8"/><path d="M30 34q2-2 4 0M9 32l5 1m36 0 5-1"/></g>
+ <g id="puffs"><circle cx="13" cy="16" r="12"/><circle cx="51" cy="16" r="12"/></g>
+ <g id="braids"><path d="M9 23v32m46-32v32" stroke="currentColor" stroke-width="9" stroke-dasharray="1 6" stroke-linecap="round"/></g>
+ <circle id="bun" cx="32" cy="12" r="12"/>
+ <path id="mustache" d="M32 40Q24 36 17 47Q26 50 32 45Q38 50 47 47Q40 36 32 40"/>
+ <path id="bald" d="M11 36Q4 20 19 12L17 26ZM53 36Q60 20 45 12L47 26Z"/>
+ <path id="freckles" stroke="#b85a3b" stroke-width="2.5" stroke-linecap="round" d="M16 40h.1m4 2h.1m3-2h.1m18 0h.1m4 2h.1m3-2h.1"/>
+</defs>
+<symbol id="face-0" viewBox="0 0 64 64"><g color="#70412e" fill="#70412e">
+ <use href="#head" fill="#efaa75"/><use href="#short"/><use href="#eyes"/>
+ <path d="M31 39h2" stroke="#902435" stroke-opacity=".4" stroke-width="3" stroke-linecap="round"/>
+ <use href="#smile"/></g></symbol>
+<symbol id="face-1" viewBox="0 0 64 64"><g color="#49232a" fill="#49232a">
+ <use href="#head" fill="#c77a4a"/><use href="#part"/><use href="#eyes"/>
+ <path d="M31 39h2" stroke="#902435" stroke-opacity=".4" stroke-width="3" stroke-linecap="round"/>
+ <use href="#beard"/><use href="#grin"/></g></symbol>
+<symbol id="face-2" viewBox="0 0 64 64"><g color="#27202b" fill="#27202b">
+ <use href="#bob"/><use href="#head" fill="#ffd6ab"/><use href="#part"/><use href="#happy"/>
+ <path d="M31 39h2" stroke="#902435" stroke-opacity=".4" stroke-width="3" stroke-linecap="round"/>
+ <use href="#smile"/></g></symbol>
+<symbol id="face-3" viewBox="0 0 64 64"><g color="#321e29" fill="#321e29">
+ <use href="#bob"/><use href="#head" fill="#925438"/><use href="#curl"/><use href="#eyes"/>
+ <path d="M31 39h2" stroke="#902435" stroke-opacity=".4" stroke-width="3" stroke-linecap="round"/>
+ <use href="#grin"/></g></symbol>
+<symbol id="face-4" viewBox="0 0 64 64"><g color="#bbb2b0" fill="#bbb2b0">
+ <use href="#head" fill="#ecb485"/><use href="#bald"/><use href="#eyes"/>
+ <path d="M31 39h2" stroke="#902435" stroke-opacity=".4" stroke-width="3" stroke-linecap="round"/>
+ <use href="#glasses"/><use href="#smile"/></g></symbol>
+<symbol id="face-5" viewBox="0 0 64 64"><g color="#231923" fill="#231923">
+ <use href="#bob"/><use href="#head" fill="#77432e"/><use href="#curl"/><use href="#happy"/>
+ <path d="M31 39h2" stroke="#902435" stroke-opacity=".4" stroke-width="3" stroke-linecap="round"/>
+ <use href="#grin"/></g></symbol>
+<symbol id="face-6" viewBox="0 0 64 64"><g color="#1f1b26" fill="#1f1b26">
+ <use href="#bob"/><use href="#head" fill="#f5c498"/><use href="#bang"/><use href="#eyes"/>
+ <path d="M31 39h2" stroke="#902435" stroke-opacity=".4" stroke-width="3" stroke-linecap="round"/>
+ <use href="#grin"/></g></symbol>
+<symbol id="face-7" viewBox="0 0 64 64"><g color="#332029" fill="#332029">
+ <use href="#head" fill="#985637"/><use href="#eyes"/>
+ <path d="M31 39h2" stroke="#902435" stroke-opacity=".4" stroke-width="3" stroke-linecap="round"/>
+ <use href="#beard"/><use href="#grin"/></g></symbol>
+<symbol id="face-8" viewBox="0 0 64 64"><g color="#2f2330" fill="#2f2330">
+ <use href="#bun"/><use href="#head" fill="#ffce9a"/><use href="#part"/><use href="#eyes"/>
+ <path d="M31 39h2" stroke="#902435" stroke-opacity=".4" stroke-width="3" stroke-linecap="round"/>
+ <use href="#smile"/></g></symbol>
+<symbol id="face-9" viewBox="0 0 64 64"><g color="#dda333" fill="#dda333">
+ <use href="#head" fill="#ffdab6"/><use href="#curl"/><use href="#eyes"/>
+ <path d="M31 39h2" stroke="#902435" stroke-opacity=".4" stroke-width="3" stroke-linecap="round"/>
+ <use href="#freckles"/><use href="#grin"/></g></symbol>
+<symbol id="face-10" viewBox="0 0 64 64"><g color="#241b21" fill="#241b21">
+ <use href="#head" fill="#713e2a"/><use href="#curl"/><use href="#eyes"/>
+ <path d="M31 39h2" stroke="#902435" stroke-opacity=".4" stroke-width="3" stroke-linecap="round"/>
+ <use href="#smile"/></g></symbol>
+<symbol id="face-11" viewBox="0 0 64 64"><g color="#b84929" fill="#b84929">
+ <use href="#bob"/><use href="#head" fill="#ffe0c5"/><use href="#part"/><use href="#happy"/>
+ <path d="M31 39h2" stroke="#902435" stroke-opacity=".4" stroke-width="3" stroke-linecap="round"/>
+ <use href="#freckles"/><use href="#grin"/></g></symbol>
+<symbol id="face-12" viewBox="0 0 64 64"><g color="#201d2d" fill="#201d2d">
+ <use href="#head" fill="#efb67e"/><use href="#short"/><use href="#eyes"/>
+ <path d="M31 39h2" stroke="#902435" stroke-opacity=".4" stroke-width="3" stroke-linecap="round"/>
+ <use href="#glasses"/><use href="#smile"/></g></symbol>
+<symbol id="face-13" viewBox="0 0 64 64"><g color="#2a1b23" fill="#2a1b23">
+ <use href="#braids"/><use href="#head" fill="#904c32"/><use href="#part"/><use href="#eyes"/>
+ <path d="M31 39h2" stroke="#902435" stroke-opacity=".4" stroke-width="3" stroke-linecap="round"/>
+ <use href="#grin"/></g></symbol>
+<symbol id="face-14" viewBox="0 0 64 64"><g color="#ccc3be" fill="#ccc3be">
+ <use href="#bob"/><use href="#head" fill="#cf855d"/><use href="#bang"/><use href="#happy"/>
+ <path d="M31 39h2" stroke="#902435" stroke-opacity=".4" stroke-width="3" stroke-linecap="round"/>
+ <use href="#smile"/></g></symbol>
+<symbol id="face-15" viewBox="0 0 64 64"><g color="#66302a" fill="#66302a">
+ <use href="#bob"/><use href="#head" fill="#f5b88f"/><use href="#curl"/><use href="#eyes"/>
+ <path d="M31 39h2" stroke="#902435" stroke-opacity=".4" stroke-width="3" stroke-linecap="round"/>
+ <use href="#glasses"/><use href="#smile"/></g></symbol>
+<symbol id="face-16" viewBox="0 0 64 64"><g color="#43312b" fill="#43312b">
+ <use href="#head" fill="#dfa26b"/><use href="#part"/><use href="#eyes"/>
+ <path d="M31 39h2" stroke="#902435" stroke-opacity=".4" stroke-width="3" stroke-linecap="round"/>
+ <use href="#mustache"/><use href="#smile"/></g></symbol>
+<symbol id="face-17" viewBox="0 0 64 64"><g color="#241925" fill="#241925">
+ <use href="#puffs"/><use href="#head" fill="#80402c"/><use href="#curl"/><use href="#happy"/>
+ <path d="M31 39h2" stroke="#902435" stroke-opacity=".4" stroke-width="3" stroke-linecap="round"/>
+ <use href="#smile"/></g></symbol>
+<symbol id="face-18" viewBox="0 0 64 64"><g color="#221f28" fill="#221f28">
+ <use href="#head" fill="#fed1a3"/><use href="#bang"/><use href="#eyes"/>
+ <path d="M31 39h2" stroke="#902435" stroke-opacity=".4" stroke-width="3" stroke-linecap="round"/>
+ <use href="#smile"/></g></symbol>
+<symbol id="face-19" viewBox="0 0 64 64"><g color="#bf5329" fill="#bf5329">
+ <use href="#head" fill="#ffc6a1"/><use href="#short"/><use href="#happy"/>
+ <path d="M31 39h2" stroke="#902435" stroke-opacity=".4" stroke-width="3" stroke-linecap="round"/>
+ <use href="#beard"/><use href="#grin"/></g></symbol>
+</svg>

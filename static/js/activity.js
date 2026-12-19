@@ -1,7 +1,7 @@
 (() => {
   const meta = document.querySelector('meta[name="event-page"]');
   if (!meta) return;
-  const allowed = new Set(JSON.parse(document.getElementById('control-names').textContent));
+  const controls = document.getElementById('control-names');
   const csrf = document.querySelector('meta[name="csrf-token"]').content;
   let lastInput = Date.now(), previous = Date.now(), pending = 0, errors = 0;
   const visible = () => !document.hidden && document.hasFocus();
@@ -20,12 +20,20 @@
     }).catch(() => {});
   }
   function send(action, extra = {}) {
-    tick();
-    const seconds = Math.min(20, Math.floor(pending / 1000));
-    pending %= 1000;
+    if (controls) tick();
+    const seconds = Math.min(action === 'Active' ? 60 : 20, Math.floor(pending / 1000));
+    pending -= seconds * 1000;
     events.push({action, seconds, ...extra});
     if (events.length >= 10 || Object.keys(extra).length) flush();
   }
+  window.addEventListener('error', event => {
+    if (++errors > 5) return;
+    const file = (event.filename || '').split('?')[0].split('/').pop();
+    send(event.message ? 'Browser error' : 'Resource failed',{file,line:event.lineno || 0});
+  },true);
+  window.addEventListener('unhandledrejection', () => {if (++errors<=5) { send('Unhandled promise'); flush(); }});
+  if (!controls) return;
+  const allowed = new Set(JSON.parse(controls.textContent));
   ['keydown','scroll','pointerdown','pointermove','focus'].forEach(name =>
     window.addEventListener(name, () => { lastInput = Date.now(); }, {passive:true}));
   document.addEventListener('click', e => {
@@ -40,16 +48,14 @@
        ({A:'Link',BUTTON:'Button',SELECT:'Select',SUMMARY:'More'})[node.tagName] || 'Field';
     send(label);
   }, true);
-  window.addEventListener('error', event => {
-    if (++errors > 5) return;
-    const file = (event.filename || '').split('?')[0].split('/').pop();
-    send(event.message ? 'Browser error' : 'Resource failed',{file,line:event.lineno || 0});
-  },true);
-  window.addEventListener('unhandledrejection', () => {if (++errors<=5) { send('Unhandled promise'); flush(); }});
-  setInterval(() => {tick();if (pending >= 1000) send('Active');},15000);
-  setInterval(flush, 60000);
+  setInterval(tick, 15000);
+  setInterval(leave, 60000);
+  let lastActive = -Infinity;
   function leave() {
-    if (pending >= 1000) send('Active');
+    if (pending >= 1000 && Date.now() - lastActive >= 60000) {
+      lastActive = Date.now();
+      send('Active');
+    }
     flush();
   }
   document.addEventListener('visibilitychange', () => {

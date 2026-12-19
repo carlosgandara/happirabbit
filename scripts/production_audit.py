@@ -15,7 +15,11 @@ REPO = "carlosgandara/happirabbit"
 PROJECT = "d90404c1-4e77-4d84-bacd-3170e0dde86f"
 ORIGIN = "https://happirabbit-production.up.railway.app"
 SCHEMA = {"models.py", "modules/admin/models.py", "modules/schema.py"}
-FILES = SCHEMA | {"tests/isolated.py", "tests/test_performance.py", "tests/resource-usage.cjs",
+FILES = SCHEMA | {"scripts/change_tests.py", "scripts/performance_report.py", "tests/load_workload.py",
+                  "tests/test_storage.py", "tests/test_authentication.py", "tests/test_timer.py",
+                  "tests/test_sessions.py", "tests/test_security.py", "tests/test_isolation.py",
+                  "tests/test_weekly.py", "tests/test_administration.py", "tests/test_delivery.py",
+                  "tests/isolated.py", "tests/test_performance.py", "tests/resource-usage.cjs",
                   "tests/test_table_setup.py", "tests/test_database.py", "tests/test_restore.py",
                   "app.py", "auth.py", "Dockerfile", "requirements.txt", "package-lock.json",
                   "railway.toml", "VERSION", "migrations/001_baseline.md", "tests/test_platform.py",
@@ -85,7 +89,14 @@ def test_plan_ok(workflow, others=()):
                     continue
                 if not re.search(r" -p test_\w+[.]py(?: |$)", command):
                     commands.append(command.strip())
-    return (commands == [full] and full in release
+    selector = '        run: python -B scripts/change_tests.py "${{ github.event.pull_request.base.sha }}"'
+    benchmark = '      - name: Compare PostgreSQL performance\n        if: steps.plan.outputs.benchmark == \'true\'\n        run: python -B scripts/performance_report.py --base "${{ github.event.pull_request.base.sha }}"\n'
+    focused = 'PYTHONPATH=tests HAPPI_TEST_ENGINE=postgres python -B -m unittest "${modules[@]}"'
+    return (selector in release.splitlines() and workflow.count("scripts/change_tests.py") == 1
+            and benchmark in release and workflow.count("scripts/performance_report.py") == 1
+            and commands == [full, focused] and focused in release
+            and 'if [[ "$SCOPE" == full ]]; then\n            ' + full in release
+            and 'SCOPE: ${{ steps.plan.outputs.scope }}' in release
             and not re.search(r"(?i)\bsqlite(?:3)?\b", workflow)
             and "DATABASE_URL=\"postgresql+psycopg2://" in release
             and "node --test tests/resource-usage.cjs" in {s.strip() for s in release.splitlines()}
@@ -109,7 +120,7 @@ def source(base):
     old = run("git", "show", base + ":VERSION") if "VERSION" in run(
         "git", "ls-tree", "--name-only", base).splitlines() else "0.0.0"
     yield "Required application and build files", FILES <= files
-    yield "Single PostgreSQL release suite and resource budgets", workflow_checks(ROOT / ".github/workflows")
+    yield "Change-based PostgreSQL checks and resource budgets", workflow_checks(ROOT / ".github/workflows")
     yield "Architecture comparison and dependency approval evidence", change_evidence_ok(
         {name for _, name in changes})
     yield "Version increase", version((ROOT / "VERSION").read_text().strip()) > version(old)

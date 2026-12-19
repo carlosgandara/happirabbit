@@ -2,12 +2,13 @@ from flask import Flask, abort, g, render_template, request, jsonify, redirect, 
 
 from models import (
     db, AccountToken, ColorMap, Countdown, Log, LoginSession, NeonIdentity, PolicyAcceptance,
-    TimerSession, TrackerImport, User, next_timer_id,
+    TimerSession, TrackerImport, User,
 )
 from auth import hash_password, install_auth, password_error, password_matches, signed_out_response, throttle
 from activity_icons import EMOJI_ICONS, RABBIT_ICONS, valid_activity_icon
 from dashboard_time import dashboard_zone, gap_input_time, local_boundary, to_local, to_utc
 from tracker_backup import export_tracker, import_tracker
+from modules.timer.storage import insert_timer
 from profile_import import MAX_IMPORT_BYTES, apply_tracker_import, plan_replacement, read_tracker_upload
 import click
 from hashlib import sha256
@@ -711,42 +712,45 @@ def register(app):
 
         lock_activity_writes()
         now = datetime.utcnow()
-        countdown = owned(Countdown).first()
+        # Read all start conditions in one snapshot after taking the owner lock.
+        selected = active_colors().filter_by(color=color).with_entities(ColorMap.activity).limit(1)
+        countdown, running, activity = db.session.query(
+            Countdown, owned(TimerSession).exists(), selected.scalar_subquery()
+        ).select_from(User).outerjoin(Countdown, Countdown.owner_id == User.id).filter(
+            User.id == g.user_id
+        ).first()
         if countdown:
             if countdown.end_time > now or not finish_countdown(countdown, now):
                 return jsonify({"error": "A countdown is already running or waiting to be saved."}), 409
             db.session.flush()
-        if owned(TimerSession).first():
+        if running:
             return jsonify({"error": "A stopwatch is already running."}), 409
-
-        color_map = active_colors().filter_by(color=color).first()
-        if not color_map:
+        if activity is None:
             return jsonify({"error": "Choose one of your saved activities."}), 400
-        activity = color_map.activity
 
         if "minutes" in data:
             minutes = data["minutes"]
-            if type(minutes) is not int or not 1 <= minutes <= 60 or not color_map:
+            if type(minutes) is not int or not 1 <= minutes <= 60:
                 return jsonify({"error": "Choose an activity and a duration from 1 to 60 minutes."}), 400
-            countdown = Countdown(
-                id=next_timer_id(Countdown), owner_id=g.user_id, token=uuid4().hex, color=color, activity=activity,
+            countdown = insert_timer(Countdown,
+                owner_id=g.user_id, token=uuid4().hex, color=color, activity=activity,
                 start_time=now, end_time=now + timedelta(minutes=minutes),
             )
-            db.session.add(countdown)
+            result = countdown_status(countdown)
             db.session.commit()
-            return jsonify(countdown_status(countdown))
+            return jsonify(result)
 
         # Create new session
-        session = TimerSession(id=next_timer_id(TimerSession), owner_id=g.user_id, color=color, activity=activity)
-        db.session.add(session)
-        db.session.commit()
-
-        return jsonify({
+        session = insert_timer(TimerSession, owner_id=g.user_id, color=color, activity=activity)
+        # Commit expires ORM objects. Capture RETURNING values before that happens.
+        result = {
             "success": True,
             "start_time": session.start_time.isoformat(),
             "color": session.color,
             "activity": session.activity
-        })
+        }
+        db.session.commit()
+        return jsonify(result)
 
     @app.route("/stop", methods=["POST"])
     def stop_timer():

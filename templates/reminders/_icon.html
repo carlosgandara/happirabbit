@@ -1,0 +1,5 @@
+{% macro rabbit(key) -%}
+{% set key=key if key in reminder_icons else 'bell' %}
+{% set sprite='activity-rabbits' if key in ['exercise','work','family','shopping'] else 'reminder-rabbits' %}
+<svg class="rem-rabbit" viewBox="0 0 64 64" aria-hidden="true"><use href="/static/{{sprite}}.svg#{{key}}"></use></svg>
+{%- endmacro %}

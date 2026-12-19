@@ -1,4 +1,4 @@
 {% extends "base.html" %}{% block content %}
 <div class="suite ops"><div class="ops-head"><div><small>HAPPI RABBIT / ADMIN</small><h1>Activity & diagnostics</h1></div><a href="/choose">Switch mode</a></div>
 <div id="live">{% include 'admin/live.html' %}</div></div>
-<script src="/static/js/admin.js" defer></script>{% endblock %}
+{% if config.USAGE_ANALYTICS %}<script src="/static/js/admin.js" defer></script>{% endif %}{% endblock %}

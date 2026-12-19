@@ -1,6 +1,6 @@
 import unittest
 from unittest.mock import patch
-from scripts import production_audit as gate
+from scripts import production_audit as gate, change_tests
 
 
 class Safeguards(unittest.TestCase):
@@ -55,15 +55,83 @@ class Safeguards(unittest.TestCase):
         env["protection_rules"].append({"type": "required_reviewers"})
         self.assertFalse(gate.automatic_environment(env))
 
+    def test_no_averaging_away_failures(self):
+        from scripts.performance_report import summarize
+        good = {"errors": 0, "p95_ms_1": 10}
+        bad = {"errors": 1, "p95_ms_1": 40}
+        self.assertEqual(summarize([good, bad, good]), {"errors": 1, "p95_ms_1": 10})
+
+    def test_performance_limits(self):
+        from scripts.performance_report import compare
+        base = dict(idle_sql=0, errors=0, diagnostics=0, duplicates=0, missing=0,
+                    time_rows=0, activity_rows=0, storage_bytes=100)
+        for n in (1, 10, 50):
+            for prefix in ("p95_ms", "sql", "write_rows", "write_statements"):
+                base[f"{prefix}_{n}"] = 100
+        for key, value in base.items():
+            limit = 120 if key.startswith("p95_ms") else value * 11 // 10
+            self.assertEqual(compare(base, dict(base, **{key: limit}))[1], [])
+            self.assertEqual(compare(base, dict(base, **{key: limit+1}))[1], [key])
+
+    def test_mixed_timer_and_account_routes(self):
+        source = (gate.ROOT / "modules/timer/routes.py").read_bytes()
+        timer = source.replace(b"def start_timer():", b"def start_timer():\n        pass")
+        self.assertNotEqual(timer, source)
+        self.assertTrue(change_tests.timer_only(source, timer))
+        for old in (b"/profile/password", b"/profile/delete", b"/start"):
+            self.assertFalse(change_tests.timer_only(source, timer.replace(old, b"/changed")))
+
+    def test_change_selection(self):
+        def select(*paths):
+            return change_tests.plan([("M", path) for path in paths])
+        for path in ("auth.py", "config.py", "models.py", "modules/storage.py", "templates/base.html",
+                     "modules/admin/diagnostics.py", ".github/workflows/production.yml", "unknown"):
+            self.assertEqual(select("README.md", "templates/gym/index.html", path), ("full", True))
+        for status in ("A", "D", "R", "structural"):
+            self.assertEqual(change_tests.plan([(status, "templates/gym/index.html")]), ("full", True))
+        for app, required in change_tests.APP_TESTS.items():
+            scope, _ = select(f"modules/{app}/routes.py", "VERSION")
+            self.assertEqual(set(scope.split()), {"test_" + name for name in required | change_tests.SAFETY})
+        scope, benchmark = select("templates/gym/index.html", "static/css/food.css")
+        self.assertFalse(benchmark)
+        self.assertTrue({"test_food", "test_gym"} <= set(scope.split()))
+        self.assertNotIn("test_timer", scope)
+        self.assertTrue(select("modules/timer/routes.py")[1])
+        self.assertFalse(select("README.md")[1])
+        self.assertEqual(select(), ("full", True))
+
+    @patch.dict(gate.os.environ, GH_TOKEN="dummy", GITHUB_REPOSITORY="demo/app")
+    def test_only_verified_success_is_reusable(self):
+        run = dict(id=15, head_sha="abc", conclusion="success", head_repository=dict(full_name="demo/app"))
+        step = dict(name="Verified tests abc on def", conclusion="success")
+        job = dict(name="production-audit", conclusion="success", steps=[step])
+        def lookup(base="def"):
+            with patch.object(change_tests, "github", side_effect=[{"workflow_runs":[run]}, {"jobs":[job]}]):
+                return change_tests.verified_run("abc", base)
+        self.assertEqual(lookup(), 15)
+        self.assertIsNone(lookup("different"))
+        for obj, key, val in [(step,"conclusion","skipped"), (job,"conclusion","failure"),
+                              (run,"head_sha","xyz"), (run,"head_repository",None)]:
+            with patch.dict(obj, {key:val}):
+                self.assertIsNone(lookup())
+        with patch.object(change_tests, "github", side_effect=OSError):
+            self.assertIsNone(change_tests.verified_run("abc","def"))
+
     def test_release_test_plan(self):
         plan = (gate.ROOT / ".github/workflows/production.yml").read_text(encoding="utf8")
         self.assertTrue(gate.test_plan_ok(plan))
         full = "HAPPI_TEST_ENGINE=postgres python -m unittest discover -s tests"
         for broken in (
             plan.replace(full, ""),
+            plan.replace("scripts/change_tests.py", "missing.py"),
+            plan.replace("steps.plan.outputs.scope", "false"),
+            plan.replace("steps.plan.outputs.benchmark", "false"),
             plan.replace(full, full + "\n          " + full),
             plan + "\n          python -m unittest discover -s tests\n",
             plan.replace("postgresql+psycopg2://", "sqlite:///"),
+            plan.replace("scripts/performance_report.py", "other.py"),
+            plan.replace("github.event.pull_request.base.sha", "github.event.pull_request.head.sha"),
+            plan.replace("Compare PostgreSQL performance", "Compare PostgreSQL performance\n        if: false"),
             plan.replace("node --test tests/resource-usage.cjs", "true"),
             plan.replace("HAPPI_TEST_ENGINE=postgres", "HAPPI_TEST_ENGINE=sqlite"),
         ):

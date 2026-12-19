@@ -21,7 +21,7 @@ def signature(data):
 
 
 def snapshot(db):
-    reminders = db.execute("SELECT id,name,anchor,zone,cadence,days,scheduled,due,state FROM reminders WHERE owner=? ORDER BY id LIMIT ?",
+    reminders = db.execute("SELECT id,name,anchor,zone,cadence,days,scheduled,due,state,i.icon FROM reminders LEFT JOIN reminder_icons i ON i.reminder=reminders.id WHERE owner=? ORDER BY id LIMIT ?",
                       (g.uid,LIMIT+1)).fetchall()
     logs = db.execute("""SELECT e.reminder,e.occurred,e.outcome,e.scheduled FROM reminder_events e JOIN reminders d ON e.reminder=d.id
                       WHERE d.owner=? ORDER BY e.id LIMIT ?""",(g.uid,LIMIT+1)).fetchall()
@@ -107,13 +107,15 @@ def replace_dates(db, reminders, logs, existing, matching):
             marks = ",".join("?" for _ in batch)
             db.execute(f"DELETE FROM reminder_events WHERE id IN ({marks})",tuple(batch))
     ids = {row[0]:row[0] for row in existing}
-    for old,name,anchor,zone,cadence,days,scheduled,due,state in reminders:
+    for old,name,anchor,zone,cadence,days,scheduled,due,state,*icons in reminders:
         if old in ids:
             continue
         # Recovered schedules stay paused until the owner explicitly resumes them.
         ids[old]=db.execute("""INSERT INTO reminders(owner,name,anchor,zone,cadence,days,scheduled,due,state)
             VALUES(?,?,?,?,?,?,?,?,?) RETURNING id""",
             (g.uid,name,anchor,zone,cadence,days,scheduled,due,state if state in ("archived","archived_finished","finished") else "paused")).fetchone()[0]
+        if icons and icons[0]:
+            db.execute("INSERT INTO reminder_icons(reminder,icon) VALUES(?,?)", (ids[old],icons[0]))
     for old,stamp,outcome,due in logs:
         db.execute("INSERT INTO reminder_events(reminder,occurred,outcome,scheduled) VALUES(?,?,?,?)",
                    (ids[old],stamp,outcome,due))

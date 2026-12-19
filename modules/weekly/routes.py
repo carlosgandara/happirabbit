@@ -1,11 +1,12 @@
 from contextlib import closing
+import json
 import secrets
 import time
 from hashlib import sha256
 from datetime import datetime
 from flask import g as context
 from modules.storage import connect, lock
-from .manage import manage, COLORS
+from .manage import manage, COLORS, save_plan
 from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 from flask import send_from_directory, Flask, abort, redirect, render_template, request, session, url_for
@@ -31,7 +32,7 @@ units = {
 @bp.app_template_filter()
 def quick_amounts(goal):
     if goal["unit"] == "hours":
-        return (0.25, 0.5, 1)
+        return (15, 30, 60)
     if goal["unit"] == "dollars":
         return (25, 50, 100)
     if goal["target"] >= 100000:
@@ -55,26 +56,43 @@ def parse_day(value):
 
 @bp.app_template_filter()
 def log_step(unit):
-    return "0.01" if unit in ("hours", "dollars") else "1"
+    return "0.01" if unit == "dollars" else "1"
+
+
+@bp.app_template_filter()
+def as_minutes(hundredths):
+    return (int(hundredths) * 3 + 2) // 5
+
+
+def as_hundredths(minutes):
+    return (int(minutes) * 5 + 1) // 3
+
+
+# Recover whole minutes per entry before summing, so three 20-minute logs equal an hour.
+MINUTE_SUM = "SUM((amount * 3::bigint + 2) / 5)"
 
 
 def amount(field, unit, scheduled=False):
     if unit == "once":
         return 100
-    raw = request.form.get(field, "")
+    minutes = unit == "hours" and field == "amount"
+    raw = request.form.get("minutes" if minutes else field, "")
     try:
         n = Decimal(raw)
         if not n.is_finite() or not 0 < n <= 1000000000 or n.as_tuple().exponent < -2:
             abort(400)
-        if (log_step(unit) == "1" or (field == "target" and not (scheduled and unit == "hours"))) and n != n.to_integral_value():
+        fractional = (scheduled and unit == "hours") if field == "target" else unit == "dollars"
+        if not fractional and n != n.to_integral_value():
             abort(400)
-        return int(n * 100)
+        return as_hundredths(n) if minutes else int(n * 100)
     except InvalidOperation:
         abort(400)
 
 
 @bp.app_template_filter()
 def fmt(n, unit):
+    if unit == "hours":
+        return duration(n)
     value = f"{n / 100:,.2f}".rstrip("0").rstrip(".")
     if unit == "count":
         return value
@@ -84,43 +102,51 @@ def fmt(n, unit):
         return "Done" if n else "Open"
     if n == 100 and unit in ("visits", "times", "pages"):
         return "1 " + unit[:-1]
-    return value + " " + ("hr" if unit == "hours" else unit)
+    return value + " " + unit
 
 
 @bp.app_template_filter()
 def duration(n):
-    minutes = n * 60 / 100
+    minutes = as_minutes(n)
     hours, minutes = divmod(minutes, 60)
     parts = [f"{int(hours)} hr"] if hours else []
     if minutes or not parts:
-        parts.append(f"{minutes:g} min")
+        parts.append(f"{minutes} min")
     return " ".join(parts)
 
 
 def weekly_progress(db, week, today):
     owner = context.uid
     days = [week + timedelta(days=i) for i in range(7)]
-    daily = {(r["goal"], r["day"]): r["total"] for r in db.execute("""
-        SELECT goal, day, sum(amount) AS total FROM weekly_logs JOIN goals ON goals.id=weekly_logs.goal
-        WHERE owner=? AND day BETWEEN ? AND ? GROUP BY goal, day
+    daily = {(r["goal"], r["day"]): as_hundredths(r["total"]) if r["unit"] == "hours" else r["total"]
+             for r in db.execute(f"""
+        SELECT goal, day, unit, CASE WHEN unit='hours' THEN {MINUTE_SUM} ELSE sum(amount) END AS total FROM weekly_logs JOIN goals ON goals.id=weekly_logs.goal
+        WHERE owner=? AND day BETWEEN ? AND ? GROUP BY goal, day, unit
     """, (owner, str(week), str(days[-1])))}
     goals = []
     for row in db.execute("""
-        SELECT g.*, s.weekdays FROM goals g LEFT JOIN schedules s ON s.goal=g.id
+        SELECT g.*, s.weekdays, p.actions AS plan FROM goals g LEFT JOIN schedules s ON s.goal=g.id
+        LEFT JOIN goal_plans p ON p.goal=g.id
         WHERE g.owner=? AND (g.start=? OR (g.start<? AND g.repeats=1))
           AND (g.until_day IS NULL OR g.until_day>?) AND (g.archived IS NULL OR g.archived>?)
         ORDER BY g.position,g.id
     """, (owner, str(week), str(week), str(week), str(week))):
         g = dict(row)
+        g["plan"] = json.loads(g["plan"] or "[]")
         scheduled = [days[int(i)] for i in g["weekdays"] or ""]
-        target = g["target"]
+        timed = g["unit"] == "hours"
+        target = as_hundredths(as_minutes(g["target"])) if timed else g["target"]
         values = {d: daily.get((g["id"], str(d)), 0) for d in scheduled or days}
         # Extra work stays in the journal but cannot fill another day's target.
-        total = sum(min(v, target) if scheduled else v for v in values.values())
+        amounts = (min(v, target) if scheduled else v for v in values.values())
+        total = as_hundredths(sum(map(as_minutes, amounts))) if timed else sum(amounts)
+        weekly_target = target * (len(scheduled) or 1)
+        if timed and scheduled:
+            weekly_target = as_hundredths(as_minutes(target) * len(scheduled))
         available = [d for d in scheduled if g["unit"] != "once" or values[d] < target]
         default_day = max((d for d in available if d <= today), default=min(available, default=None))
-        g.update(default_day=default_day, schedule=scheduled, available=available, per_day=target,
-                 target=target * (len(scheduled) or 1), total=total,
+        g.update(default_day=default_day, schedule=scheduled, available=available, per_day=g["target"],
+                 target=weekly_target, total=total,
                  completed_days=sum(v >= target for v in values.values()),
                  actual=sum(values.values()))
         goals.append(g)
@@ -183,6 +209,7 @@ def home():
                 target = amount("target", unit, bool(schedule))
                 goal_id = db.execute("INSERT INTO goals(owner,name,unit,target,start,repeats) VALUES(?,?,?,?,?,?) RETURNING id",
                                      (context.uid, name, unit, target, str(week), int("repeat" in request.form))).fetchone()[0]
+                save_plan(db, goal_id)
                 if schedule:
                     db.execute("INSERT INTO schedules VALUES(?,?)", (goal_id, schedule))
             elif action == "delete":
@@ -209,7 +236,8 @@ def home():
                            (request.form["id"], str(week), str(end), context.uid))
             elif action == "log":
                 day = parse_day(request.form.get("day"))
-                goal = db.execute("SELECT g.*, s.weekdays FROM goals g LEFT JOIN schedules s ON s.goal=g.id WHERE g.id=? AND g.owner=? AND (until_day IS NULL OR until_day>?) AND (archived IS NULL OR archived>?)", (request.form["id"],context.uid,str(week),str(week))).fetchone()
+                goal = db.execute("""SELECT g.*, s.weekdays, p.actions AS plan FROM goals g LEFT JOIN schedules s ON s.goal=g.id
+                    LEFT JOIN goal_plans p ON p.goal=g.id WHERE g.id=? AND g.owner=? AND (until_day IS NULL OR until_day>?) AND (archived IS NULL OR archived>?)""", (request.form["id"],context.uid,str(week),str(week))).fetchone()
                 if not goal or not week <= day <= end or goal["start"] > str(week):
                     abort(400)
                 if not goal["repeats"] and goal["start"] != str(week):
@@ -224,17 +252,27 @@ def home():
                 entry = amount("amount", goal["unit"])
                 if not claim_entry(db, goal["id"]):
                     return redirect("/weekly/" if dashboard else url_for(request.endpoint, week=str(week)), 303)
+                timed = goal["unit"] == "hours"
+                aggregate = MINUTE_SUM if timed else "sum(amount)"
                 previous_total = db.execute(
-                    "SELECT COALESCE(sum(amount),0) FROM weekly_logs WHERE goal=? AND day BETWEEN ? AND ?",
+                    f"SELECT COALESCE({aggregate},0) FROM weekly_logs WHERE goal=? AND day BETWEEN ? AND ?",
                     (goal["id"], str(start_day), str(end_day))).fetchone()[0]
                 if goal["unit"] == "once" and previous_total:
                     abort(409)
                 saved_id = db.execute("INSERT INTO weekly_logs(goal,day,amount,performed_day) VALUES(?,?,?,?) RETURNING id",
                            (goal["id"], str(day), entry, str(min(today, day)))).fetchone()[0]
+                helped = request.form.getlist("helped")
+                if helped:
+                    plan = json.loads(goal["plan"] or "[]")
+                    if not plan or len(set(helped)) != len(helped) or not set(helped) <= set(plan):
+                        abort(400, "The plan changed. Reopen the goal and try again.")
+                    db.execute("INSERT INTO weekly_log_plans(entry,actions) VALUES(?,?)",
+                               (saved_id, json.dumps(helped)))
                 session["weekly_notice"] = {
                     "id": saved_id, "amount": entry, "unit": goal["unit"],
                     "name": goal["name"] + (day.strftime(" · %a") if goal["weekdays"] else ""),
-                    "completed": previous_total < goal["target"] <= previous_total + entry,
+                    "completed": previous_total < (as_minutes(goal["target"]) if timed else goal["target"])
+                                 <= previous_total + (as_minutes(entry) if timed else entry),
                 }
             else:
                 abort(400)

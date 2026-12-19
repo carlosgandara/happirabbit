@@ -72,10 +72,52 @@ document.addEventListener('DOMContentLoaded', () => {
 const cadence = document.getElementById('cadence');
 if (cadence) {
     const interval = document.getElementById('interval');
+    const weekdays = document.getElementById('weekdays');
+    const choices = [...weekdays.querySelectorAll('input')];
+    const when = cadence.form.elements.when;
+    const names = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+    let picked = choices.some(box => box.checked);
+    function describe() {
+        const selected = choices.filter(box => box.checked).map(box => names[box.value]);
+        choices[0].setCustomValidity(selected.length ? '' : 'Choose at least one weekday.');
+        weekdays.querySelector('output').textContent = selected.length
+            ? 'Repeats every ' + new Intl.ListFormat('en').format(selected) + '.'
+            : 'Choose at least one weekday.';
+    }
+    weekdays.addEventListener('change', () => { picked = true; describe(); });
+    when.addEventListener('change', showInterval);
     function showInterval() {
+        weekdays.hidden = weekdays.disabled = cadence.value !== 'weekly';
+        if (!weekdays.hidden) {
+            if (!picked && when.value) {
+                const index = (new Date(when.value).getDay() + 6) % 7;
+                choices.forEach((box, i) => { box.checked = i === index; });
+            }
+            describe();
+        }
         interval.hidden = cadence.value !== 'custom';
         interval.querySelector('input').disabled = interval.hidden;
     }
     cadence.addEventListener('change', showInterval);
     showInterval();
+}
+
+const trigger = document.getElementById('choose-rabbit');
+if (trigger) {
+    const picker = document.getElementById('rabbit-picker');
+    trigger.addEventListener('click', () => {
+        picker.showModal();
+        picker.querySelector('[aria-pressed="true"]').focus();
+    });
+    picker.querySelector('[aria-label="Close"]').addEventListener('click', () => picker.close());
+    picker.querySelectorAll('[data-icon]').forEach(choice => {
+        choice.addEventListener('click', () => {
+            trigger.form.elements.icon.value = choice.dataset.icon;
+            trigger.replaceChildren(choice.querySelector('svg').cloneNode(true));
+            trigger.setAttribute('aria-label', 'Choose icon, ' + choice.title);
+            picker.querySelector('[aria-pressed="true"]').setAttribute('aria-pressed', 'false');
+            choice.setAttribute('aria-pressed', 'true');
+            picker.close();
+        });
+    });
 }

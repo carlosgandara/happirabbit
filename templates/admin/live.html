@@ -1,5 +1,6 @@
 {% macro duration(n) %}{{(n or 0)//3600}}h {{((n or 0)%3600)//60}}m {{(n or 0)%60}}s{% endmacro %}
-<div class="ops-stamp"><i></i> Last 24 hours · Updated {{now.strftime('%H:%M:%S')}} UTC · <span id="refresh-state">Live</span></div>
+<div class="ops-stamp"><i></i> Last 24 hours · Updated {{now.strftime('%H:%M:%S')}} UTC · {% if config.USAGE_ANALYTICS %}<span id="refresh-state">Live</span>{% else %}Reload to refresh{% endif %}</div>
+{% if config.USAGE_ANALYTICS %}
 <div class="metrics">
 {% for title,value,k in [('Active users',users,''),('Clicks',counts.get('click',0),'click'),('Active time',duration(seconds),'time'),('Errors',counts.get('error',0),'error')] %}
 <a href="{{url_for('admin_dashboard',kind=k)}}"><span>{{title}}</span><strong>{{value}}</strong></a>
@@ -10,6 +11,7 @@
 <section><h2>Most clicked</h2><p>By screen and control</p>
 {% for route,action,total in actions %}<div class="activity-line"><div>{{action}} <small>{{route}}</small></div><b>{{total}}</b></div>
 {% else %}<p>Counts appear after the first click.</p>{% endfor %}</section></div>
+{% else %}<p>Usage analytics are paused. Errors and security events are still recorded.</p>{% endif %}
 <section><h2>Find activity</h2>
 <form method="get" action="/admin"><input name="q" type="search" value="{{q}}" placeholder="Email, support ID, screen or action" aria-label="Search events">
 <select name="kind" aria-label="Event type">{% for k,v in [('','All events'),('error','Errors'),('click','Clicks'),('page','Page views'),('action','Requests'),('time','Active time')] %}<option value="{{k}}" {% if kind==k %}selected{% endif %}>{{v}}</option>{% endfor %}</select>

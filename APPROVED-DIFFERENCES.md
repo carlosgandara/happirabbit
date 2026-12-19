@@ -73,3 +73,36 @@ The user reported password sign-in forcing the mode picker. Match the Google ses
 
 ### Staging migration 007
 Staging has a legacy consent_receipts table with linked records. User authorized staging backup, migration 007 and grants only. Preserve the old table and select a distinct encrypted table on this layout. Verify both layouts and existing counts. No production changes.
+
+### Pause optional analytics
+User requested pausing analytics. Compared 4d57d30 with the deployed tree b918828. Disable routine activity collection on the browser and server by default, keeping error reporting, security actions, existing records and retention. Verify both configurations on disposable data.
+
+### Measured release budgets
+User requested baseline versus candidate tests for 1, 10 and 50 users, security parity, PostgreSQL resource budgets and a GitHub report. Compare the PR base with candidate code using the same simulation and isolated database settings. Reuse the protected production-audit job and existing browser clock, fixture and backup tests. Live Google and customer workflows remain separate release checks.
+
+### Concurrent timer ID allocation
+The approved multi-user test reproduced IntegrityError at timer start. Use existing PostgreSQL sequence defaults for starts and imports instead of competing MAX(id)+1 reads. Preserve existing timer rows, per-account locks and default IDs already occupied by legacy data. No schema changes.
+
+### Local timer performance
+User requested a local fix for the ten-user slowdown. Compare against bebdffb and b918828. Keep the per-account lock, conflict handling, transaction boundaries and response fields. Combine start checks and use the inserted values before commit to avoid a second checkout. Verify timer behavior and the unchanged PostgreSQL budgets locally.
+
+### Change-based GitHub Actions
+User requested test selection for general changes. At bebdffb the release job always runs the benchmark and full suite. Keep staging verification, source checks, the mandatory production-audit job, container checks and deployed verification. Select focused tests from the complete base-to-head diff. Shared, unrecognized or structural changes require full coverage. Test scope selection and fail-closed behavior locally.
+
+### Forgetful Rabbit People
+User requested People under Add item, searchable by name and remembered details, then local startup. Compare 862b016 saved items, filters and dialogs. Reuse account ownership, receipts, notes, editing and lifecycle actions. Add a one-to-one table through local setup because migration 003 restricts item kinds. Leave existing rows and authentication unchanged. Check search, isolation, retries and deletion on disposable PostgreSQL. No external deployment.
+
+### Forgetful Rabbit faces and Notes
+User requested five original rabbit faces for People and removal of AI prompts. Reuse the SVG and radio picker pattern from templates/_activity_icon.html. Keep previous person icons on existing records and show legacy prompts under Notes without rewriting stored data. Verify the picker, save, edit, filtering and archive locally.
+
+## 2026-12-19 · Scope safeguard
+
+User requested the missing scope safeguard. Add scripts/scope.py, its local hooks, focused tests and commit record verification to the existing production pull request workflow. No deployment authorized.
+
+## Rabbit Reminder · 2026-12-19
+
+User approved pausing reminder email, grouping current and overdue reminders, adding Calendar and History navigation, and choosing multiple weekdays.
+
+### Rabbit Reminder icons
+
+User requested twenty rabbit illustrations for reminders, including Tasks, with no medication or hydration choices.

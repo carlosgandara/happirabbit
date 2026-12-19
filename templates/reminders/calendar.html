@@ -1,0 +1,35 @@
+{% extends "base.html" %}{% block body %}{% from "reminders/_icon.html" import rabbit with context %}
+{% set view='year' if yearly else 'month' %}
+<div class="row cal-tools"><h1>Calendar</h1><div>
+<a href="?view=month&day={{day}}" {% if not yearly %}aria-current="true"{% endif %}>Month</a>
+<a href="?view=year&day={{day}}" {% if yearly %}aria-current="true"{% endif %}>Year</a>
+</div></div>
+<div class="row cal-range">
+{% if before.year>=2000 %}<a aria-label="Previous {{view}}" href="?view={{view}}&day={{before.replace(day=1)}}">&lsaquo;</a>{% endif %}
+<h2>{{day.year if yearly else day.strftime('%B %Y')}}</h2>
+<a href="?view={{view}}">Today</a>
+{% if after.year<=2200 %}<a aria-label="Next {{view}}" href="?view={{view}}&day={{after}}">&rsaquo;</a>{% endif %}
+</div>
+{% if limited %}<p role="alert">Partial calendar. Showing up to 500 schedules and 5,000 history entries.</p>{% endif %}
+<div class="{{'year-grid' if yearly else 'month-grid'}}">
+{% for name,weeks,month in months %}
+<section class="cal-month">
+{% if yearly %}<h2><a href="?day={{day.replace(month=month,day=1)}}">{{name}}</a></h2>{% endif %}
+<div class="cal-days">
+{% for d in ['Mo','Tu','We','Th','Fr','Sa','Su'] %}<b>{{d}}</b>{% endfor %}
+{% for week in weeks %}{% for d in week %}
+{% if d.month==month %}
+<a href="?view={{view}}&day={{d}}#agenda" aria-label="{{d.strftime('%B %d, %Y')}}{{', reminders' if d in dots else ''}}"
+class="{{'marked' if yearly and d in dots else ''}} {{'selected' if d==day else ''}}" {% if d==today %}aria-current="date"{% endif %}>{{d.day}}{% if not yearly %}
+<span class="day-icons">{% for key in dots.get(d,[])[:2] %}{{rabbit(key)}}{% endfor %}{% if dots.get(d,[])|length>2 %}<small>+{{dots[d]|length-2}}</small>{% endif %}</span>
+{% endif %}</a>
+{% else %}<span></span>{% endif %}
+{% endfor %}{% endfor %}</div>
+</section>
+{% endfor %}</div>
+<section id="agenda" tabindex="-1">
+<h2>{{day.strftime('%A, %B %d, %Y')}}</h2>
+{% for stamp,name,status,icon in entries %}
+<p>{{rabbit(icon)}}<strong>{{(stamp|moment).strftime('%I:%M %p').lstrip('0')}}</strong> · {{name}}{% if status %} · {{status}}{% endif %}</p>
+{% else %}<p>No reminders for this day.</p>{% endfor %}
+</section>{% endblock %}

@@ -93,3 +93,36 @@ A read-only schema check found three linked receipts in a legacy table with diff
 
 ### 2026-12-18 Legacy receipt expiry
 Review of cbb01bf found that cleanup selected only the new encrypted table on dual-table installations. Include legacy receipts only after detachment, closure and expiry. Exercise both layouts in the disposable PostgreSQL migration test. Production has no legacy receipt table.
+
+### 2026-12-18 Production deployment b918828 — email verification open
+PR 5 merged after independent source approval for 4d57d30, staging audit, PostgreSQL tests and container startup. The production reader could not dump sequence state. The owner authorized a one-time read-only backup, verified by archive inspection and an encryption round trip before migration 007. Keep the key separate. Production Railway deployment e49e1015-b244-48f7-8f4e-9f210bf07db1 reached SUCCESS. Read-only checks across 14 tables matched including the active timer. Signed-out redirects passed. Both Google entry points reached Google. Provider callbacks, delivery, reset and persistence through live sign-out remain unverified.
+
+GitHub verify job 155553335104 reached the correct production revision but failed with HTTP 503. The status endpoint showed mail failure only. Brevo returned HTTP 401 rejecting production IP 152.55.180.24. Authorize the production address, allow the hourly in-process check to retry and rerun failed verification without deploying again. Changing Railway instances can change the outbound address. Previous revision 4770e4f. Preserve additive storage and key on rollback.
+
+### 2026-12-18 Production registration after reported Brevo authorization — open
+At 16:12:04 Pacific, support ID 3bfb479120d7dd8694a87b31 matched auth.register HTTP 503 and a Brevo 401 ip_restriction two milliseconds earlier. The disposable inbox was empty. The startup probe logged 152.55.180.24, but this send logged only the rejection category, so its actual egress IP remains unconfirmed. Check the rejected address and time in the Brevo account owning the production key. Authorize only the verified address and retry the same pending registration. Do not redeploy to retry. The isolated rejection and retry test passed using simulated mail. Live delivery, recovery, persistence and test account closure are pending. For future diagnosis, distinguish the send rejection from the cached startup probe.
+
+### 2026-12-18 Production registration retry — delivery confirmed, verification open
+After the owner reported updating Brevo IP authorization and resubmitted registration, the disposable inbox displayed one Happi Rabbit verification email at 16:17. A read-only production check found one matching unverified test account, a linked consent receipt and no login session. The cached email probe still returned false and GitHub job 155553335104 remained failed. One delivery confirms this send only. Check the next hourly probe and rerun failed verification when healthy. No live verification link, recovery, login, goal persistence or account closure was confirmed. No redeployment occurred during this retry.
+
+### 2026-12-18 Concurrent timer starts failed locally
+
+The disposable PostgreSQL comparison reproduced primary key IntegrityError responses and missing logs on the base revision during simultaneous starts by different accounts. Per-account locks allowed two users to select the same MAX(id)+1. Starts and imports now allocate keys through the existing PostgreSQL sequences with bounded retries on occupied legacy keys. The concurrent start test, timer and restore tests passed locally. Keep the parallel regression test and check sequence privileges and alignment before deployment. No external database changes or live verification.
+
+### 2026-12-18 Ten-user response budget exceeded locally, open
+
+Against b918828, median p95 was 113.66 ms versus 92.04 ms with a 110.45 ms budget. The report correctly failed. Baseline timer failures changed completed request counts. The exact latency cause remains unknown. Profile common successful routes and database waits under ten simultaneous users before release. Keep the threshold unchanged.
+
+### 2026-12-18 Staging bebdffb - Brevo IP rejection open
+
+Railway staging deployment 88451d0e-2b6b-4047-8ab0-66cd8dd6728f served the expected revision. The startup email probe reported Brevo HTTP 401 for 152.55.181.129. Status returned 503 with email false and identity and retention true. Registration and recovery delivery remain unverified. Authorize only the reported staging address and check the next hourly probe before email tests. Check the current egress IP after each instance replacement. Nine database counts matched before and after. No production change.
+
+### 2026-12-18 Timer start performance verified locally
+
+The ten-user trace found 14 of the 16 slowest requests opening a connection on timer start in one run. Pool queue time was negligible. Each successful start separately read countdown, stopwatch and activity state, then reloaded the expired object after commit. Combine the three reads under the same owner lock and capture the returned values before commit. Keep the regression test for both timer types. No pool size changes.
+
+Four alternating local batches per implementation, 300 requests each with zero failures, gave median timer start times of 103.22 ms for bebdffb and 83.15 ms locally. Median batch p95 across all routes was 82.57 and 81.01 ms respectively. Connection setup and timing variation remain. The original single regression cannot be attributed entirely to the repeated reads. All three release benchmark groups passed locally against b918828. No deployment.
+
+### 2026-12-18 Staging 862b016 registration delivery open
+
+Railway deployment ef3d099f-03b0-4f6c-9a0a-1a5252f73afd passed revision and storage checks. GitHub production-audit 155591385840 passed 69 tests, the browser resource checks, comparison and container startup. The startup Brevo probe rejected 152.55.182.20. After reported authorization, registration at 17:45:30 and retry at 17:46:08 Pacific returned 503. Each send logged HTTP 401 ip_restriction and the disposable mailbox was empty. Send IP remains unconfirmed. Check the exact rejected address in Brevo and retry the pending registration without redeploying. Keep delivery and callback verification open. Browser permissions prevented inspection of Google sign-in. Preserve the existing disposable lifecycle and check each new deployment from its own runtime.

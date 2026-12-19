@@ -20,10 +20,10 @@ def signature(data):
 
 def snapshot(db):
     goals = db.execute("""SELECT g.id,g.name,g.unit,g.target,g.start,g.repeats,g.until_day,
-                    g.archived,g.color,g.position,s.weekdays FROM goals g
+                    g.archived,g.color,g.position,s.weekdays,p.actions FROM goals g LEFT JOIN goal_plans p ON p.goal=g.id
                     LEFT JOIN schedules s ON s.goal=g.id WHERE g.owner=? ORDER BY g.id LIMIT ?""",
                     (g.uid,LIMIT+1)).fetchall()
-    logs = db.execute("""SELECT l.goal,l.day,l.amount,l.performed_day FROM weekly_logs l
+    logs = db.execute("""SELECT l.goal,l.day,l.amount,l.performed_day,p.actions FROM weekly_logs l LEFT JOIN weekly_log_plans p ON p.entry=l.id
                     JOIN goals g ON l.goal=g.id WHERE g.owner=? ORDER BY l.id LIMIT ?""",
                     (g.uid,LIMIT+1)).fetchall()
     if len(goals)>LIMIT or len(logs)>LIMIT:
@@ -116,14 +116,14 @@ def replace_dates(db, goals, logs, existing, dates):
     matches = defaultdict(list)
     for row in existing:
         matches[tuple(row[1:])].append(row[0])
-    for old, *values, days in goals:
+    for old, *values, days, plan in goals:
         if old in remaining:
             ids[old] = old
             remaining.pop(old)
-    for old, *values, days in goals:
+    for old, *values, days, plan in goals:
         if old in ids:
             continue
-        candidates = matches[(*values, days)]
+        candidates = matches[(*values, days, plan)]
         while candidates and candidates[-1] not in remaining:
             candidates.pop()
         if candidates:
@@ -134,11 +134,15 @@ def replace_dates(db, goals, logs, existing, dates):
                        archived,color,position) VALUES(?,?,?,?,?,?,?,?,?,?) RETURNING id""",
                        (g.uid,*values)).fetchone()[0]
         ids[old] = new
+        if plan:
+            db.execute("INSERT INTO goal_plans VALUES(?,?)", (new,plan))
         if days:
             db.execute("INSERT INTO schedules VALUES(?,?)",(new,days))
-    for old,*values in logs:
-        db.execute("INSERT INTO weekly_logs(goal,day,amount,performed_day) VALUES(?,?,?,?)",
-                   (ids[old],*values))
+    for old,*values,helped in logs:
+        entry = db.execute("INSERT INTO weekly_logs(goal,day,amount,performed_day) VALUES(?,?,?,?) RETURNING id",
+                           (ids[old],*values)).fetchone()[0]
+        if helped:
+            db.execute("INSERT INTO weekly_log_plans VALUES(?,?)", (entry,helped))
 
 
 @backups.route("/import", methods=["GET","POST"])
@@ -147,6 +151,11 @@ def restore():
         return render_template("weekly/profile_import.html", mode="Import Database")
     data = read_snapshot(request.files["snapshot"])
     goals, logs = json.loads(data)
+    # Signed snapshots before migration 009 omit the final plan column.
+    for rows, width in ((goals, 11), (logs, 4)):
+        for row in rows:
+            if len(row) == width:
+                row.append(None)
     incoming = {row[1] for row in logs}
     with closing(connect()) as db, db:
         lock(db)

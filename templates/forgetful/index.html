@@ -1,25 +1,50 @@
 {% extends "base.html" %}
+{% macro face(icon) -%}
+{% if icon in person_emojis %}<svg viewBox="0 0 64 64" aria-hidden="true"><use href="{{url_for('static',filename='people-faces.svg')}}#face-{{(person_emojis|list).index(icon)}}"></use></svg>{% elif icon in person_icons %}<svg viewBox="0 0 64 64" aria-hidden="true"><use href="{{url_for('static',filename='people-rabbits.svg')}}#{{icon}}"></use></svg>{% else %}{{icon}}{% endif %}
+{%- endmacro %}
 {% macro editor(i=none) %}
 <dialog id="edit{{i.id if i else 0}}" aria-label="Save item"><form method="post">
 {{fields('edit' if i else 'create',i.id if i else 0)}}
 {% if not i %}<input type="hidden" name="receipt" value="{{new_entry_id()}}">{% endif %}
 <h2>{{'Edit' if i else 'Add'}} item</h2>
-<label>Name<input name="name" maxlength="100" required autofocus placeholder="Dentist" value="{{i.name if i else ''}}"></label>
-<label>Content<textarea name="content" rows="5" required maxlength="20000" placeholder="Link, number, address, note or prompt">{{i.content if i else ''}}</textarea></label>
 <label>Category<select name="kind"><option value="auto">Auto · link, phone or note</option>
 {% for key,label in kinds.items() %}<option value="{{key}}" {% if i and i.kind==key %}selected{% endif %}>{{label}}</option>{% endfor %}
 </select></label>
+{% set person = i and i.kind=='person' %}
+<div class="identity">
+{% set current = i.emoji if person else person_emojis|first %}
+<div data-person class="face-field" {% if not person %}hidden{% endif %}>
+<input type="hidden" name="emoji" value="{{current if current in person_emojis else ''}}">
+Emoji<button type="button" class="face-trigger" aria-label="Choose face" aria-haspopup="dialog" data-face-open>{{face(current)}}</button>
+</div>
+<label>Name<input name="name" maxlength="100" required autofocus placeholder="Name" value="{{i.name if i else ''}}"></label>
+</div>
+<div data-person {% if not person %}hidden{% endif %}>
+<label>Where you met<input name="met_at" maxlength="150" placeholder="LA Fitness" value="{{i.met_at if person else ''}}"></label>
+<label>Something unique<input name="detail" maxlength="300" placeholder="Has a dragon tattoo" value="{{i.detail if person else ''}}"></label>
+<label>Date met<input type="date" name="met_on" value="{{i.met_on if person else ''}}"></label>
+</div>
+<label><span data-content-label>{{'Notes' if person else 'Content'}}</span><textarea name="content" rows="{{2 if person else 5}}" {% if not person %}required{% endif %} maxlength="20000">{{i.content if i else ''}}</textarea></label>
 <div class="row"><button type="button" class="light" data-close>Cancel</button><button>Save</button></div>
 </form></dialog>
 {% endmacro %}
 {% block body %}
+{% if not archive %}
+<dialog id="person-faces" aria-label="Choose face">
+<div class="row"><strong>Choose face</strong><button type="button" data-close aria-label="Close">&times;</button></div>
+<div class="face-grid">
+{% for icon,label in person_emojis.items() %}
+<button type="button" data-face="{{icon}}" title="{{label}}" aria-label="{{label}}">{{face(icon)}}</button>
+{% endfor %}
+</div></dialog>
+{% endif %}
 <script defer src="{{url_for('forgetful.static',filename='items.js')}}"></script>
 <div class="row"><h1>{{{'home':'Quick find','saved':'Saved','archive':'Archive'}[page]}}</h1>
 {% if not archive %}<button data-open="edit0">+ Add item</button>{{editor()}}{% endif %}</div>
 {% if page=='home' %}<p>Forget it. Rabbit remembers.</p>{% endif %}
 <form method="post" id="finder" role="search">
 {{fields('search')}}
-<div class="row"><input type="search" aria-label="Search saved items" name="q" value="{{query}}" maxlength="200" placeholder="Search names and content…" autocomplete="off"><button>Search</button></div>
+<div class="row"><input type="search" aria-label="Search saved items" name="q" value="{{query}}" maxlength="200" placeholder="Search names, places and details…" autocomplete="off"><button>Search</button></div>
 <div class="filters">{% for key,label in [('', 'All'), ('favorites','★ Favorites')] + (kinds.items()|list) %}
 <button name="category" value="{{key}}" aria-pressed="{{'true' if category==key else 'false'}}">{{label}}</button>
 {% endfor %}</div></form>
@@ -30,11 +55,14 @@
 {% if loop.changed(group) %}<h2>{{group}}</h2>{% endif %}
 {% endif %}
 <article>
-<div class="row"><div class="heading"><div aria-hidden="true" class="badge {{i.kind}}">{{{'link':'🔗','phone':'☎️','note':'📝','address':'📍','prompt':'💬'}[i.kind]}}</div>
+<div class="row"><div class="heading"><div aria-hidden="true" class="badge {{i.kind}}">{% if i.kind=='person' %}{{face(i.emoji)}}{% else %}{{{'link':'🔗','phone':'☎️','note':'📝','address':'📍'}[i.kind]}}{% endif %}</div>
 <div><small>{{kinds[i.kind]}}</small><h3>{{i.name}}</h3></div></div>
 {% if not archive %}<form method="post">{{fields('unfavorite' if i.favorite else 'favorite',i.id)}}
 <button class="star" aria-label="{{'Remove from favorites' if i.favorite else 'Add to favorites'}} · {{i.name}}" aria-pressed="{{'true' if i.favorite else 'false'}}">{{'★' if i.favorite else '☆'}}</button></form>{% endif %}</div>
-<div class="value">{{i.content}}</div>
+{% if i.kind=='person' %}
+{% set summary = [i.met_at, i.detail, i.met_on, i.content]|select|join('\n') %}
+{% else %}{% set summary = i.content %}{% endif %}
+<div class="value">{{summary or i.name}}</div>
 <div class="actions">
 {% if archive %}
 <form method="post">{{fields('restore',i.id)}}<button>Restore</button></form>
@@ -42,7 +70,7 @@
 {% set href=destination(i) %}
 {% if href %}<a class="go" data-use="{{i.id}}" href="{{href}}" {% if i.kind!='phone' %}target="_blank" rel="noopener noreferrer"{% endif %}>{{{'link':'Open ↗','phone':'Call','address':'Map ↗'}[i.kind]}}</a>{% endif %}
 <button data-copy data-use="{{i.id}}" class="{{'light' if href else ''}}">Copy</button>
-{% if i.content|length>30 or "\n" in i.content %}<button class="light" data-expand data-use="{{i.id}}" aria-expanded="false">View</button>{% endif %}
+{% if summary|length>30 or "\n" in summary %}<button class="light" data-expand data-use="{{i.id}}" aria-expanded="false">View</button>{% endif %}
 {% if page=="saved" %}<button class="light" data-open="edit{{i.id}}">Edit</button>
 <form method="post">{{fields('archive',i.id)}}<button class="light">Archive</button></form>
 {{editor(i)}}{% endif %}
@@ -52,7 +80,7 @@
 {% else %}
 <section class="empty"><img width="78" src="/static/forgetful.svg" alt="">
 <h2>{{'No matches' if query or category else 'Your archive is empty' if archive else 'Save your first item'}}</h2>
-<p>{{'Try another search or category.' if query or category else 'Archived items will appear here.' if archive else 'Choose + Add item to save a link, number, address, note or AI prompt.'}}</p></section>
+<p>{{'Try another search or category.' if query or category else 'Archived items will appear here.' if archive else 'Choose + Add item to save a person, link, number, address or note.'}}</p></section>
 {% endfor %}
 {% if offset or more %}<form class="row" method="post">{{fields('search')}}
 <input type="hidden" name="q" value="{{query}}"><input type="hidden" name="category" value="{{category}}">

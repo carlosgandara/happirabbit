@@ -30,7 +30,8 @@ class Delivery(Case):
         stamp=int(due.timestamp()*1000)
         self.post("/reminders/reminders",action="create",name="Reminder",
                   when=due.strftime("%Y-%m-%dT%H:%M"),cadence="never")
-        with app.app_context(),patch.object(delivery,"send",side_effect=[TimeoutError(),None]) as mail:
+        with app.app_context(), patch.object(delivery,"REMINDER_EMAIL",True), \
+                patch.object(delivery,"send",side_effect=[TimeoutError(),None]) as mail:
             with patch.object(delivery,"clock",return_value=stamp):
                 delivery.poll()
                 delivery.poll()

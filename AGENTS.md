@@ -23,7 +23,20 @@ PRs, tests and incident logs can cite a single rule, for example `DB-006`. IDs s
 - <a id="work-010"></a>**WORK-010** Agents MUST get explicit approval for extra features, steps, dependencies, services or release gates.
 - <a id="work-011"></a>**WORK-011** Agents MUST keep unrelated work out of the change.
 - <a id="work-012"></a>**WORK-012** After every code change, agents MUST immediately tell the user which files changed, what changed, why, and which environments were affected.
-- <a id="work-013"></a>**WORK-013** Agents MUST report which checks passed, failed or remain unverified and disclose any unintended changes.
+- <a id="work-013"></a>**WORK-013** Agents MUST report which checks passed, failed or remain unverified and disclose any unintended changes. Agents MUST explain results in plain language, including what changed, what it means for the user and what remains unverified.
+
+- <a id="work-014"></a>**WORK-014** Before taking action, agents MUST tell the user exactly what they will change or check, where, and what they will leave untouched.
+- <a id="work-015"></a>**WORK-015** Agents MUST enforce every applicable AGENTS.md rule before acting and stop the affected step on conflicts.
+- <a id="work-016"></a>**WORK-016** Before editing, agents MUST inspect existing changes and record only necessary paths with `python scripts/scope.py plan <paths...>`.
+- <a id="work-017"></a>**WORK-017** Agents MUST obtain explicit approval before expanding the task, even inside a listed file.
+- <a id="work-018"></a>**WORK-018** Agents MUST compare every changed line with the request, remove only their own unrelated edits and preserve other work.
+- <a id="work-019"></a>**WORK-019** Agents MUST use the scope checks below without bypassing them or treating a passing check as proof of user intent.
+
+### Scope checks
+1. Run `python scripts/scope.py install` once per checkout before planning.
+2. Stage only authorized changes, then run `python scripts/scope.py show` to read the staged diff and tree ID.
+3. After reviewing every line, run `python scripts/scope.py review <tree-id>` with the ID shown and repeat the review if anything changes.
+4. Commit only when authorized. The local hook records the reviewed file list and exact revision in the commit message. GitHub checks that record before promotion. Keep private information out of commit messages.
 
 <a id="plat"></a>
 ## PLAT — Platform
@@ -161,7 +174,10 @@ Select the checks for the current task before starting. Development scope is def
 3. <a id="auth-022"></a>**AUTH-022** After changes to either Google flow, agents MUST verify new and returning users through both Google entry points.
 4. <a id="auth-025"></a>**AUTH-025** At final release, agents MUST verify every registration entry, email delivery, reset link, Google callback, returning login and policy confirmation.
 5. <a id="auth-026"></a>**AUTH-026** Agents MUST verify a saved goal survives sign-out and sign-in and that private pages reject signed-out access.
-6. <a id="auth-023"></a>**AUTH-023** Agents MUST report the local URL and distinguish simulations, provider redirects, verified callbacks and authenticated sessions.
+6. <a id="auth-029"></a>**AUTH-029** Agents MUST use the same authorized disposable account from registration through verification, login, saved progress, recovery and deletion, resuming at the last verified step after interruptions.
+7. <a id="auth-030"></a>**AUTH-030** Agents MUST verify that used links fail, reset revokes old credentials and sessions, and the new password restores access to the same records.
+8. <a id="auth-031"></a>**AUTH-031** Agents MUST test deletion last, only on the authorized disposable account, checking wrong-password rejection, sign-out, removal of owned data, receipt retention and isolation of other accounts.
+9. <a id="auth-023"></a>**AUTH-023** Agents MUST report the local URL and distinguish simulations, provider redirects, verified callbacks and authenticated sessions.
 
 **Stop and report** — If a required check fails or cannot run, stop the readiness claim and report the unverified flow under [TEST-005](#test-005).
 
@@ -187,6 +203,7 @@ Select the checks for the current task before starting. Development scope is def
 - <a id="ui-017"></a>**UI-017** Agents MUST obtain explicit user approval before changing the purpose of a screen or adding another workflow to it.
 - <a id="ui-018"></a>**UI-018** Tracking dashboards MUST reuse the RabbitFood tile layout and preserve each app's tap behavior unless the user explicitly requests a change.
 - <a id="ui-019"></a>**UI-019** Tapping a Gym Rabbit tile MUST open the entry form and MUST NOT log or repeat a workout before the user selects Save workout.
+- <a id="ui-020"></a>**UI-020** Agents MUST use unambiguous wording in replies and interfaces, with clear labels and units that distinguish counts, clock times and elapsed time.
 
 <a id="mail"></a>
 ## MAIL — Email delivery
@@ -306,7 +323,7 @@ Select the checks for the current task before starting. Development scope is def
 - <a id="test-007"></a>**TEST-007** Agents MUST reproduce reported failures and keep automated tests for the original trigger, recovery and rejected invalid requests.
 - <a id="test-008"></a>**TEST-008** Application storage MUST use PostgreSQL in development, tests, staging and production, with SQLite reserved for portable import and export files.
 - <a id="test-009"></a>**TEST-009** Tests MUST start disposable PostgreSQL and stop on setup failure without falling back to another database.
-- <a id="test-010"></a>**TEST-010** Agents MUST run only affected checks during edits and reserve one full PostgreSQL suite per release candidate for the existing final release workflow.
+- <a id="test-010"></a>**TEST-010** Agents MUST run affected checks during edits and use the release workflow to select affected tests or one full PostgreSQL suite for shared or uncertain changes.
 - <a id="test-011"></a>**TEST-011** The source audit MUST reject duplicate full suites, SQLite application storage in CI and missing resource checks.
 - <a id="test-012"></a>**TEST-012** Before adding a dependency or parallel implementation, agents MUST document the existing alternative, why reuse fails and the user's approval in APPROVED-DIFFERENCES.md.
 - <a id="test-013"></a>**TEST-013** Agents MUST preserve the shared architecture and enforce measured resource budgets under DEV-008 through DEV-017.
@@ -334,7 +351,7 @@ Select the checks for the current task before starting. Development scope is def
 - <a id="rel-007"></a>**REL-007** Agents MUST NOT push directly to main or upload production through the Railway CLI.
 - <a id="rel-008"></a>**REL-008** For authentication changes and final releases, agents MUST follow [AUTH-P2](#auth-p2).
 - <a id="rel-009"></a>**REL-009** Agents MUST start a final release only on an explicit “final release” command for the current work.
-- <a id="rel-010"></a>**REL-010** A final release MUST include reference review, full automated checks, production deployment and live workflow verification.
+- <a id="rel-010"></a>**REL-010** A final release MUST include reference review, all checks selected under TEST-010, production deployment and live workflow verification.
 - <a id="rel-011"></a>**REL-011** Agents MUST record an independent review against each non-cosmetic final candidate and repeat it if the candidate changes.
 - <a id="rel-012"></a>**REL-012** Agents MUST NOT bypass required checks.
 - <a id="rel-013"></a>**REL-013** After deployment, agents MUST verify the target environment, revision, affected workflows and [data integrity](#db).
@@ -347,16 +364,18 @@ The last column maps each ID in ascending order to its original line in the pre-
 
 | Area | System | Rule IDs | Original lines in ID order |
 | --- | --- | --- | --- |
-| [WORK](#work) | Working rules | WORK-001–WORK-013 | Revision 12 |
+| [WORK](#work) | Working rules | WORK-001–WORK-019 | Revision 16 |
 | [PLAT](#plat) | Platform | PLAT-001–PLAT-009 | 29, 31, 33, 35, 37, 39, 41, 42, 43 |
 | [PLAT](#plat) | Item management | PLAT-010 through PLAT-012 | Added in revision 3 |
 | [DB](#db) | Database | DB-001–DB-042 | 51, 52, 53, 54, 55, 59, 60, 61, 62, 63, 64, 65, 66, 67, 71, 72, 73, 74, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 104, 105, 106, 107 |
 | [DB](#db) | New tables | DB-043 through DB-045 | Added in revision 2 |
 | [AUTH](#auth) | Login and accounts | AUTH-001–AUTH-026 | 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 129, 130, 131, 132, 133, 137, 138, 139, 140, 141, 142 |
 | [AUTH] | Session continuity | AUTH-027 through AUTH-028 | Revision 10 |
+| [AUTH](#auth) | Disposable account lifecycle | AUTH-029 through AUTH-031 | Revision 13 |
 | [UI](#ui) | Navigation and forms | UI-001–UI-013 | 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158 |
 | [UI](#ui) | Screen responsibilities | UI-014 through UI-017 | Added in revision 4 |
 | [UI](#ui) | Dashboard tiles | UI-018 through UI-019 | Added in revision 5 |
+| [UI](#ui) | Unambiguous wording | UI-020 | Revision 17 |
 | [MAIL](#mail) | Email delivery | MAIL-001–MAIL-005 | 162, 163, 165, 167, 169 |
 | [ADMIN](#admin) | Administration | ADMIN-001–ADMIN-002 | 174, 175 |
 | [DIAG](#diag) | Diagnostics and incident recovery | DIAG-001–DIAG-008 | 179, 181, 183, 185, 187, 188, 189, 190 |
@@ -402,5 +421,10 @@ The last column maps each ID in ascending order to its original line in the pre-
 | 2026-12-18 | 10 | Cover idle return, concurrent renewal and recovery after interruptions. |
 | 2026-12-18 | 11 | Enforce PostgreSQL isolation, a single release suite and reuse checks. |
 | 2026-12-18 | 12 | Report every code change and its verification to the user. |
+| 2026-12-18 | 13 | Reuse one authorized account throughout each lifecycle test. |
+| 2026-12-18 | 14 | Explain results in plain language. |
+| 2026-12-18 | 15 | Select release checks from the complete change. |
+| 2026-12-19 | 16 | Require advance scope statements and review of staged changes. |
+| 2026-12-19 | 17 | Require clear wording and distinguish counts from times. |
 
 Pre-edit AGENTS.md SHA-256: `48FC0068830828AC1BD3934B5FC17CCC640531FF756E65B8F17AFEF155E81957`.

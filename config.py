@@ -16,6 +16,7 @@ def database_uri(database_url):
 
 
 class Config:
+    USAGE_ANALYTICS = os.getenv("ENABLE_USAGE_ANALYTICS") == "1"
     NEON_AUTH_PREVIEW = os.getenv("NEON_AUTH_PREVIEW") == "1"
     NEON_AUTH_LINKING = os.getenv("NEON_AUTH_LINKING") == "1"
     NEON_AUTH_BASE_URL = os.getenv("NEON_AUTH_BASE_URL", "")

@@ -36,13 +36,61 @@ finder.addEventListener('submit', event => {
     refresh();
 });
 
+function showFields(form) {
+    const person = form.elements.kind.value === 'person';
+    form.querySelectorAll('[data-person]').forEach(group => {
+        group.hidden = !person;
+        group.querySelectorAll('input,select').forEach(field => field.disabled = !person);
+    });
+    const content = form.elements.content;
+    content.required = !person;
+    content.rows = person ? 2 : 5;
+    content.placeholder = person ? 'Anything else to remember' : 'Link, number, address or note';
+    form.querySelector('[data-content-label]').textContent = person ? 'Notes' : 'Content';
+    const date = form.elements.met_on;
+    if (person && form.elements.action.value === 'create' && !date.dataset.initialized) {
+        const now = new Date();
+        date.value = new Date(now.getTime() - now.getTimezoneOffset()*60000).toISOString().slice(0,10);
+        date.dataset.initialized = 'true';
+    }
+}
+
+document.addEventListener('change', event => {
+    if (event.target.name === 'kind') showFields(event.target.form);
+});
+
+const picker = document.getElementById('person-faces');
+let faceTrigger;
 document.addEventListener('click', async event => {
     const button = event.target.closest('button,a');
     if (!button) return;
     if (button.hasAttribute('data-close')) return button.closest('dialog').close();
+    if (button.hasAttribute('data-face-open')) {
+        faceTrigger = button;
+        for (const option of picker.querySelectorAll('[data-face]')) {
+            option.setAttribute('aria-pressed', String(option.dataset.face === button.form.elements.emoji.value));
+        }
+        picker.showModal();
+        picker.querySelector('[aria-pressed=true]')?.focus();
+        return;
+    }
+    if (button.dataset.face && faceTrigger) {
+        faceTrigger.form.elements.emoji.value = button.dataset.face;
+        faceTrigger.replaceChildren(button.querySelector('svg').cloneNode(true));
+        picker.close();
+        return;
+    }
     if (button.dataset.open) {
         pending?.abort();
-        return document.getElementById(button.dataset.open).showModal();
+        const dialog = document.getElementById(button.dataset.open);
+        const form = dialog.querySelector('form');
+        if (form?.elements.kind) {
+            if (dialog.id === 'edit0' && finder.querySelector('[aria-pressed=true]').value === 'person') {
+                form.elements.kind.value = 'person';
+            }
+            showFields(form);
+        }
+        return dialog.showModal();
     }
     if (!button.dataset.use) return;
     const value = button.closest('article').querySelector('.value');

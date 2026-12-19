@@ -15,9 +15,12 @@ def purge(now):
             ("account_tokens","digest","expires_at",now),
             ("login_sessions","id","expires_at",now),
             ("admin_activity","id","at",now-timedelta(days=30)))
+    if receipt_table() == "encrypted_consent_receipts":
+        jobs += (("consent_receipts", "id", "expires", now),)
     for table, key, stamp, cutoff in jobs:
-        sql = text(f"""DELETE FROM {table} WHERE {stamp}<=:cutoff AND {key} IN
-                   (SELECT {key} FROM {table} WHERE {stamp}<=:cutoff ORDER BY {stamp} LIMIT 500)""")
+        detached = " AND user_id IS NULL AND closed_at IS NOT NULL" if stamp == "expires" else ""
+        sql = text(f"""DELETE FROM {table} WHERE {stamp}<=:cutoff{detached} AND {key} IN
+                   (SELECT {key} FROM {table} WHERE {stamp}<=:cutoff{detached} ORDER BY {stamp} LIMIT 500)""")
         while True:
             with db.engine.begin() as conn:
                 if conn.execute(sql,dict(cutoff=cutoff)).rowcount < 500:

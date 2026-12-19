@@ -87,3 +87,9 @@ The release job ran full discovery twice because the default SQLite invocation r
 
 ### 2026-12-18 Password login forced administrator mode picker
 Password sign-in sent the granted account to Home with choose_on_login, triggering /choose. Google entered Timer directly. Both now establish User mode and open Timer after required policy checks. Four local tests passed including simulated Google, password recovery, session and admin authorization checks. Keep direct redirect and access-denial assertions. Live Google and hosted verification remain pending.
+
+### 2026-12-18 Staging cbb01bf migration and mail checks
+A read-only schema check found three linked receipts in a legacy table with different columns. The first metadata query returned read-only off despite PGOPTIONS. Only SELECT ran. Explicit read-only transactions were verified for subsequent checks. A verified encrypted schema dump preceded the owner transaction. Migration 007 targets encrypted_consent_receipts on this layout. Use the application driver psycopg2 for verification. Both layout tests passed. Deployment 05d497c2-3e41-4715-97e9-9e05af62d6c0 succeeded. Schema checks and nine counts matched. Login and eight signed-out redirects passed. Open for mail. Brevo returned HTTP 401 with rejected staging IP 152.55.182.16. Authorize that IP, confirm a successful hourly probe, then verify delivery. Live Google and password sign-in remain unverified. No production change.
+
+### 2026-12-18 Legacy receipt expiry
+Review of cbb01bf found that cleanup selected only the new encrypted table on dual-table installations. Include legacy receipts only after detachment, closure and expiry. Exercise both layouts in the disposable PostgreSQL migration test. Production has no legacy receipt table.

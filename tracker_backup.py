@@ -10,7 +10,8 @@ from sqlalchemy import text
 
 from auth import DEFAULT_ACTIVITIES
 from activity_icons import valid_activity_icon
-from models import ColorMap, Countdown, Log, TimerSession, TrackerImport, User, db, next_timer_id
+from models import ColorMap, Countdown, Log, TimerSession, TrackerImport, User, db
+from modules.timer.storage import insert_timer
 
 
 TRACKER_TABLES = {
@@ -99,8 +100,9 @@ def import_tracker(path, email):
                 if not valid_activity_icon(row["icon"]):
                     raise ValueError("The snapshot contains an invalid activity icon.")
             if model in (TimerSession, Countdown):
-                row["id"] = next_timer_id(model)
-            db.session.add(model(owner_id=owner.id, **row))
+                insert_timer(model, owner_id=owner.id, **row)
+            else:
+                db.session.add(model(owner_id=owner.id, **row))
     db.session.add(TrackerImport(source_digest=fingerprint, owner_id=owner.id))
     db.session.commit()
     return {model.__tablename__: len(rows) for model, rows in source_rows.items()}

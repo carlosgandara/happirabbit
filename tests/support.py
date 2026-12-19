@@ -8,7 +8,7 @@ from unittest.mock import patch
 import isolated
 from cryptography.fernet import Fernet
 
-os.environ.update(DATABASE_URL=isolated.url, AUTO_CREATE_TABLES="0",
+os.environ.update(ENABLE_USAGE_ANALYTICS="0", DATABASE_URL=isolated.url, AUTO_CREATE_TABLES="0",
     INITIALIZE_DATABASE="1", REQUIRE_EXISTING_DATABASE="0", BASE_URL="http://127.0.0.1:5251",
     COOKIE_SECURE="0", SECRET_KEY=secrets.token_hex(40), JWT_SECRET_KEY=secrets.token_hex(40),
     CONSENT_ENCRYPTION_KEY=Fernet.generate_key().decode(), NEON_AUTH_PREVIEW="0",

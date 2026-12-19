@@ -98,6 +98,13 @@ def start(app):
         status=response.status_code
         if endpoint in ("static","auth.health","auth.operations") or (status<400 and endpoint in ("pulse","active_timer","admin_refresh")):
             return response
+        if status < 400 and not app.config["USAGE_ANALYTICS"]:
+            security = request.method == "POST" and (
+                request.blueprint == "auth" or endpoint in {
+                    "choose_mode", "change_password", "delete_profile", "import_profile", "import_profile_backup"
+                })
+            if not security and endpoint != "export_database":
+                return response
         elapsed=int(1000*(time.monotonic()-g.started))
         problem=g.get("problem")
         if status>=400 and not problem:
@@ -177,17 +184,22 @@ def install(app):
             if not isinstance(item,dict):
                 abort(400)
             kind,action,seconds,problem=validate_event(item)
+            if not app.config["USAGE_ANALYTICS"]:
+                if not problem:
+                    continue
+                seconds = 0
             events.append((dict(user_id=g.user_id,at=utcnow(),kind=kind,page=page,action=action,
                                 elapsed_ms=0,seconds=seconds,reference=ref),problem))
         db.session.remove()
-        persist(events,ref)
+        if events:
+            persist(events,ref)
         return "",204
 
 
 def validate_event(data):
     action=data.get("action")
     seconds=data.get("seconds",0)
-    if type(seconds)!=int or not 0<=seconds<=20:
+    if type(seconds)!=int or not 0<=seconds<=(60 if data.get("action")=="Active" else 20):
         abort(400)
     problem=None
     if action in CONTROLS:

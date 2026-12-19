@@ -2,12 +2,13 @@ from flask import Flask, abort, g, render_template, request, jsonify, redirect, 
 
 from models import (
     db, AccountToken, ColorMap, Countdown, Log, LoginSession, NeonIdentity, PolicyAcceptance,
-    TimerSession, TrackerImport, User, next_timer_id,
+    TimerSession, TrackerImport, User,
 )
 from auth import hash_password, install_auth, password_error, password_matches, signed_out_response, throttle
 from activity_icons import EMOJI_ICONS, RABBIT_ICONS, valid_activity_icon
 from dashboard_time import dashboard_zone, gap_input_time, local_boundary, to_local, to_utc
 from tracker_backup import export_tracker, import_tracker
+from modules.timer.storage import insert_timer
 from profile_import import MAX_IMPORT_BYTES, apply_tracker_import, plan_replacement, read_tracker_upload
 import click
 from hashlib import sha256
@@ -728,17 +729,15 @@ def register(app):
             minutes = data["minutes"]
             if type(minutes) is not int or not 1 <= minutes <= 60 or not color_map:
                 return jsonify({"error": "Choose an activity and a duration from 1 to 60 minutes."}), 400
-            countdown = Countdown(
-                id=next_timer_id(Countdown), owner_id=g.user_id, token=uuid4().hex, color=color, activity=activity,
+            countdown = insert_timer(Countdown,
+                owner_id=g.user_id, token=uuid4().hex, color=color, activity=activity,
                 start_time=now, end_time=now + timedelta(minutes=minutes),
             )
-            db.session.add(countdown)
             db.session.commit()
             return jsonify(countdown_status(countdown))
 
         # Create new session
-        session = TimerSession(id=next_timer_id(TimerSession), owner_id=g.user_id, color=color, activity=activity)
-        db.session.add(session)
+        session = insert_timer(TimerSession, owner_id=g.user_id, color=color, activity=activity)
         db.session.commit()
 
         return jsonify({

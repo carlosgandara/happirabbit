@@ -55,6 +55,24 @@ class Safeguards(unittest.TestCase):
         env["protection_rules"].append({"type": "required_reviewers"})
         self.assertFalse(gate.automatic_environment(env))
 
+    def test_no_averaging_away_failures(self):
+        from scripts.performance_report import summarize
+        good = {"errors": 0, "p95_ms_1": 10}
+        bad = {"errors": 1, "p95_ms_1": 40}
+        self.assertEqual(summarize([good, bad, good]), {"errors": 1, "p95_ms_1": 10})
+
+    def test_performance_limits(self):
+        from scripts.performance_report import compare
+        base = dict(idle_sql=0, errors=0, diagnostics=0, duplicates=0, missing=0,
+                    time_rows=0, activity_rows=0, storage_bytes=100)
+        for n in (1, 10, 50):
+            for prefix in ("p95_ms", "sql", "write_rows", "write_statements"):
+                base[f"{prefix}_{n}"] = 100
+        for key, value in base.items():
+            limit = 120 if key.startswith("p95_ms") else value * 11 // 10
+            self.assertEqual(compare(base, dict(base, **{key: limit}))[1], [])
+            self.assertEqual(compare(base, dict(base, **{key: limit+1}))[1], [key])
+
     def test_release_test_plan(self):
         plan = (gate.ROOT / ".github/workflows/production.yml").read_text(encoding="utf8")
         self.assertTrue(gate.test_plan_ok(plan))
@@ -64,6 +82,9 @@ class Safeguards(unittest.TestCase):
             plan.replace(full, full + "\n          " + full),
             plan + "\n          python -m unittest discover -s tests\n",
             plan.replace("postgresql+psycopg2://", "sqlite:///"),
+            plan.replace("scripts/performance_report.py", "other.py"),
+            plan.replace("github.event.pull_request.base.sha", "github.event.pull_request.head.sha"),
+            plan.replace("Compare PostgreSQL performance", "Compare PostgreSQL performance\n        if: false"),
             plan.replace("node --test tests/resource-usage.cjs", "true"),
             plan.replace("HAPPI_TEST_ENGINE=postgres", "HAPPI_TEST_ENGINE=sqlite"),
         ):

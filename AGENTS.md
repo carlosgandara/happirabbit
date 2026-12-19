@@ -161,7 +161,10 @@ Select the checks for the current task before starting. Development scope is def
 3. <a id="auth-022"></a>**AUTH-022** After changes to either Google flow, agents MUST verify new and returning users through both Google entry points.
 4. <a id="auth-025"></a>**AUTH-025** At final release, agents MUST verify every registration entry, email delivery, reset link, Google callback, returning login and policy confirmation.
 5. <a id="auth-026"></a>**AUTH-026** Agents MUST verify a saved goal survives sign-out and sign-in and that private pages reject signed-out access.
-6. <a id="auth-023"></a>**AUTH-023** Agents MUST report the local URL and distinguish simulations, provider redirects, verified callbacks and authenticated sessions.
+6. <a id="auth-029"></a>**AUTH-029** Agents MUST use the same authorized disposable account from registration through verification, login, saved progress, recovery and deletion, resuming at the last verified step after interruptions.
+7. <a id="auth-030"></a>**AUTH-030** Agents MUST verify that used links fail, reset revokes old credentials and sessions, and the new password restores access to the same records.
+8. <a id="auth-031"></a>**AUTH-031** Agents MUST test deletion last, only on the authorized disposable account, checking wrong-password rejection, sign-out, removal of owned data, receipt retention and isolation of other accounts.
+9. <a id="auth-023"></a>**AUTH-023** Agents MUST report the local URL and distinguish simulations, provider redirects, verified callbacks and authenticated sessions.
 
 **Stop and report** — If a required check fails or cannot run, stop the readiness claim and report the unverified flow under [TEST-005](#test-005).
 
@@ -354,6 +357,7 @@ The last column maps each ID in ascending order to its original line in the pre-
 | [DB](#db) | New tables | DB-043 through DB-045 | Added in revision 2 |
 | [AUTH](#auth) | Login and accounts | AUTH-001–AUTH-026 | 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 129, 130, 131, 132, 133, 137, 138, 139, 140, 141, 142 |
 | [AUTH] | Session continuity | AUTH-027 through AUTH-028 | Revision 10 |
+| [AUTH](#auth) | Disposable account lifecycle | AUTH-029 through AUTH-031 | Revision 13 |
 | [UI](#ui) | Navigation and forms | UI-001–UI-013 | 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158 |
 | [UI](#ui) | Screen responsibilities | UI-014 through UI-017 | Added in revision 4 |
 | [UI](#ui) | Dashboard tiles | UI-018 through UI-019 | Added in revision 5 |
@@ -402,5 +406,6 @@ The last column maps each ID in ascending order to its original line in the pre-
 | 2026-12-18 | 10 | Cover idle return, concurrent renewal and recovery after interruptions. |
 | 2026-12-18 | 11 | Enforce PostgreSQL isolation, a single release suite and reuse checks. |
 | 2026-12-18 | 12 | Report every code change and its verification to the user. |
+| 2026-12-18 | 13 | Reuse one authorized account throughout each lifecycle test. |
 
 Pre-edit AGENTS.md SHA-256: `48FC0068830828AC1BD3934B5FC17CCC640531FF756E65B8F17AFEF155E81957`.

@@ -92,3 +92,12 @@ The user reported password sign-in forcing the mode picker. Match the Google ses
 
 ### Staging migration 007
 Staging has a legacy consent_receipts table with linked records. User authorized staging backup, migration 007 and grants only. Preserve the old table and select a distinct encrypted table on this layout. Verify both layouts and existing counts. No production changes.
+
+### Pause optional analytics
+User requested pausing analytics. Compared 4d57d30 with the deployed tree b918828. Disable routine activity collection on the browser and server by default, keeping error reporting, security actions, existing records and retention. Verify both configurations on disposable data.
+
+### Measured release budgets
+User requested baseline versus candidate tests for 1, 10 and 50 users, security parity, PostgreSQL resource budgets and a GitHub report. Compare the PR base with candidate code using the same simulation and isolated database settings. Reuse the protected production-audit job and existing browser clock, fixture and backup tests. Live Google and customer workflows remain separate release checks.
+
+### Concurrent timer ID allocation
+The approved multi-user test reproduced IntegrityError at timer start. Use existing PostgreSQL sequence defaults for starts and imports instead of competing MAX(id)+1 reads. Preserve existing timer rows, per-account locks and default IDs already occupied by legacy data. No schema changes.

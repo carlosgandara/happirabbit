@@ -16,6 +16,23 @@ class Authentication(Case):
                 csrf = state["csrf_token"]
             return self.client.post("/neon-account/"+mode,json=dict(token="fake",**data),
                                     headers={"X-CSRF-Token":csrf})
+        def check_returning_user():
+            # Same assertions for both providers, including refresh after inactivity.
+            from datetime import timedelta
+            from auth import utcnow
+            self.client.delete_cookie("access_token")
+            with patch("auth.utcnow",return_value=utcnow()+timedelta(minutes=10)):
+                page=self.client.get("/timer")
+            self.assertEqual(page.status_code,200)
+            self.assertIn("Switch mode",page.text)
+            self.assertIn("Saved across providers",self.client.get("/weekly/").text)
+            self.assertEqual(self.client.get("/admin").status_code,403)
+            self.assertEqual(self.post("/choose",mode="admin").location,"/admin")
+            self.assertEqual(self.client.get("/admin").status_code,200)
+            self.assertEqual(self.post("/logout").location,"/login")
+            self.assertEqual(self.client.get("/timer").location,"/login")
+            self.assertEqual(self.client.get("/admin").location,"/login")
+
         with patch.dict(app.config, NEON_AUTH_LINKING=True, NEON_AUTH_BASE_URL=issuer), \
              patch.object(diag,"ADMIN",email), patch("auth.verified_neon_identity") as verify:
             verify.return_value=(issuer,"linked",email)
@@ -29,6 +46,9 @@ class Authentication(Case):
                 uid=User.query.filter_by(email=email).one().id
                 db.session.add(AdminGrant(user_id=uid))
                 db.session.commit()
+            goal=self.rendered_fields("/weekly/week","create")
+            self.assertEqual(self.client.post("/weekly/week",data=dict(goal,
+                name="Saved across providers",unit="visits",target=2)).status_code,303)
             self.post("/logout")
             for path in ("/login","/register"):
                 self.client.get(path)
@@ -37,8 +57,7 @@ class Authentication(Case):
                 self.assertIn('class="color-grid',page.text)
                 self.assertIn("Switch mode",page.text)
                 self.assertEqual(self.client.get("/admin").status_code,403)
-                self.post("/logout")
-                self.assertEqual(self.client.get("/timer").status_code,303)
+                check_returning_user()
             self.client.get("/login")
             verify.return_value=(issuer,"different",email)
             self.assertEqual(google().status_code,403)
@@ -55,7 +74,7 @@ class Authentication(Case):
             self.assertEqual(self.client.get("/admin").status_code,403)
             verify.assert_not_called()
             self.assertEqual(self.client.get("/choose").status_code,200)
-            self.post("/logout")
+            check_returning_user()
             self.client.get("/forgot-password")
             with patch("auth.send_email") as send:
                 self.post("/forgot-password",email=email)

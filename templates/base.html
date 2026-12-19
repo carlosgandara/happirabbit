@@ -22,8 +22,8 @@
     {% block page_styles %}{% endblock %}
     <link rel="stylesheet" href="/static/css/family.css">
     {% if event_page %}<meta name="event-page" content="{{event_page}}">
-    <script id="control-names" type="application/json">{{controls|tojson}}</script>
-    <script src="/static/js/activity.js" defer></script>{% endif %}
+    {% if config.USAGE_ANALYTICS %}<script id="control-names" type="application/json">{{controls|tojson}}</script>{% endif %}
+    <script src="/static/js/activity.js?v=2" defer></script>{% endif %}
 </head>
 <body>
     {% if g.user_id and request.endpoint != 'choose_mode' %}{% include "_family.html" %}{% endif %}

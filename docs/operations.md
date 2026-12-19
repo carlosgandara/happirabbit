@@ -19,3 +19,13 @@ After merge, run Happi Rabbit production monitoring manually under Actions. Chec
 Gunicorn checks daily at startup and every 24 hours. Failed probes retry hourly. The hourly status reader uses cached results and does not query the database. Storage monitoring is optional. Set DATABASE_LIMIT_BYTES to the confirmed PostgreSQL database size budget for an alert at 80 percent. This does not measure compute or provider billing.
 
 For a failure, check the deployed revision and Railway logs. Inspect Brevo authorization for email failures, the configured identity endpoint for signing-key failures and database access for maintenance failures. Retry after correction and retain the successful workflow URL. The mail probe omits recipients. Signing keys cannot prove Google login. Verify actual signup, verification delivery, reset, Google callback, mobile navigation, sign-out and persistence separately before release.
+
+## Release performance comparison
+
+Run `python -B scripts/performance_report.py --base origin/main` from the project root using the application environment and local PostgreSQL tools. Use a trusted base revision. The protected job uses the PR base SHA after checking the staged revision. Its GitHub Actions summary shows the measurements. A missing measurement or exceeded budget fails the job.
+
+Each revision runs three times on fresh disposable local clusters. Each run seeds 50 accounts and exercises 20 single-user workflows, two groups of ten and one group of fifty. Each workflow starts and stops a timer, submits a meal, exercise and weekly visit twice with the same form, and opens other apps. Check exactly one saved record per intended action per account. Seed setup is excluded. Authentication tests use simulated Google responses. Verify the real Google callback and returning account on the deployed revision during final release.
+
+Use the median per metric except for integrity failures, errors, idle SQL and analytics counts, where the maximum must be zero. The p95 request time may increase at most 20% per group. SQL statements, write statements, affected rows and total table growth including indexes may increase at most 10%. Index growth is shown separately and already included in total growth. Browser scripts run against a simulated clock. Idle SQL counts five status probes with the maintenance worker disabled. These are in-process measurements and exclude network, real provider latency and cloud billing.
+
+When a gate fails, inspect the failing group, baseline failures and request counts before comparing timings. Reproduce confirmed defects with a permanent targeted test. Keep the failed run visible and correct the cause before release.

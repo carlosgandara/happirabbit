@@ -237,3 +237,44 @@ details[open]{width:100%}
 .actions details button{background:#9a2744}
 #interval[hidden]{display:none}
 @media(max-width:480px){.actions{gap:7px}.actions button,.add-reminder{padding:11px;font-size:14px}article{padding:16px}h1{font-size:27px}.row>div{min-width:0}}
+
+#weekdays[hidden]{display:none}
+#weekdays output{display:block;margin-bottom:15px}
+.overdue{margin-top:20px}
+.overdue summary{color:#91351c;font-weight:bold;cursor:pointer}
+.cal-tools,.cal-range{flex-wrap:wrap;gap:6px}
+.cal-tools a,.cal-range a{display:inline-block;padding:9px;border-radius:12px}
+.cal-tools [aria-current],.cal-days a.selected{background:#482c49;color:white}
+.cal-range{margin-top:12px}
+.cal-range a[aria-label]{font-size:26px;padding:0 12px}
+.cal-month{padding:12px;min-width:0}
+.cal-days{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;gap:4px 0}
+.cal-days b{font-size:13px;color:#765b70;padding:6px 0}
+.cal-days a{position:relative;border-radius:12px;padding:9px 0 13px}
+.cal-days a:hover{box-shadow:inset 0 0 0 2px #94748c}
+.cal-days a[aria-current]{outline:2px solid #17735f;outline-offset:-2px}
+.cal-days a.marked:after{content:"";position:absolute;bottom:5px;left:calc(50% - 3px);width:6px;height:6px;border-radius:50%;background:#147861}
+.cal-days a.selected:after{background:#99e1c6}
+.year-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin:14px 0}
+.year-grid .cal-month{margin:0}
+.year-grid .cal-days a{padding:5px 0 11px;font-size:14px}
+#agenda{overflow-wrap:anywhere;scroll-margin-top:12px}
+@media(max-width:480px){.cal-month{padding:9px}.cal-range{flex-wrap:nowrap;gap:2px}.cal-range a,.cal-range a[aria-label]{padding:4px}.cal-range h2{font-size:16px}.cal-range a:not([aria-label]){font-size:14px}.cal-tools a{font-size:14px;padding:8px}}
+
+.rem-rabbit{width:42px;height:42px;vertical-align:middle;margin-right:8px}
+.rem-title{display:flex;gap:9px;align-items:center}
+label[for=reminder-name]{margin-bottom:5px}
+.rem-title #reminder-name{margin:0;min-width:0}
+#choose-rabbit,.rem-grid button{background:#fff4e5;padding:3px}
+#choose-rabbit svg,.rem-grid svg{display:block;margin:0;width:100%;height:auto}
+#choose-rabbit{flex:0 0 48px}
+#rabbit-picker{width:min(94vw,390px);padding:14px;margin:auto;color:inherit}
+#rabbit-picker::backdrop{background:#29172c66}
+.rem-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:12px}
+.rem-grid button:hover,.rem-grid [aria-pressed=true]{background:#ffdf97;box-shadow:inset 0 0 0 2px #482c49}
+.month-grid .cal-days a{padding:4px 0 6px;min-width:0}
+.day-icons{display:flex;justify-content:center;align-items:center;position:relative;min-height:clamp(22px,6vw,34px)}
+.day-icons svg{width:48%;height:auto;max-width:34px;margin:0}
+.day-icons svg:only-child{width:80%}
+.day-icons small{position:absolute;top:-16px;right:1px;font-size:10px;background:#482c49;color:white;border-radius:8px;padding:0 2px}
+@media(max-width:600px){.day-icons small{position:static}.day-icons:has(small){flex-wrap:wrap}.day-icons:has(small) small{flex-basis:70%}}

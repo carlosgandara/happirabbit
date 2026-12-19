@@ -59,6 +59,20 @@ def save_event(db, now):
     return moment(stamp).date() if action == "edit" else None
 
 
+def dot_label(total, latest, today):
+    if total:
+        return f"Today: {total} time" + ("s" if total != 1 else "")
+    if latest is None:
+        return "Never logged"
+    days = (today - moment(latest).date()).days
+    if days == 1:
+        return "Last: yesterday"
+    if days % 7 == 0:
+        weeks = days // 7
+        return f"Last: {weeks} week" + ("s" if weeks != 1 else "") + " ago"
+    return f"Last: {days} days ago"
+
+
 @bp.route("/", methods=["GET","POST"])
 @bp.route("/journal", methods=["GET","POST"], endpoint="journal")
 @bp.get("/patterns", endpoint="patterns")
@@ -78,10 +92,13 @@ def home():
         first = today if dashboard else week
         stop = first + timedelta(days=1 if dashboard else 7)
         bounds = (context.uid,midnight(first),midnight(stop))
-        dots = db.execute("""SELECT d.*,count(e.id) AS total,max(e.occurred) AS latest
+        dots = db.execute("""SELECT d.*,count(e.id) AS total,
+            coalesce(max(e.occurred), CASE WHEN ? THEN
+                (SELECT prior.occurred FROM events prior WHERE prior.dot=d.id AND prior.occurred<?
+                 ORDER BY prior.occurred DESC LIMIT 1) END) AS latest
             FROM dots d LEFT JOIN events e ON d.id=e.dot AND e.occurred>=? AND e.occurred<?
             WHERE d.owner=? GROUP BY d.id ORDER BY d.archived,d.id""",
-            (bounds[1],bounds[2],context.uid)).fetchall()
+            (dashboard,bounds[1],bounds[1],bounds[2],context.uid)).fetchall()
         rows, daily, more = [], {}, False
         if journal:
             page = request.args.get("page", 1, type=int)
@@ -100,6 +117,6 @@ def home():
                         (context.uid,midnight(day),midnight(day+timedelta(days=1)))):
                     daily[row["dot"],day] = row["n"]
     return render_template("dots/dashboard.html" if dashboard else "dots/journal.html" if journal else "dots/patterns.html",
-        mode="Dashboard" if dashboard else "Journal" if journal else "Patterns", dots=dots,now=now,
+        mode="Dashboard" if dashboard else "Journal" if journal else "Patterns", dots=dots,now=now,dot_label=dot_label,
         week=week,days=[week+timedelta(days=i) for i in range(7)],previous=week-timedelta(days=7),
         following=week+timedelta(days=7),rows=rows,daily=daily,page=page if journal else 1,more=more)

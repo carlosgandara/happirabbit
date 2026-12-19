@@ -9,7 +9,7 @@ One account connects seven tools for tracking time, following weekly goals, coun
 | RabbitDot | Tap once per occurrence and review frequency over time | Dashboard, Dots, Journal, Patterns |
 | Rabbit Reminder | Schedule a reminder, snooze it or mark it done | Dashboard, Reminders, Journal |
 | Gym Rabbit | Log sets, reps, weight, minutes or miles and review personal records | Dashboard, Exercises, Journal, Progress |
-| Forgetful Rabbit | Search saved links, numbers, addresses, notes and prompts | Dashboard, Saved, Archive |
+| Forgetful Rabbit | Search saved links, numbers, addresses, notes and people | Dashboard, Saved, Archive |
 | RabbitFood | Tap a food or drink to log nutrition, liters and price | Dashboard, Foods, Journal, Patterns |
 
 For example, use a timer to measure a walk, a weekly goal to aim for four walks, a dot to count each outing and a reminder to schedule the next one. Each tool keeps its own records.
@@ -82,6 +82,7 @@ Run `python -B app.py` and open [the sign-in page](http://127.0.0.1:5250/login).
 | Settings | Purpose |
 | --- | --- |
 | DATABASE_URL | PostgreSQL connection with the correct database, schema and TLS settings. Production uses Neon. |
+| ENABLE_USAGE_ANALYTICS | Off by default. Set to 1 and restart to resume routine activity collection. Errors and account security events remain enabled. |
 | CONSENT_ENCRYPTION_KEY | Required per environment. Keep an independent protected copy for recovery. |
 | SECRET_KEY, JWT_SECRET_KEY | Independent secrets for the application and signed tokens. Use distinct values in each environment. |
 | BASE_URL, PORT, COOKIE_SECURE | Public origin, listening port and HTTPS cookie protection. Use secure cookies in production. |
@@ -111,3 +112,5 @@ Export each module separately before replacing data. Review the import preview a
 The release suite runs browser request budgets and database regression tests. Measure the idle and active workload, plan limits, current monthly bill and projected incremental cost before adding infrastructure. Record unknowns explicitly.
 
 New installations build the indexes in [006_resource_indexes.sql](migrations/006_resource_indexes.sql). For existing databases the owner must rehearse and apply this additive script separately with a verified backup and check query plans before scaling. Reverting application code leaves the indexes usable. No scheduled database polling is required when no deadlines exist.
+
+See [release performance checks](docs/operations.md#release-performance-comparison) for the PostgreSQL workload, limits and GitHub Actions comparison.

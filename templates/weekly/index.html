@@ -66,6 +66,7 @@
 <label>Measure by<select name="unit">
 {% for value, title in units.items() %}<option value="{{value}}">{{title}}</option>{% endfor %}</select></label>
 <label id="targetRow"><span id="targetLabel">Target</span><input name="target" id="targetValue" type="number" min="1" step="1" inputmode="numeric" max="1000000000" required></label>
+{% with actions=[] %}{% include "weekly/plan.html" %}{% endwith %}
 <fieldset class="schedule">
 <legend>Days (optional)</legend>
 <div>{% for day in days %}<label><input type="checkbox" name="weekday" value="{{loop.index0}}">{{day.strftime('%a')}}</label>{% endfor %}</div>

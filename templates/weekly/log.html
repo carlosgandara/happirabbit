@@ -8,12 +8,20 @@
 </select></label>
 {% if g.available and g.available[-1]>today %}<small>Choose a future day to give it credit for work done today.</small>{% endif %}
 {% endif %}
+{% if g.plan %}
+<fieldset>
+<legend>Which part of your plan helped? (optional)</legend>
+{% for action in g.plan %}
+<label><input type="checkbox" name="helped" value="{{action}}"> {{action}}</label>
+{% endfor %}
+</fieldset>
+{% endif %}
 {% if not once %}
 <div class="quick">
-{% for n in g|quick_amounts %}<button type="button" class="light" onclick="this.form.elements.amount.value={{n}};this.form.requestSubmit()">+{{['15 min','30 min','1 hr'][loop.index0] if g.unit=='hours' else ('$' if g.unit=='dollars' else '') ~ n}}</button>{% endfor %}
+{% for n in g|quick_amounts %}<button type="button" class="light" onclick="this.form.elements.{{"minutes" if g.unit=="hours" else "amount"}}.value={{n}};this.form.requestSubmit()">+{{n ~ ' min' if g.unit=='hours' else ('$' if g.unit=='dollars' else '') ~ n}}</button>{% endfor %}
 </div>
 {% set step = g.unit|log_step %}
-<label>Amount{% if g.unit!='count' %} in {{g.unit}}{% endif %}<input autofocus name="amount" type="number" step="{{step}}" min="{{step}}" inputmode="{{'numeric' if step=='1' else 'decimal'}}" max="1000000000" required></label>{% endif %}
+<label>Amount{% if g.unit!='count' %} in {{"minutes" if g.unit=="hours" else g.unit}}{% endif %}<input autofocus name="{{'minutes' if g.unit=='hours' else 'amount'}}" type="number" step="{{step}}" min="{{step}}" inputmode="{{'numeric' if step=='1' else 'decimal'}}" max="1000000000" required></label>{% endif %}
 {% if not g.schedule %}<label>Date<input name="day" type="date" value="{{last}}" min="{{week}}" max="{{last}}" required></label>{% endif %}
 <div class="row"><button class="light" type="button" onclick="this.closest('dialog').close()">Cancel</button><button type="submit">{{'Mark complete' if once else 'Save entry'}}</button></div>
 </form></dialog>

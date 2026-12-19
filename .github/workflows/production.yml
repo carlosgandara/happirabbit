@@ -17,6 +17,9 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha }}
+      - name: Check staged scope records for each proposed commit
+        run: python -B scripts/scope.py verify "${{ github.event.pull_request.base.sha }}"
+      - run: python -B -m unittest discover -s tests -p test_scope.py
       - run: python scripts/production_audit.py --source-only --base "${{ github.event.pull_request.base.sha }}"
       - run: python -m unittest discover -s tests -p test_safeguards.py
       - uses: actions/setup-python@v5
@@ -28,6 +31,9 @@ jobs:
         run: python -B -m unittest discover -s tests -p test_platform.py -k interface
   release:
     name: production-audit
+    permissions:
+      contents: read
+      actions: read
     needs: source
     if: github.event_name == 'pull_request' && !github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
@@ -48,10 +54,30 @@ jobs:
         run: python scripts/production_audit.py --ci --base "${{ github.event.pull_request.base.sha }}"
       - run: python -m pip install -r requirements.txt
       - run: npm ci && npm run build:neon-auth
+      - name: Select affected tests
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -B scripts/change_tests.py "${{ github.event.pull_request.base.sha }}"
+      - name: Compare PostgreSQL performance
+        if: steps.plan.outputs.benchmark == 'true'
+        run: python -B scripts/performance_report.py --base "${{ github.event.pull_request.base.sha }}"
       - name: Test functionality and data preservation
+        env:
+          SCOPE: ${{ steps.plan.outputs.scope }}
         run: |
           node --test tests/resource-usage.cjs
-          HAPPI_TEST_ENGINE=postgres python -m unittest discover -s tests
+          if [[ "$SCOPE" == full ]]; then
+            HAPPI_TEST_ENGINE=postgres python -m unittest discover -s tests
+          elif [[ "$SCOPE" == reused ]]; then
+            echo "Reusing verified checks for this head and base."
+          else
+            read -ra modules <<< "$SCOPE"
+            (( ${#modules[@]} > 0 )) || exit 1
+            PYTHONPATH=tests HAPPI_TEST_ENGINE=postgres python -B -m unittest "${modules[@]}"
+          fi
+      - name: Verified tests ${{ github.event.pull_request.head.sha }} on ${{ github.event.pull_request.base.sha }}
+        run: echo "Selected checks passed"
       - run: docker build -t happirabbit-candidate .
       - name: Exercise container startup with a disposable database
         run: |

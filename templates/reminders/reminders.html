@@ -1,18 +1,34 @@
-{% extends "base.html" %}{% block body %}
+{% extends "base.html" %}{% block body %}{% from "reminders/_icon.html" import rabbit with context %}
 <h1>Reminders</h1>{% include "reminders/_notice.html" %}
 <section><form method="post">
 {{fields("edit" if edit else "create",edit.id if edit else 0)}}
 {% if edit %}<input type="hidden" name="revision" value="{{edit.revision}}">{% endif %}
-<label>What?<input name="name" maxlength="100" placeholder="Call Mom" value="{{edit.name if edit else ''}}" required></label>
+{% set current_icon=edit.icon if edit and edit.icon else 'bell' %}
+<input type="hidden" name="icon" value="{{current_icon}}">
+<label for="reminder-name">What?</label>
+<div class="rem-title"><button type="button" id="choose-rabbit" aria-label="Choose icon, {{reminder_icons[current_icon]}}" aria-haspopup="dialog">{{rabbit(current_icon)}}</button>
+<input id="reminder-name" name="name" maxlength="100" placeholder="Call Mom" value="{{edit.name if edit else ''}}" required></div>
+<dialog id="rabbit-picker" aria-label="Choose reminder icon">
+<div class="row"><h2>Choose an icon</h2><button class="light" type="button" aria-label="Close">&times;</button></div>
+<div class="rem-grid">{% for key,title in reminder_icons.items() %}
+<button type="button" data-icon="{{key}}" aria-pressed="{{'true' if key==current_icon else 'false'}}" aria-label="{{title}}" title="{{title}}">{{rabbit(key)}}</button>
+{% endfor %}</div></dialog>
 <label>When?<input type="datetime-local" name="when" required min="{{(now|moment).strftime('%Y-%m-%dT%H:%M')}}" value="{{((edit.due if edit and edit.due>now else now+3600000)|moment).strftime('%Y-%m-%dT%H:%M')}}"></label>
-<label>Repeat<select id="cadence" name="cadence">{% for option in ['never','daily','weekly','monthly','yearly','custom'] %}<option value="{{option}}" {% if edit and edit.cadence==option %}selected{% endif %}>{{option|capitalize}}</option>{% endfor %}</select></label>
-<label id="interval">Every how many days?<input type="number" min="1" max="3650" name="days" value="{{edit.days if edit else 3}}"></label>
+<label>Repeat<select id="cadence" name="cadence">{% for option in ['never','daily','weekly','monthly','yearly','custom'] %}<option value="{{option}}" {% if edit and (edit.cadence==option or (option=='weekly' and edit.cadence=='weekdays')) %}selected{% endif %}>{{option|capitalize}}</option>{% endfor %}</select></label>
+<fieldset class="schedule" id="weekdays" hidden disabled>
+<legend>Repeat on</legend>
+<div>{% for day in ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'] %}
+<label>{{day}}<input type="checkbox" name="weekday" value="{{loop.index0}}" {% if loop.index0 in selected_days %}checked{% endif %}></label>
+{% endfor %}</div>
+<output aria-live="polite"></output>
+</fieldset>
+<label id="interval">Every how many days?<input type="number" min="1" max="3650" name="days" value="{{edit.days if edit and edit.cadence=='custom' else 3}}"></label>
 <button>{{"Save and activate" if edit else "Save reminder"}}</button> {% if edit %}<a href="/reminders/reminders">Cancel</a>{% endif %}
 </form></section>
 {% from "_delete_item.html" import delete_item with context %}
 {% for r in rows %}
 {% set hidden=r.state in ('archived','archived_finished') %}
-<article><h2>{{r.name}}</h2><p>{{'Archived' if hidden else r.state|capitalize}} · {{(r.due|moment).strftime("%b %d, %Y · %I:%M %p")}} · {{r|repeat_label if r.cadence!='never' else 'Once'}}</p>
+<article><h2>{{rabbit(r.icon)}}{{r.name}}</h2><p>{{'Archived' if hidden else r.state|capitalize}} · {{(r.due|moment).strftime("%b %d, %Y · %I:%M %p")}} · {{r|repeat_label if r.cadence!='never' else 'Once'}}</p>
 {% if r.state=='archived' %}<p>Restores paused. Resume to receive reminders again.</p>{% endif %}
 <div class="item-actions">
 {% if not hidden %}

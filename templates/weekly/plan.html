@@ -1,0 +1,6 @@
+<details>
+<summary>My plan (optional)</summary>
+{% for i in range(3) %}
+<label>Action {{i+1}}<input name="plan" maxlength="120" value="{{actions[i]|default('')}}"></label>
+{% endfor %}
+</details>

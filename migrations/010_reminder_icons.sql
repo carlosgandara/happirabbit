@@ -1,0 +1,3 @@
+CREATE TABLE IF NOT EXISTS reminder_icons(
+ reminder INTEGER PRIMARY KEY REFERENCES reminders(id) ON DELETE CASCADE,
+ icon TEXT NOT NULL);

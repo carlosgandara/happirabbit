@@ -1,0 +1,3 @@
+CREATE TABLE IF NOT EXISTS saved_people(
+ item_id INTEGER PRIMARY KEY REFERENCES saved_items(id) ON DELETE CASCADE,
+ emoji TEXT NOT NULL, met_at TEXT NOT NULL, detail TEXT NOT NULL, met_on TEXT NOT NULL);

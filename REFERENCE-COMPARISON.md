@@ -125,3 +125,12 @@ Rabbit Reminder previously used one ordered active list and a seven-day interval
 ### Rabbit Reminder icons
 
 Reuse the existing rabbit sprite for matching artwork and the local dialog pattern. Preserve titles, recurrence, ownership and signed backups. Default to the bell rabbit for existing reminders.
+
+## 0.2.2 final review
+
+The user approved the following changes to the main branch workflows.
+
+- Weekly Rabbit keeps hour targets and existing entries. Log whole minutes and show hours and minutes. Support three optional plan actions per goal and save the chosen actions with each entry. Verify totals, edits and undo in tests/test_weekly.py.
+- RabbitDot replaces the empty daily count with the last occurrence or Never logged. Verify recency and undo in tests/test_platform.py.
+- Forgetful Rabbit supersedes the five rabbit face picker with 20 human faces in a dialog. Preserve older selections and meeting details. Verify in tests/test_forgetful.py.
+- Rabbit Reminder keeps idle scheduling and retry protection alongside the new calendar tests in tests/test_reminders.py. The user authorized final release of the staged application through the protected pull request.

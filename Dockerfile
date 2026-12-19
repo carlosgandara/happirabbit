@@ -18,4 +18,4 @@ COPY static ./static
 COPY frontend/forgetful ./frontend/forgetful
 COPY --from=browser /build/static/js/neon-signup.bundle.js ./static/js/
 USER 10001
-CMD ["sh", "-c", "python brevo_probe.py && exec gunicorn --workers 1 --bind 0.0.0.0:${PORT:-8000} app:app"]
+CMD ["sh", "-c", "exec gunicorn --workers 1 --bind 0.0.0.0:${PORT:-8000} app:app"]

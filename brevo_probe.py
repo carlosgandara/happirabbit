@@ -36,6 +36,7 @@ def main():
                 print(f"Brevo probe: IP in rejection {ipaddress.ip_address(value)}", flush=True)
             except ValueError:
                 continue
+        return error.code == 400 and code in {"missing_parameter", "invalid_parameter"}
     except (URLError, TimeoutError) as error:
         print(f"Brevo probe: connection failed ({type(error).__name__})", flush=True)
 

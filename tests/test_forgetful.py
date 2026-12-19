@@ -1,13 +1,9 @@
 """Forgetful Rabbit uses the same disposable fixtures as the platform."""
 import unittest
-import test_platform as platform
+import support as platform
 
 
-class SavedItems(unittest.TestCase):
-    setUp = platform.Platform.setUp
-    register = platform.Platform.register
-    post = platform.Platform.post
-    rendered_fields = platform.Platform.rendered_fields
+class SavedItems(platform.Case):
     path = "/forgetful/"
 
     def submit(self, action, status=303, page=None, **values):

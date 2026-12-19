@@ -38,3 +38,58 @@ The first dashboard render failed with UndefinedError because the editor macro i
 ### 2026-12-15 Gym Journal grouping and navigation (local, resolved)
 
 A single exercise repeated its set count three times across weekly, daily and exercise summaries. The focused assertion expected two. The first layout correction omitted the nested set loop and broke Gym template rendering, which the sidebar and Gym checks detected. Restored the loop and used a details label when one exercise accounts for the entire day. The mobile check also caught the Journal title wrapping within the word, so the time zone now wraps independently. All 13 focused tests passed. Keep the daily count, grouped entry, direct navigation and mobile checks together when editing this shared template.
+
+### 2026-12-15 Railway source change affected production during staging
+
+Resolved availability incident. The Railway service source connection changed both environments even with staging selected. Production started be2e883 before the owner migration. The first worker error was Pending table migration requires owner setup for 002_rabbitfood. The public endpoint returned HTTP 502 while deployment status reported success. Both encrypted backups passed isolated restore and rollback schema checks. The authorized migration added seven tables in each environment without changing permissions on existing objects. Restored the shared source to protected main and verified the previous revision. Use railway redeploy --commit with the staging environment ID for one-off candidates. Never change the shared service source to stage a PR. Compare both public health revisions before and after.
+
+Independent source review of be2e883 against cd3763e and the approved differences covered auth, navigation, Docker and migrations. Production hold for missing tables and staging cleared after owner migration and exact staging verification. PR 4 passed the source and production-audit checks including the full test suite and Docker startup. Merge 4770e4f passed live verification. All seven signed-out routes redirected to login. After release the original business table counts matched the backups. Activity, diagnostic and acceptance counts changed. Recent diagnostics showed authentication and policy 401/403 responses on timer and activity polling. The snapshot excludes production sequence state, so rebuild sequences on recovery.
+
+### 2026-12-15 Brevo delivery and Google callback verification
+
+Open. Brevo rejected both environments with HTTP 401 at startup after the final deployment. Verify the current egress addresses against the provider allowlist and retest delivery, verification and reset using disposable accounts. Staging reached the Google account chooser. Browser permissions prevented completing the Google callback. Returning login, policy acceptance and signed-in persistence require live verification before closing this incident.
+
+### 2026-12-18 Production Google sign-in blocked before redirect
+
+Open. The production sign-in button showed "Google sign-in could not start." A fresh browser attempt reproduced the failure. Neon Auth POST /sign-in/social returned HTTP 402 GENERIC_QUOTA_EXCEEDED with the production origin allowed. The specific exhausted quota is unknown. Check Neon usage and restore capacity, then verify the Google redirect, callback and returning account session. Monitor usage and check provider status codes before changing trusted domains.
+
+### 2026-12-18 Production database quota and nightly snapshot failure
+
+Open. The dedicated read-only PostgreSQL connection also returned a quota error. The Windows snapshot task returned 1 at 08:31 Pacific and recorded an OperationalError before pg_dump. Its original error detail is unavailable. No verified fresh snapshot from this run. Neon did not identify the exhausted resource. Check project usage and branch compute history before attributing cause. Review REMINDER_WORKER and periodic external health checks, visible timer and admin traffic. After capacity returns, verify reader access, snapshot success and Google login. Monitor quota headroom and failed snapshot status.
+
+### 2026-12-18 Resource regression tests and local database fixture order
+
+Running the platform module before Gym removed the shared temporary test database at platform teardown. Subsequent Gym registration returned 500. Running Gym before platform as in release discovery passed both tests. Run dependent modules before platform teardown. The first resource test also measured a separate countdown expiration query on every timer refresh. Consolidating state lookup and rechecking under lock only on expiration passed the one-query and single-save assertions. No production quota recovery inferred from these local tests.
+
+### 2026-12-18 Resource test isolation and concurrent reminder claims
+
+A synthetic reminder persisted after a resource test, causing the later deletion test to count one unrelated reminder. The resource test now deletes its disposable account through the existing workflow. Both passed in that order. The PostgreSQL measurement fixture initially used unescaped percent placeholders. Using escaped modulo operations allowed 50,000 synthetic rows to load. Four local workers claimed one due row once. Keep one stable mail key for every retry of the same occurrence and verify provider behavior before relying on remote deduplication.
+
+### 2026-12-18 Redundant Google login steps
+
+The Google form opened a second launcher and the verified callback selected the app chooser. The main buttons now initiate the provider handoff directly. Google opens the timer with User permissions and leaves administrator selection in Switch mode. The password form remains independent of provider availability. Local outage rendering and simulated authentication checks passed. The first test posted a mode selection without first loading the form after session rotation. It now loads the form to obtain fresh CSRF protection. Keep live callback verification pending until a real provider handoff is tested. A read-only production connection succeeded during this check. This does not verify provider availability.
+
+### 2026-12-18 Idle return and concurrent renewal
+
+Two requests holding the same expired access cookie and valid refresh cookie returned 200 then 401 in a disposable local reproduction. The first rotated the secret before the second could authenticate. The timer interpreted the second response as a sign-out. The reported three-minute timing was not reproduced. Immediate retries now recover the same successor using the server key, previous secret, signed session context and current or previous five-second window. The server still requires an unexpired matching session. Regression tests verified two successful concurrent requests, bounded retries, rejected stale secrets, expiry and logout. Production verification remains open.
+
+### 2026-12-18 Staging 0.2.1 deployment and Brevo rejection
+
+Open for email. Deployment b68f502d-7dc0-455e-9f2b-e0e347388a8e reached SUCCESS. Staging health returned 6fd0052 and production stayed at 4770e4f. Read-only checks matched all 164 expected columns, table migration checksums and nine application record counts before and after deployment. Signed-out timer redirected to login. Each Google entry reached accounts.google.com in one click. Provider callback and live authenticated idle renewal remain unverified. The staging mail probe returned HTTP 401 with rejected IP 152.55.181.208. Verify the sender IP in Brevo and retest delivery, verification and recovery before relying on email. Recheck egress after deployment.
+
+## 2026-12-18 - Consent retention on account closure
+
+The deletion path removed policy acceptances with the profile. No independent consent evidence survived. Migration 007 and the closure transaction preserve encrypted confirmation evidence separately and schedule expiry four calendar years after closure. Local PostgreSQL and SQLite tests verified deletion, rollback, expiry and access isolation. PostgreSQL dump and restore matched the source fixture. Hosted verification remains open pending owner setup, key configuration and deployment. Previously deleted evidence cannot be recreated by this change.
+
+## 2026-12-18 - Duplicate release suite
+
+The release job ran full discovery twice because the default SQLite invocation remained alongside PostgreSQL. Migration and container checks also used SQLite storage. Removed fallback storage and the redundant run. The source audit checks the release plan, resource checks and change evidence. Eight safeguard tests and two PostgreSQL configuration and migration tests passed locally, including rejection of duplicate commands. Docker startup on the GitHub runner remains unverified.
+
+### 2026-12-18 Password login forced administrator mode picker
+Password sign-in sent the granted account to Home with choose_on_login, triggering /choose. Google entered Timer directly. Both now establish User mode and open Timer after required policy checks. Four local tests passed including simulated Google, password recovery, session and admin authorization checks. Keep direct redirect and access-denial assertions. Live Google and hosted verification remain pending.
+
+### 2026-12-18 Staging cbb01bf migration and mail checks
+A read-only schema check found three linked receipts in a legacy table with different columns. The first metadata query returned read-only off despite PGOPTIONS. Only SELECT ran. Explicit read-only transactions were verified for subsequent checks. A verified encrypted schema dump preceded the owner transaction. Migration 007 targets encrypted_consent_receipts on this layout. Use the application driver psycopg2 for verification. Both layout tests passed. Deployment 05d497c2-3e41-4715-97e9-9e05af62d6c0 succeeded. Schema checks and nine counts matched. Login and eight signed-out redirects passed. Open for mail. Brevo returned HTTP 401 with rejected staging IP 152.55.182.16. Authorize that IP, confirm a successful hourly probe, then verify delivery. Live Google and password sign-in remain unverified. No production change.
+
+### 2026-12-18 Legacy receipt expiry
+Review of cbb01bf found that cleanup selected only the new encrypted table on dual-table installations. Include legacy receipts only after detachment, closure and expiry. Exercise both layouts in the disposable PostgreSQL migration test. Production has no legacy receipt table.

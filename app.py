@@ -6,7 +6,7 @@ from activity_icons import EMOJI_ICONS,RABBIT_ICONS
 from profile_import import MAX_IMPORT_BYTES
 from urllib.parse import urlsplit
 from sqlalchemy import event
-from modules import schema
+from modules import schema, consent
 from modules.admin import diagnostics
 from modules.timer.routes import register as timer_routes
 from dashboard_time import dashboard_zone
@@ -34,6 +34,7 @@ if not app.config["COOKIE_SECURE"] and base_url.hostname not in {"localhost", "1
     raise RuntimeError("Insecure cookies are supported only for local development.")
 app.config.update(SESSION_COOKIE_SECURE=app.config["COOKIE_SECURE"], SESSION_COOKIE_SAMESITE="Lax")
 
+app.extensions["consent"] = consent.vault(app.config["CONSENT_ENCRYPTION_KEY"])
 db.init_app(app)
 diagnostics.start(app)
 install_auth(app)
@@ -43,7 +44,7 @@ for feature in (weekly,dots,reminders,food,forgetful,gym):
     app.register_blueprint(feature)
 app.jinja_env.globals["new_entry_id"]=lambda:secrets.token_hex(16)
 
-@app.get("/")
+@app.get("/home")
 def home():
     return render_template("home.html")
 

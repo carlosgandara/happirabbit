@@ -140,6 +140,7 @@ def patterns(days, daily, month):
 def home():
     page = request.endpoint.split(".")[-1]
     dashboard, catalog = page == "home", page == "foods"
+    number = max(1, min(request.args.get("page", 1, type=int), 100000))
     now = datetime.now(g.zone)
     today = now.date()
     week = selected_week(today)
@@ -151,10 +152,16 @@ def home():
             changed = write(db, now, catalog, dashboard)
             if changed:
                 return redirect(url_for(".journal", week=changed.isoformat()), 303)
-            return redirect(url_for(request.endpoint, week=week.isoformat()) if page == "journal" else request.path, 303)
+            if page == "journal":
+                return redirect(url_for(request.endpoint, week=week.isoformat()), 303)
+            return redirect(url_for(request.endpoint, page=number) if number>1 else request.path, 303)
         foods = []
         if dashboard or catalog:
-            foods = db.execute("SELECT * FROM foods WHERE owner=? ORDER BY archived,id", (g.uid,)).fetchall()
+            sql = ("SELECT id,name,icon,calories,price,fluid_ml FROM foods WHERE owner=? AND archived=0 ORDER BY id"
+                   if dashboard else "SELECT * FROM foods WHERE owner=? ORDER BY archived,id")
+            foods = db.execute(sql+" LIMIT 41 OFFSET ?", (g.uid, (number-1)*40)).fetchall()
+            if number>1 and not foods:
+                return redirect(request.path, 303)
         def entries(start, stop):
             return db.execute("""SELECT * FROM food_entries WHERE owner=? AND occurred>=? AND occurred<?
                                  ORDER BY occurred DESC,id DESC""",
@@ -172,7 +179,7 @@ def home():
             grouped[moment(row["occurred"]).date()].append(row)
         daily = {d: totals(grouped[d]) for d in days}
         extra = patterns(days, daily, entries(month, today)) if page == "patterns" else {}
-    return render_template("food/"+page+".html", foods=foods, rows=rows, fields_map=FIELDS,
+    return render_template("food/"+page+".html", foods=foods[:40], number=number, more=len(foods)>40, rows=rows, fields_map=FIELDS,
         icons=ICONS, today=today, now=now, week=week, days=days,
         previous=week-timedelta(days=7), following=week+timedelta(days=7),
         grouped=grouped, daily=daily, total=totals(rows),

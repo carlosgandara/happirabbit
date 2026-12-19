@@ -2,7 +2,7 @@
 from pathlib import Path
 from sqlalchemy import inspect,text
 from models import db
-from modules.table_setup import apply_tables, execute_sql
+from modules.table_setup import RESOURCE_INDEXES, apply_tables, execute_sql
 
 SCHEMA="""
 CREATE TABLE attempts(bucket TEXT PRIMARY KEY, hits INTEGER NOT NULL, expires BIGINT NOT NULL);
@@ -56,7 +56,9 @@ def check_or_initialize(app):
         if enabled and not initialize:
             if engine.dialect.name != "postgresql" or not app.config["REQUIRE_EXISTING_DATABASE"]:
                 raise RuntimeError("Automatic setup requires verified existing PostgreSQL storage")
-        apply_tables(conn, SCHEMA, db.metadata, enabled=enabled)
+        app.extensions["receipt_table"] = apply_tables(conn, SCHEMA, db.metadata, enabled=enabled)
+        if initialize:
+            execute_sql(conn, RESOURCE_INDEXES)
 
 
 def delete_owned(uid):

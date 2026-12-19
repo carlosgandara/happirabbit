@@ -10,14 +10,21 @@
     if (visible() && now - lastInput < 60000) pending += Math.min(Math.max(now - previous, 0), 16000);
     previous = now;
   }
+  const events = [];
+  function flush() {
+    if (!events.length) return;
+    const batch = events.splice(0);
+    fetch('/interaction', {method:'POST', keepalive:true, redirect:'error',
+      headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},
+      body:JSON.stringify({page:meta.content, events:batch})
+    }).catch(() => {});
+  }
   function send(action, extra = {}) {
     tick();
     const seconds = Math.min(20, Math.floor(pending / 1000));
     pending %= 1000;
-    fetch('/interaction', {method:'POST', keepalive:true, redirect:'error',
-      headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},
-      body:JSON.stringify({page:meta.content, action, seconds, ...extra})
-    }).catch(() => {});
+    events.push({action, seconds, ...extra});
+    if (events.length >= 10 || Object.keys(extra).length) flush();
   }
   ['keydown','scroll','pointerdown','pointermove','focus'].forEach(name =>
     window.addEventListener(name, () => { lastInput = Date.now(); }, {passive:true}));
@@ -38,8 +45,16 @@
     const file = (event.filename || '').split('?')[0].split('/').pop();
     send(event.message ? 'Browser error' : 'Resource failed',{file,line:event.lineno || 0});
   },true);
-  window.addEventListener('unhandledrejection', () => {if (++errors<=5) send('Unhandled promise');});
+  window.addEventListener('unhandledrejection', () => {if (++errors<=5) { send('Unhandled promise'); flush(); }});
   setInterval(() => {tick();if (pending >= 1000) send('Active');},15000);
-  document.addEventListener('visibilitychange', () => {previous=Date.now();if(document.hidden && pending>=1000) send('Active');});
-  window.addEventListener('pagehide', () => {tick();if(pending>=1000) send('Active');});
+  setInterval(flush, 60000);
+  function leave() {
+    if (pending >= 1000) send('Active');
+    flush();
+  }
+  document.addEventListener('visibilitychange', () => {
+    previous=Date.now();
+    if (document.hidden) leave();
+  });
+  window.addEventListener('pagehide', () => { tick(); leave(); });
 })();

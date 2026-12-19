@@ -54,3 +54,35 @@ class Safeguards(unittest.TestCase):
         self.assertFalse(gate.automatic_environment(dict(env, can_admins_bypass=True)))
         env["protection_rules"].append({"type": "required_reviewers"})
         self.assertFalse(gate.automatic_environment(env))
+
+    def test_release_test_plan(self):
+        plan = (gate.ROOT / ".github/workflows/production.yml").read_text(encoding="utf8")
+        self.assertTrue(gate.test_plan_ok(plan))
+        full = "HAPPI_TEST_ENGINE=postgres python -m unittest discover -s tests"
+        for broken in (
+            plan.replace(full, ""),
+            plan.replace(full, full + "\n          " + full),
+            plan + "\n          python -m unittest discover -s tests\n",
+            plan.replace("postgresql+psycopg2://", "sqlite:///"),
+            plan.replace("node --test tests/resource-usage.cjs", "true"),
+            plan.replace("HAPPI_TEST_ENGINE=postgres", "HAPPI_TEST_ENGINE=sqlite"),
+        ):
+            self.assertFalse(gate.test_plan_ok(broken))
+
+    def test_workflow_scope(self):
+        plan = (gate.ROOT / ".github/workflows/production.yml").read_text(encoding="utf8")
+        for clause in ("!github.event.pull_request.draft",
+                       "github.event.pull_request.head.repo.full_name == github.repository"):
+            self.assertFalse(gate.test_plan_ok(plan.replace(clause, "true")))
+        extra = "steps:\n  - run: python -m unittest discover -s tests"
+        self.assertFalse(gate.test_plan_ok(plan, [extra]))
+        self.assertTrue(gate.test_plan_ok(plan, [extra + " -p test_restore.py"]))
+        self.assertFalse(gate.test_plan_ok(plan, [extra + " -p test_restore.py && pytest"]))
+        self.assertTrue(gate.workflow_checks(gate.ROOT / ".github/workflows"))
+
+    def test_engineering_evidence(self):
+        self.assertTrue(gate.change_evidence_ok({"templates/profile.html"}))
+        self.assertFalse(gate.change_evidence_ok({"requirements.txt"}))
+        self.assertFalse(gate.change_evidence_ok({"config.py"}))
+        self.assertTrue(gate.change_evidence_ok({"config.py", "REFERENCE-COMPARISON.md",
+                                                 "package.json", "APPROVED-DIFFERENCES.md"}))

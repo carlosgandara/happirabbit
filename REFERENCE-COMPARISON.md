@@ -59,3 +59,36 @@ User requested optional liquid intake in liters. Extend the existing per-serving
 2026-12-15 User selected RabbitFood tile styling and approved removing Gym Rabbit repeat. Share the tile CSS and palette from templates/food/home.html and static/css/food.css. Keep food tap-to-log. Gym opens the existing editor and requires Save workout. Verify both dashboards, save, undo and rejection of repeat.
 
 2026-12-15 User requested visible Archive and Delete in every app and motivational Gym reports. Reviewed all seven management views, ownership checks, reminder scheduling, timer locks, weekly history, gym totals and food patterns. Reuse RabbitDot confirmation, preserve archive history, and add only an activity archive association. Compare Journal and Progress with disposable logs. Test role boundaries, confirmation, restore and automatic migration locally.
+
+## 2026-12-18 Resource use
+User approved audit items 1-7 against 4770e4f. Replace constant reminder checks with due-time scheduling, reduce timer and admin polling, batch activity, consolidate queries and bound catalog reads. Preserve session and admin authorization, immediate errors, per-user history, reminder claims and retry behavior. Exclude backups. Verify through isolated resource and workflow tests in the existing release suite.
+Local verification on 2026-12-18 covered 10 targeted Python tests and 2 browser-script tests. The simulated idle timer stopped after two requests and admin after one in ten minutes. Ten routine clicks used one insert operation. A due reminder sent once through a mock, and the empty schedule waited indefinitely. Checked both food page links visually with 41 disposable entries. Hosted usage and real email delivery remain unverified.
+
+### Resource budgets and concurrent delivery
+User approved six scalability requirements for the local candidate. Review against 4770e4f and the current efficiency edits covers timer and analytics request budgets, reminder claim ownership and retries, indexed gym records and release tests. Keep account scoping, deleted exercise snapshots, deadlines and existing integration credentials. No external writes, new services or backup changes.
+
+2026-12-18 revision 9 verification. Seven Python tests and three simulated browser tests passed. With ten minutes of keys every ten seconds, one tab issued 21 timer requests without a running timer, 20 administrator refreshes or 10 routine activity uploads. In a disposable PostgreSQL 18 cluster the prior-record query used gym_best and took 2.732 ms in one EXPLAIN ANALYZE run with 50,000 sets across 20 exercises. Four independent connections and Flask contexts raced for one deadline and recorded one mock send. Earlier weeks now compare only that week against prior records. No provider request, live migration, production load test or cost measurement. These results do not set a concurrent-user capacity.
+
+### 2026-12-18 Direct Google login
+User requests a single Google action to reach the timer and independent email/password access to the same account. Reuse auth.py, account.html, the Google callback and signed sessions. Start Google sessions in User mode, keep Switch mode and admin authorization. Keep email admin choice, policy checks, registration, recovery, verified issuer and subject checks. Test callbacks with isolated identities, outage fallback and returning sessions. No database or credential changes.
+Direct login verification on 2026-12-18. Rebuilt the Google bundle. Four targeted account tests passed, including simulated Google identity verification, same-account password access before and after reset, rejected unlinked identity and admin checks. An isolated browser test with an unreachable provider kept the sign-in form available after one click. Live callback and customer password untested.
+
+### 2026-12-18 Session continuity
+User requested direct timer access on valid browser return, idle renewal fixes and permanent regression checks. Compare auth.py, timer routes, sidebar and admin selection against 4770e4f and the local Google launcher. Preserve five-minute access, 30-day server expiry, revocation, policy checks, CSRF protection, explicit admin selection and Home navigation. Reproduce concurrent renewal with identical cookies and test replay rejection, interruption, sleep and restored tabs.
+
+Session return verification on 2026-12-18. Seven targeted tests passed. With a disposable account and a four-second access lifetime only in the test server, browser navigation to /login returned to /timer with the activity selector visible. Home opened /home. No Railway changes or live idle verification.
+
+### Platform reliability and consent lifecycle
+The user approved the seven audit priorities, GitHub workflow notifications and a four-year post-closure consent receipt with identifying, network and device evidence. Reference 6fd0052 includes auth.py, modules/schema.py, the seven modules, tests and .github/workflows/production.yml. Preserve login choices, session checks, user isolation, backup format and one-click navigation. Add isolated PostgreSQL recovery tests, cross-account and failure tests, operational signals, versioned policy and encrypted consent evidence. Keep user content out of receipts. Do not contact real customers, change hosted data, alter the nightly snapshot or deploy as part of this work.
+
+### 2026-12-18 Engineering rules
+User requested enforcement of the PostgreSQL-only application and single release suite. The previous fixture, migration test, Docker smoke test and config allowed SQLite. Preserve portable SQLite file transfers, use disposable PostgreSQL for checks, retain resource and approval checks, and reject duplicate full discovery. Check all workflow files for duplicate runs and preserve the existing same-repository, non-draft PR restriction. No hosted changes.
+
+### Sign-in presentation
+User approved replacing the maze and door with one rabbit, a dashboard and a concise description. Keep the account.html controls, Google handoff, recovery, legal links and registration intact. Check test_interface_account_copy and both layout widths.
+
+### Consistent sign-in destination
+The user reported password sign-in forcing the mode picker. Match the Google session in auth.py for both methods. Open Timer with user privileges after policy checks. Preserve explicit Switch mode and server-side grants in modules/admin/diagnostics.py. Check password fallback, reset, Google and admin denial before selection.
+
+### Staging migration 007
+Staging has a legacy consent_receipts table with linked records. User authorized staging backup, migration 007 and grants only. Preserve the old table and select a distinct encrypted table on this layout. Verify both layouts and existing counts. No production changes.

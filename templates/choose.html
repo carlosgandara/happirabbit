@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% block content %}
 <div class="suite choose"><img src="/static/rabbit.svg" width="78" alt=""><h1>How would you like to continue?</h1>
 <form method="post"><input type="hidden" name="csrf_token" value="{{csrf_token()}}">
-<button name="mode" value="user" data-track="User"><strong>User</strong><span>Open my four apps</span></button>
+<button name="mode" value="user" data-track="User"><strong>User</strong><span>Open my apps</span></button>
 <button name="mode" value="admin" data-track="Administrator"><strong>Administrator</strong><span>View activity and diagnose errors</span></button></form>
 </div>{% endblock %}

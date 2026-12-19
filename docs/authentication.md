@@ -13,3 +13,15 @@ For this Windows development installation, run the standard launcher from the re
 ```powershell
 powershell -NoProfile -ExecutionPolicy RemoteSigned -File .\start-local.ps1
 ```
+
+### Direct Google login and password fallback
+
+The Google buttons on sign-in and registration start the provider handoff directly. Both callbacks require the saved per-tab nonce and verify the issuer and subject before opening an existing session. After required policy checks, Google and password sign-in both open /timer in User mode. A verified administrator can select Switch mode to enter administration.
+
+A Google startup failure leaves the form available. A failed sign-in callback returns to /login. The password created at Google registration works independently of the provider. Use Forgot password to reset it via a verified inbox. Both methods require the application database. Never create a replacement profile or link an identity solely by matching email.
+
+Run the isolated test_google_timer_and_password case, then verify both entry buttons and callback redirects in a browser using an authorized disposable account before release.
+
+### Returning sessions
+
+The root and /timer show the timer. The Home control opens /home. A valid login skips the login form. Admin permissions still require explicit selection. Access cookies last five minutes and the database session expires after 30 days without sliding renewal. Parallel refreshes can recover the same replacement for less than ten seconds. An interrupted renewal beyond that window may require signing in again. Run test_session_return and test_session_expiry for sleep, browser restart, stale replay, logout and session expiration.

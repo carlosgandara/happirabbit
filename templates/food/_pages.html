@@ -1,0 +1,6 @@
+{% if number>1 or more %}
+<nav class="row" aria-label="Food pages">
+{% if number>1 %}<a href="?page={{number-1}}">Previous</a>{% endif %}
+{% if more %}<a href="?page={{number+1}}">Next</a>{% endif %}
+</nav>
+{% endif %}

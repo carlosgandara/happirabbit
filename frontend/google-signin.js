@@ -1,7 +1,8 @@
 export function setupGoogleSignIn(client) {
     const button = document.getElementById('google-auth-button');
     const message = document.getElementById('neon-auth-message');
-    const route = window.location.pathname;
+    const launcher = document.getElementById('google-launch');
+    const route = launcher ? new URL(launcher.action).pathname : window.location.pathname;
     const stateKey = `happi-google:${route}`;
     const current = new URL(window.location.href);
     const policyForm = document.getElementById('google-signup-policy');
@@ -78,7 +79,9 @@ export function setupGoogleSignIn(client) {
         }
     });
 
-    button.addEventListener('click', async () => {
+    async function startGoogle(event) {
+        event.preventDefault();
+        if (button.disabled) return;
         if (signupRecovery) signupRecovery.hidden = true;
         button.disabled = true;
         show('Opening Google sign-in…');
@@ -93,13 +96,20 @@ export function setupGoogleSignIn(client) {
                 errorCallbackURL: errorCallback.href });
             if (error) throw error;
         } catch {
-            sessionStorage.removeItem(stateKey);
-            show('Google sign-in could not start. Try again.');
+            try { sessionStorage.removeItem(stateKey); } catch { /* Storage unavailable. */ }
+            if (launcher) show('Google is unavailable. You can still use your email and Happi Rabbit password.');
+            else if (signupRecovery) window.location.replace('/login?google=failed');
+            else show('Google sign-in could not start. Try again.');
         } finally {
             button.disabled = false;
         }
-    });
+    }
 
+    if (launcher) {
+        launcher.addEventListener('submit', startGoogle);
+        return;
+    }
+    button.addEventListener('click', startGoogle);
     const returned = current.searchParams.get('google_return');
     const failed = current.searchParams.has('google_error');
     let attempt;
@@ -107,7 +117,10 @@ export function setupGoogleSignIn(client) {
     if (returned && returned === attempt?.nonce && !failed) {
         sessionStorage.removeItem(stateKey);
         show('Checking your Google sign-in…');
-        completeSignIn().catch(error => show(error.message)).finally(() => {
+        completeSignIn().catch(error => {
+            if (signupRecovery) window.location.replace('/login?google=failed');
+            else show(error.message);
+        }).finally(() => {
             window.history.replaceState(null, '', route);
             button.disabled = false;
         });
@@ -115,7 +128,8 @@ export function setupGoogleSignIn(client) {
         if (returned || failed) {
             sessionStorage.removeItem(stateKey);
             window.history.replaceState(null, '', route);
-            show('Google sign-in did not finish. Try again.');
+            if (signupRecovery) window.location.replace('/login?google=failed');
+            else show('Google sign-in did not finish. Try again.');
         }
         button.disabled = false;
     }

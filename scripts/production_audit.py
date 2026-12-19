@@ -15,7 +15,9 @@ REPO = "carlosgandara/happirabbit"
 PROJECT = "d90404c1-4e77-4d84-bacd-3170e0dde86f"
 ORIGIN = "https://happirabbit-production.up.railway.app"
 SCHEMA = {"models.py", "modules/admin/models.py", "modules/schema.py"}
-FILES = SCHEMA | {"app.py", "auth.py", "Dockerfile", "requirements.txt", "package-lock.json",
+FILES = SCHEMA | {"tests/isolated.py", "tests/test_performance.py", "tests/resource-usage.cjs",
+                  "tests/test_table_setup.py", "tests/test_database.py", "tests/test_restore.py",
+                  "app.py", "auth.py", "Dockerfile", "requirements.txt", "package-lock.json",
                   "railway.toml", "VERSION", "migrations/001_baseline.md", "tests/test_platform.py",
                   ".github/workflows/production.yml", "REFERENCE-COMPARISON.md", "APPROVED-DIFFERENCES.md"}
 
@@ -58,6 +60,47 @@ def staged_revision(origin, sha):
                 and result.get("revision") == sha)
 
 
+def workflow_checks(directory):
+    primary = directory / "production.yml"
+    others = [p.read_text(encoding="utf8") for p in directory.iterdir()
+              if p != primary and p.suffix in {".yaml", ".yml"}]
+    return test_plan_ok(primary.read_text(encoding="utf8"), others)
+
+
+def test_plan_ok(workflow, others=()):
+    """Allow targeted checks and one PostgreSQL discovery run in the release job."""
+    release = workflow.partition("\n  release:\n")[2].partition("\n  verify:\n")[0]
+    full = "HAPPI_TEST_ENGINE=postgres python -m unittest discover -s tests"
+    guard = ("    if: github.event_name == 'pull_request' && !github.event.pull_request.draft"
+             " && github.event.pull_request.head.repo.full_name == github.repository")
+    if guard not in release.splitlines():
+        return False
+    commands = []
+    for document in (workflow, *others):
+        for line in document.splitlines():
+            if line.lstrip().startswith("#"):
+                continue
+            for command in re.split(r"&&|\|\||[;|]", line):
+                if not re.search(r"\b(?:unittest|pytest)\b", command):
+                    continue
+                if not re.search(r" -p test_\w+[.]py(?: |$)", command):
+                    commands.append(command.strip())
+    return (commands == [full] and full in release
+            and not re.search(r"(?i)\bsqlite(?:3)?\b", workflow)
+            and "DATABASE_URL=\"postgresql+psycopg2://" in release
+            and "node --test tests/resource-usage.cjs" in {s.strip() for s in release.splitlines()}
+            and "continue-on-error: true" not in release)
+
+
+def change_evidence_ok(paths):
+    # Reviewers verify the actual authorization and necessity of each change.
+    if paths & {"requirements.txt", "package.json", "package-lock.json", "pyproject.toml"}:
+        if "APPROVED-DIFFERENCES.md" not in paths:
+            return False
+    return not (paths & {"config.py", "app.py", "auth.py", "modules/schema.py",
+                         "Dockerfile", "railway.toml"}) or "REFERENCE-COMPARISON.md" in paths
+
+
 def source(base):
     yield "Committed checkout", not run("git", "status", "--porcelain", "--untracked-files=normal")
     files = set(run("git", "ls-files").splitlines())
@@ -66,6 +109,9 @@ def source(base):
     old = run("git", "show", base + ":VERSION") if "VERSION" in run(
         "git", "ls-tree", "--name-only", base).splitlines() else "0.0.0"
     yield "Required application and build files", FILES <= files
+    yield "Single PostgreSQL release suite and resource budgets", workflow_checks(ROOT / ".github/workflows")
+    yield "Architecture comparison and dependency approval evidence", change_evidence_ok(
+        {name for _, name in changes})
     yield "Version increase", version((ROOT / "VERSION").read_text().strip()) > version(old)
     numbers = sorted(int(name[11:14]) for name in files if name.startswith("migrations/"))
     yield "Sequential immutable migrations", (numbers == list(range(1, len(numbers)+1))

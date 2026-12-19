@@ -320,8 +320,17 @@ document.addEventListener('DOMContentLoaded', () => {
         enableChime();
         saveTimer();
     });
-    async function syncTimer() {
-        if (busy || document.hidden) return;
+    let syncing = false, nextSync = 0, failures = 0, lastInput = Date.now();
+    function resumeSync() {
+        const idle = Date.now() - lastInput >= 60000;
+        lastInput = Date.now();
+        if (idle) syncTimer();
+    }
+    async function syncTimer(force = false) {
+        if (force) lastInput = Date.now();
+        if (busy || syncing || document.hidden || (!force && Date.now() < nextSync)) return;
+        if (!force && !session && ready && Date.now() - lastInput >= 60000) return;
+        syncing = true;
         const previousSession = session;
         try {
             const current = await request('/active-timer');
@@ -335,19 +344,29 @@ document.addEventListener('DOMContentLoaded', () => {
                 status.textContent = 'The timer has stopped.';
             }
             ready = true;
+            failures = 0;
         } catch {
+            failures = Math.min(failures + 1, 5);
             if (!ready) status.textContent = 'Could not check the timer.';
+        } finally {
+            syncing = false;
+            const delay = failures ? Math.min(300000, 10000 * 2 ** failures) : (session ? 15000 : 30000);
+            nextSync = Date.now() + delay;
         }
     }
 
     document.addEventListener('visibilitychange', () => {
         updateTimer();
-        syncTimer();
+        syncTimer(true);
     });
     document.addEventListener('pointerdown', () => {
         if (session?.token) enableChime();
     });
 
+    for (const name of ['keydown','pointerdown','pointermove']) {
+        document.addEventListener(name, resumeSync, {passive:true});
+    }
+    window.addEventListener('focus', () => syncTimer(true));
     syncTimer();
     setInterval(syncTimer, 5000);
 });

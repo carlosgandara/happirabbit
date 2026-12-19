@@ -22,6 +22,8 @@ PRs, tests and incident logs can cite a single rule, for example `DB-006`. IDs s
 - <a id="work-009"></a>**WORK-009** Agents MUST use the simplest solution that preserves existing behavior and customer data.
 - <a id="work-010"></a>**WORK-010** Agents MUST get explicit approval for extra features, steps, dependencies, services or release gates.
 - <a id="work-011"></a>**WORK-011** Agents MUST keep unrelated work out of the change.
+- <a id="work-012"></a>**WORK-012** After every code change, agents MUST immediately tell the user which files changed, what changed, why, and which environments were affected.
+- <a id="work-013"></a>**WORK-013** Agents MUST report which checks passed, failed or remain unverified and disclose any unintended changes.
 
 <a id="plat"></a>
 ## PLAT — Platform
@@ -131,6 +133,8 @@ Use step 4 in every environment. Include the other steps for localhost.
 - <a id="auth-018"></a>**AUTH-018** Agents MUST keep `SECRET_KEY` and `JWT_SECRET_KEY` stable across workers and unique to each environment.
 - <a id="auth-019"></a>**AUTH-019** Agents MUST use the same loopback origin throughout login and allow insecure cookies only on HTTP loopback.
 - <a id="auth-020"></a>**AUTH-020** Agents MUST rebuild a missing or stale Google bundle with `npm ci` followed by `npm run build:neon-auth`.
+- <a id="auth-027"></a>**AUTH-027** Valid returning sessions MUST open the timer without another provider prompt or background keepalive.
+- <a id="auth-028"></a>**AUTH-028** Concurrent renewals MUST preserve the same account and server expiry while rejecting stale credentials, revoked sessions and unauthorized admin access.
 
 <a id="auth-p1"></a>
 ### AUTH-P1 — Resolve a Google identity
@@ -243,6 +247,7 @@ Select the checks for the current task before starting. Development scope is def
 - <a id="rem-002"></a>**REM-002** Rabbit Reminder MUST respect the user's time zone when calculating delivery times.
 - <a id="rem-003"></a>**REM-003** Agents MUST verify scheduled delivery separately from saving the reminder.
 - <a id="rem-004"></a>**REM-004** Rabbit Reminder MUST keep completed, skipped and missed outcomes consistent with history.
+- <a id="rem-005"></a>**REM-005** Reminder delivery MUST wait for the next deadline or schedule change and recover pending work after restart.
 
 <a id="env"></a>
 ## ENV — Environment and portability · [configuration](config.py)
@@ -278,7 +283,16 @@ Select the checks for the current task before starting. Development scope is def
 - <a id="dev-005"></a>**DEV-005** Agents MUST compare shared code and behavior for unapproved differences and stale evidence before release.
 - <a id="dev-006"></a>**DEV-006** Agents MUST keep browser source in `frontend/`, templates in `templates/`, assets in `static/`, tests in `tests/` and documentation in `docs/`.
 - <a id="dev-007"></a>**DEV-007** Agents MUST track source, manifests and lockfiles without committing generated bundles, secrets, caches, backups or local databases.
-- <a id="dev-008"></a>**DEV-008** Agents MUST measure performance before adding infrastructure.
+- <a id="dev-008"></a>**DEV-008** Before adding infrastructure, agents MUST measure current performance and operating costs, document the bottleneck and compare the expected monthly cost of each option.
+- <a id="dev-009"></a>**DEV-009** Before implementation and during verification, agents MUST evaluate every change for security, simplicity, performance, operating cost, scalability, data integrity, maintainability, user experience and reliability, including recovery from failure.
+- <a id="dev-010"></a>**DEV-010** Agents MUST choose the simplest design that meets the requirements without weakening security controls or risking customer data.
+- <a id="dev-011"></a>**DEV-011** For recurring work, agents MUST estimate database calls, compute time and cost at idle and under expected load, check service limits and justify any polling interval against timing requirements.
+- <a id="dev-012"></a>**DEV-012** Agents MUST verify idle behavior and eliminate unnecessary background work, including database queries that prevent idle services from sleeping.
+- <a id="dev-013"></a>**DEV-013** The existing release suite MUST automatically check zero unnecessary idle queries and explicit per-active-user request, query and result-size budgets for changed workflows.
+- <a id="dev-014"></a>**DEV-014** Agents MUST bound repeated reads, pause unnecessary refreshes and batch routine analytics while preserving immediate error reporting and per-request authorization.
+- <a id="dev-015"></a>**DEV-015** Agents MUST verify index use with representative query plans and bound historical calculations without discarding records.
+- <a id="dev-016"></a>**DEV-016** Agents MUST coordinate work across instances through durable claims and test concurrent execution, retries and recovery for duplicate effects.
+- <a id="dev-017"></a>**DEV-017** Agents MUST report measured load, resource budgets and unverified operating limits before claiming capacity.
 
 <a id="test"></a>
 ## TEST — Verification
@@ -288,6 +302,14 @@ Select the checks for the current task before starting. Development scope is def
 - <a id="test-003"></a>**TEST-003** Agents MUST change expected behavior in tests only for an approved change.
 - <a id="test-004"></a>**TEST-004** Agents MUST check for omitted fixes and weakened tests before promotion.
 - <a id="test-005"></a>**TEST-005** Agents MUST report incomplete checks separately from deployment success.
+- <a id="test-006"></a>**TEST-006** Agents MUST regression-test inactivity, sleep, browser restarts, concurrent tabs, interrupted requests and provider outages for affected workflows.
+- <a id="test-007"></a>**TEST-007** Agents MUST reproduce reported failures and keep automated tests for the original trigger, recovery and rejected invalid requests.
+- <a id="test-008"></a>**TEST-008** Application storage MUST use PostgreSQL in development, tests, staging and production, with SQLite reserved for portable import and export files.
+- <a id="test-009"></a>**TEST-009** Tests MUST start disposable PostgreSQL and stop on setup failure without falling back to another database.
+- <a id="test-010"></a>**TEST-010** Agents MUST run only affected checks during edits and reserve one full PostgreSQL suite per release candidate for the existing final release workflow.
+- <a id="test-011"></a>**TEST-011** The source audit MUST reject duplicate full suites, SQLite application storage in CI and missing resource checks.
+- <a id="test-012"></a>**TEST-012** Before adding a dependency or parallel implementation, agents MUST document the existing alternative, why reuse fails and the user's approval in APPROVED-DIFFERENCES.md.
+- <a id="test-013"></a>**TEST-013** Agents MUST preserve the shared architecture and enforce measured resource budgets under DEV-008 through DEV-017.
 
 <a id="priv"></a>
 ## PRIV — Commercial and privacy changes
@@ -325,12 +347,13 @@ The last column maps each ID in ascending order to its original line in the pre-
 
 | Area | System | Rule IDs | Original lines in ID order |
 | --- | --- | --- | --- |
-| [WORK](#work) | Working rules | WORK-001–WORK-011 | 3, 5, 9, 10, 12, 14, 16, 18, 20, 22, 24 |
+| [WORK](#work) | Working rules | WORK-001–WORK-013 | Revision 12 |
 | [PLAT](#plat) | Platform | PLAT-001–PLAT-009 | 29, 31, 33, 35, 37, 39, 41, 42, 43 |
 | [PLAT](#plat) | Item management | PLAT-010 through PLAT-012 | Added in revision 3 |
 | [DB](#db) | Database | DB-001–DB-042 | 51, 52, 53, 54, 55, 59, 60, 61, 62, 63, 64, 65, 66, 67, 71, 72, 73, 74, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 104, 105, 106, 107 |
 | [DB](#db) | New tables | DB-043 through DB-045 | Added in revision 2 |
 | [AUTH](#auth) | Login and accounts | AUTH-001–AUTH-026 | 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 129, 130, 131, 132, 133, 137, 138, 139, 140, 141, 142 |
+| [AUTH] | Session continuity | AUTH-027 through AUTH-028 | Revision 10 |
 | [UI](#ui) | Navigation and forms | UI-001–UI-013 | 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158 |
 | [UI](#ui) | Screen responsibilities | UI-014 through UI-017 | Added in revision 4 |
 | [UI](#ui) | Dashboard tiles | UI-018 through UI-019 | Added in revision 5 |
@@ -341,11 +364,15 @@ The last column maps each ID in ascending order to its original line in the pre-
 | [WEEK](#week) | Weekly Rabbit | WEEK-001–WEEK-005 | 216, 218, 220, 222, 224 |
 | [DOT](#dot) | RabbitDot | DOT-001–DOT-003 | 232, 234, 236 |
 | [REM](#rem) | Rabbit Reminder | REM-001–REM-004 | 244, 246, 248, 250 |
+| [REM](#rem) | Delivery scheduling | REM-005 | Revision 8 |
 | [ENV](#env) | Environment and portability | ENV-001–ENV-005 | 257, 258, 259, 260, 261 |
 | [LOCAL](#local) | Localhost | LOCAL-001–LOCAL-004 | 265, 266, 267, 268 |
 | [HOST](#host) | Hosted server | HOST-001–HOST-003 | 272, 273, 274 |
 | [DEV](#dev) | Implementation | DEV-001–DEV-008 | 280, 282, 284, 286, 288, 290, 292, 294 |
+| [DEV](#dev) | Engineering review and resource use | DEV-009 through DEV-017 | Revisions 7 through 9 |
 | [TEST](#test) | Verification | TEST-001–TEST-005 | 298, 299, 300, 301, 302 |
+| [TEST] | Session continuity | TEST-006 through TEST-007 | Revision 10 |
+| [TEST](#test) | Engineering safeguards | TEST-008 through TEST-013 | Revision 11 |
 | [PRIV](#priv) | Commercial and privacy changes | PRIV-001–PRIV-007 | 308, 310, 312, 314, 316, 318, 320 |
 | [REL](#rel) | Deployment and release | REL-001–REL-014 | 325, 327, 329, 331, 333, 335, 337, 339, 340, 341, 342, 343, 344, 345 |
 
@@ -369,5 +396,11 @@ The last column maps each ID in ascending order to its original line in the pre-
 | 2026-12-15 | 4 | Separate logging, setup, history and progress. |
 | 2026-12-15 | 5 | Share RabbitFood tile styling and require explicit Gym Rabbit saves. |
 | 2026-12-15 | 6 | Clarify PLAT-010 through PLAT-012 for visible actions and server confirmation. |
+| 2026-12-18 | 7 | Require all nine engineering checks and assess recurring costs and idle resource use. |
+| 2026-12-18 | 8 | Add resource regression checks and deadline-based reminder delivery. |
+| 2026-12-18 | 9 | Require measured costs, indexed history, concurrent claims and performance budgets. |
+| 2026-12-18 | 10 | Cover idle return, concurrent renewal and recovery after interruptions. |
+| 2026-12-18 | 11 | Enforce PostgreSQL isolation, a single release suite and reuse checks. |
+| 2026-12-18 | 12 | Report every code change and its verification to the user. |
 
 Pre-edit AGENTS.md SHA-256: `48FC0068830828AC1BD3934B5FC17CCC640531FF756E65B8F17AFEF155E81957`.

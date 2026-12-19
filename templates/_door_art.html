@@ -1,67 +1,44 @@
-{% macro pip(calm) %}
+<section class="intro">
+  <h2>Your daily life, <span>organized.</span></h2>
+  <p>Track your time, goals, meals, workouts and reminders in one place.</p>
+  <svg viewBox="0 0 460 254" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="222" cy="230" rx="203" ry="14" fill="#efdccc"/>
+    <g stroke="#492f40" stroke-width="3">
+      <rect x="117" y="23" width="303" height="206" rx="22" fill="#fffdfa"/>
+      <path d="M119 60H418" stroke="#eadbd4"/>
+      <path d="M142 42h1m12 0h1m12 0h1" stroke-width="7" stroke="#ef9276"/>
+      <rect x="140" y="78" width="110" height="130" rx="16" fill="#d5eee4" stroke="none"/>
+      <circle cx="195" cy="139" r="36" stroke="white" stroke-width="9"/>
+      <path d="M195 103a36 36 0 1 1-32 52" stroke="#27786b" stroke-width="9"/>
+      <path d="M195 121v18l13 8" stroke-width="4"/>
+      <rect x="269" y="78" width="129" height="56" rx="13" fill="#ffe3ce" stroke="none"/>
+      <circle cx="294" cy="106" r="12" fill="#fff9ed"/>
+      <path d="M289 106l4 4 7-9M320 101h55m-55 12h34"/>
+      <rect x="269" y="152" width="129" height="56" rx="13" fill="#eee3f8" stroke="none"/>
+      <path d="M282 186q5-4 4-11a9 9 0 0 1 18 0q0 7 4 11zM293 191h4M320 175h55m-55 12h39"/>
+    </g>
+    <g transform="translate(86 160) scale(.83)">
 <g stroke="#482c3b" stroke-width="4" fill="#fffaf0" stroke-linecap="round" stroke-linejoin="round">
   <circle cx="-48" cy="62" r="17"/>
   <path d="M-34 15Q-85 99 0 85Q66 84 32 15Z"/>
   <path fill="#f67d64" d="M-36 25l-45 8 14 9-12 16q41-6 53-24M-42 19q45 15 82-2v15q-29 21-79 4Z"/>
-  <g transform="rotate({{ -9 if calm else 9 }})">
+  <g transform="rotate(-9)">
     <path d="M-33-41C-71-148-9-144-7-55M8-53C26-136 98-52 57-42Q46-40 35-67L31-39"/>
     <path d="M-31-94l10 34m47-9q8-13 24 3" stroke="#f8acaa" stroke-width="10" fill="none"/>
     <path d="M-53-18Q-49-62 2-59Q47-61 54-21C82 50-81 49-53-18Z"/>
     <g fill="#ffb7a3" stroke="none"><ellipse cx="-30" cy="5" rx="11" ry="6"/><ellipse cx="39" cy="3" rx="10" ry="6"/></g>
     <path fill="#a44852" stroke="none" d="M-2-6Q5-10 12-6L5 1Z"/>
-    {% if calm %}
+
     <path d="M-22-9q6-11 14-2m28-1q6-11 12-2M-3 4q9 13 18-1" fill="none"/>
-    {% else %}
-    <path d="M-29-24l12-6m36 1 12 6M0 9q6-7 13 0" fill="none"/>
-    <circle cx="-15" cy="-13" r="3" fill="#482c3b"/><circle cx="26" cy="-13" r="3" fill="#482c3b"/>
-    {% endif %}
+
   </g>
-  {% if calm %}
+
   <path d="M-33 50q13 23 31 4m20-7q10 14 20 4" fill="none"/>
   <path d="M-5 82Q14 42 28 66Q36 89 6 96M35 77Q56 41 66 60Q75 78 46 88"/>
-  {% else %}
-  <path d="M-38 42Q-75 28-62 4Q-45-8-43 19M32 51Q12 38 19 26Q31 14 43 36"/>
-  <ellipse cx="-27" cy="82" rx="20" ry="11"/><ellipse cx="26" cy="82" rx="20" ry="11"/>
-  {% endif %}
-</g>
-{% endmacro %}
-<svg class="story maze" viewBox="0 0 400 470" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
- <path fill="#ffe8ce" d="M21 288Q-3 186 102 146T245 90Q390 80 376 297L330 376H61Z"/>
- <g stroke="#b47865" stroke-width="24"><path id="maze-wall" d="M49 360v-82h50v42h51m-4-36v-60H72v-32h62m216 155V218h-61v50h23m-4 51h-59v-40"/></g>
- <use href="#maze-wall" transform="translate(0 -9)" stroke="#f4b596" stroke-width="24"/>
- <ellipse cx="201" cy="350" rx="96" ry="14" fill="#e4bc99"/>
 
- <g transform="translate(196 253)">{{pip(false)}}</g>
- <path id="front-wall" d="M29 403h100v-39h-29m95 48v-38h92v27h75v-36" stroke="#b47865" stroke-width="30"/>
- <use href="#front-wall" transform="translate(0 -13)" stroke="#ffc49d" stroke-width="30"/>
- <g stroke="#6c4051" stroke-width="4">
- <path d="M151 116C67 81 211 25 192 75S114 85 169 51S275 111 199 99 241 26 252 78Q253 91 232 106"/>
- <g transform="translate(73 111) rotate(-20)"><circle r="29" fill="#fb9076"/><circle r="21" fill="#fffaf0"/><path d="M0-13V0L11 5M-6-36H6"/></g>
- <g transform="translate(297 84) rotate(15)"><rect width="54" height="61" rx="4" fill="#ffdb78"/><path d="M13 19h29M13 31h20M13 43h24"/></g>
- <path d="M278 187c-1-25 42-21 27 0l-11 11m0 12v1M102 174l-9-15m24 10 2-14"/>
- </g>
-</svg>
-<svg class="story garden" viewBox="0 0 400 470" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round" fill="none">
- <circle cx="302" cy="107" r="44" fill="#ffda78"/>
- <path d="M302 45V30m46 35 14-13m1 55h18M256 65l-12-12" stroke="#f3a04a" stroke-width="6"/>
- <path fill="#d7ebce" d="M15 329Q6 226 96 241Q146 216 199 239Q371 61 385 330Z"/>
- <path fill="#a1d4a9" d="M7 356Q8 293 52 303Q48 259 98 292Q301 343 332 258Q385 189 392 349Q367 414 208 405Q6 407 7 356Z"/>
- <path fill="#ffe1a8" d="M355 276C350 331 52 318 90 406Q220 449 343 400C150 376 391 333 355 276Z"/>
- <ellipse cx="201" cy="365" rx="123" ry="17" fill="#cbad7a"/>
- <g stroke="#482c3b" stroke-width="4" fill="#9ed793">
- <path d="M110 316l-38-8q11 24 45 22m-1 5q-29 41 13 32l17-31m73 6q27 46 38 14l-10-26"/>
- <path d="M91 324q59 66 164 9C353 377 360 259 294 264Q257 263 247 307Z"/>
- <circle cx="309" cy="288" r="3" fill="#482c3b"/>
- <path d="M311 305q8 10 23 0" fill="none"/>
- <path d="M87 322C108 204 237 211 262 323Z" fill="#4fa78a"/>
- <path d="M128 321l20-41 49-6 24 47m-73-41-15-29m64 23 13-28" fill="none"/>
- <rect x="80" y="314" width="188" height="19" rx="10" fill="#f6d483"/>
- </g>
- <g transform="translate(176 168) rotate(-5)">{{pip(true)}}</g>
- <g stroke="#387f64" stroke-width="5">
- {% for x,y in [(44,332),(74,370),(363,345)] %}
- <g transform="translate({{x}} {{y}})"><path d="M0 22V0M0 17l-10-8"/><path stroke="#fffaf0" stroke-width="11" d="M-10 0h20M0-10v20"/><circle r="6" fill="#ffae56" stroke="none"/></g>
- {% endfor %}
- </g>
- <g transform="translate(39 138) rotate(-10)" stroke-width="4"><rect width="64" height="61" rx="11" fill="#fffaf0" stroke="#482c3b"/><path d="M15 30l12 12 24-26" stroke="#459779" stroke-width="8"/></g>
-</svg>
+</g>
+
+      <path d="M29 45Q48 43 64 20Q79 4 87 20Q95 36 47 65" fill="#fffaf0" stroke="#482c3b" stroke-width="4"/>
+    </g>
+  </svg>
+</section>

@@ -45,7 +45,7 @@ npm ci
 npm run build:neon-auth
 ```
 
-Create a private `.env` file. Generate two independent keys by running `python -c "import secrets; print(secrets.token_hex(48))"` twice. Replace both placeholders before starting.
+Create a private `.env` file. Generate two independent keys by running `python -c "import secrets; print(secrets.token_hex(48))"` twice. Generate a third key for consent with `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`. Replace all placeholders before starting. See [recovery and monitoring](docs/operations.md) before upgrading existing storage.
 
 ```dotenv
 BASE_URL=http://127.0.0.1:5250
@@ -53,12 +53,13 @@ PORT=5250
 COOKIE_SECURE=0
 SECRET_KEY=<first-generated-key>
 JWT_SECRET_KEY=<second-generated-key>
+CONSENT_ENCRYPTION_KEY=<separate-Fernet-key>
 ENABLE_EMAIL=0
 NEON_AUTH_LINKING=0
 REMINDER_WORKER=0
 ```
 
-For a **new disposable local database only**, leave DATABASE_URL unset and run this once. It creates happi-local.db in the project folder.
+Use the writable local PostgreSQL restore for development. Set DATABASE_URL explicitly. Only run the following for an authorized empty disposable PostgreSQL database.
 
 ```sh
 python -B -c "import os; os.environ.update(INITIALIZE_DATABASE='1', REQUIRE_EXISTING_DATABASE='0'); import app"
@@ -81,17 +82,18 @@ Run `python -B app.py` and open [the sign-in page](http://127.0.0.1:5250/login).
 | Settings | Purpose |
 | --- | --- |
 | DATABASE_URL | PostgreSQL connection with the correct database, schema and TLS settings. Production uses Neon. |
+| CONSENT_ENCRYPTION_KEY | Required per environment. Keep an independent protected copy for recovery. |
 | SECRET_KEY, JWT_SECRET_KEY | Independent secrets for the application and signed tokens. Use distinct values in each environment. |
 | BASE_URL, PORT, COOKIE_SECURE | Public origin, listening port and HTTPS cookie protection. Use secure cookies in production. |
 | ENABLE_EMAIL, EMAIL_FROM, BREVO_API_KEY | Brevo verification, recovery and reminder delivery. Verify the sender and outbound IP permissions. |
 | NEON_AUTH_LINKING, NEON_AUTH_BASE_URL | Google authentication through Neon Auth. Configure the provider to allow the deployed origin and redirects. |
-| REMINDER_WORKER | Enable on one process only after verifying email delivery and retiring any duplicate scheduler. |
+| REMINDER_WORKER | Enable on every web worker that accepts reminder writes. Each schedules its local changes, reloads deadlines on startup and uses shared PostgreSQL row claims. Restart failed workers promptly. If an instance is removed without replacement, restart a survivor to rescan pending deadlines. Verify email delivery and retire duplicate schedulers first. |
 | ADMIN_EMAIL | The verified designated account also needs an explicit database grant and must select administrator mode. |
 | POLICY_OPERATOR, POLICY_CONTACT | Public operator name and monitored support address for terms and privacy requests. |
 
 ## Checks and deployment
 
-Run `python -B -m unittest discover -s tests -p test_platform.py` for isolated platform checks. They use temporary SQLite storage and simulated email. Verify live email and Google separately.
+Run `python -B -m unittest discover -s tests -p test_platform.py` for isolated platform checks. They use disposable PostgreSQL storage and simulated email. Verify live email and Google separately.
 
 Railway watches GitHub main. Before pushing, verify the target database and existing records. Keep the existing database guard enabled and initialization disabled. Never commit credentials, private exports or database files.
 
@@ -99,8 +101,13 @@ The Dockerfile builds browser assets with Node and runs Gunicorn as an unprivile
 
 ## Data and support
 
-Export each module separately before replacing data. Review the import preview and keep downloaded files private. Account deletion affects all four modules. For an error, record the support ID, approximate time and affected page. Never send passwords, tokens or private exports in a bug report.
+Export each module separately before replacing data. Review the import preview and keep downloaded files private. Account deletion affects all Happi Rabbit apps. For an error, record the support ID, approximate time and affected page. Never send passwords, tokens or private exports in a bug report.
 
 - [Authentication checks](docs/authentication.md)
 - [Providers, backups and rollback](docs/external-services.md)
 - [Known issues and fixes](docs/error-solutions.md)
+
+### Resource checks
+The release suite runs browser request budgets and database regression tests. Measure the idle and active workload, plan limits, current monthly bill and projected incremental cost before adding infrastructure. Record unknowns explicitly.
+
+New installations build the indexes in [006_resource_indexes.sql](migrations/006_resource_indexes.sql). For existing databases the owner must rehearse and apply this additive script separately with a verified backup and check query plans before scaling. Reverting application code leaves the indexes usable. No scheduled database polling is required when no deadlines exist.

@@ -1,13 +1,9 @@
 import unittest
 from datetime import UTC, datetime, timedelta
-import test_platform as platform
+import support as platform
 
 
-class Management(unittest.TestCase):
-    setUp = platform.Platform.setUp
-    register = platform.Platform.register
-    post = platform.Platform.post
-    rendered_fields = platform.Platform.rendered_fields
+class Management(platform.Case):
 
     def submit(self, path, action, **values):
         form = self.rendered_fields(path, action)

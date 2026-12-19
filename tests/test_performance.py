@@ -84,6 +84,29 @@ class Performance(Case):
             self.assertIsNone(delivery.next_delay())
         self.assertEqual(self.post("/profile/delete",current_password=PW,confirm_delete="1").status_code,303)
 
+    def test_start_reads_state_once_and_returns_inserted_values(self):
+        from sqlalchemy import event
+        from support import engine
+        self.register(self.email)
+        for fields in ({}, {"minutes": 5}):
+            statements = []
+
+            def capture(conn, cursor, statement, params, context, many):
+                statements.append(statement.lower())
+
+            event.listen(engine, "before_cursor_execute", capture)
+            try:
+                response = self.json_post("/start", color="blue", **fields)
+            finally:
+                event.remove(engine, "before_cursor_execute", capture)
+            self.assertEqual(response.status_code, 200)
+            reads = [sql for sql in statements if sql.startswith("select") and
+                     any(table in sql for table in ("timer_sessions", "countdowns", "color_maps"))]
+            self.assertEqual(len(reads), 1, reads)
+            stop = (dict(token=response.json["token"]) if fields else
+                    dict(color="blue", start_time=response.json["start_time"]))
+            self.assertEqual(self.json_post("/stop", **stop).status_code, 200)
+
     def test_simultaneous_timer_starts(self):
         from concurrent.futures import ThreadPoolExecutor
         from threading import Barrier

@@ -101,3 +101,9 @@ User requested baseline versus candidate tests for 1, 10 and 50 users, security 
 
 ### Concurrent timer ID allocation
 The approved multi-user test reproduced IntegrityError at timer start. Use existing PostgreSQL sequence defaults for starts and imports instead of competing MAX(id)+1 reads. Preserve existing timer rows, per-account locks and default IDs already occupied by legacy data. No schema changes.
+
+### Local timer performance
+User requested a local fix for the ten-user slowdown. Compare against bebdffb and b918828. Keep the per-account lock, conflict handling, transaction boundaries and response fields. Combine start checks and use the inserted values before commit to avoid a second checkout. Verify timer behavior and the unchanged PostgreSQL budgets locally.
+
+### Change-based GitHub Actions
+User requested test selection for general changes. At bebdffb the release job always runs the benchmark and full suite. Keep staging verification, source checks, the mandatory production-audit job, container checks and deployed verification. Select focused tests from the complete base-to-head diff. Shared, unrecognized or structural changes require full coverage. Test scope selection and fail-closed behavior locally.

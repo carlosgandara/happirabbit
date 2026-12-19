@@ -112,3 +112,13 @@ The disposable PostgreSQL comparison reproduced primary key IntegrityError respo
 ### 2026-12-18 Ten-user response budget exceeded locally, open
 
 Against b918828, median p95 was 113.66 ms versus 92.04 ms with a 110.45 ms budget. The report correctly failed. Baseline timer failures changed completed request counts. The exact latency cause remains unknown. Profile common successful routes and database waits under ten simultaneous users before release. Keep the threshold unchanged.
+
+### 2026-12-18 Staging bebdffb - Brevo IP rejection open
+
+Railway staging deployment 88451d0e-2b6b-4047-8ab0-66cd8dd6728f served the expected revision. The startup email probe reported Brevo HTTP 401 for 152.55.181.129. Status returned 503 with email false and identity and retention true. Registration and recovery delivery remain unverified. Authorize only the reported staging address and check the next hourly probe before email tests. Check the current egress IP after each instance replacement. Nine database counts matched before and after. No production change.
+
+### 2026-12-18 Timer start performance verified locally
+
+The ten-user trace found 14 of the 16 slowest requests opening a connection on timer start in one run. Pool queue time was negligible. Each successful start separately read countdown, stopwatch and activity state, then reloaded the expired object after commit. Combine the three reads under the same owner lock and capture the returned values before commit. Keep the regression test for both timer types. No pool size changes.
+
+Four alternating local batches per implementation, 300 requests each with zero failures, gave median timer start times of 103.22 ms for bebdffb and 83.15 ms locally. Median batch p95 across all routes was 82.57 and 81.01 ms respectively. Connection setup and timing variation remain. The original single regression cannot be attributed entirely to the repeated reads. All three release benchmark groups passed locally against b918828. No deployment.

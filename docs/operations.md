@@ -20,6 +20,12 @@ Gunicorn checks daily at startup and every 24 hours. Failed probes retry hourly.
 
 For a failure, check the deployed revision and Railway logs. Inspect Brevo authorization for email failures, the configured identity endpoint for signing-key failures and database access for maintenance failures. Retry after correction and retain the successful workflow URL. The mail probe omits recipients. Signing keys cannot prove Google login. Verify actual signup, verification delivery, reset, Google callback, mobile navigation, sign-out and persistence separately before release.
 
+## Change-based release checks
+
+The protected job compares the entire PR head against its base, including earlier commits. Check the Actions summary for selected modules. Known app changes run their mapped tests plus security, account isolation and item actions. The timer route file also owns account settings, so only timer endpoint bodies qualify for focused checks there. Timer, Gym, Food and Weekly backend changes run the PostgreSQL comparison. Shared code, unfamiliar paths, additions, removals, renames and workflow changes select the full suite.
+
+A successful production-audit job can supply the Python and benchmark results for identical head and base commits. A missing or unverifiable result runs the selected tests. Source, interface, staging revision, browser-resource, container and live deployment checks stay in place. On failure, inspect the first failed step and rerun failed jobs after resolving infrastructure issues. A code correction requires a new revision.
+
 ## Release performance comparison
 
 Run `python -B scripts/performance_report.py --base origin/main` from the project root using the application environment and local PostgreSQL tools. Use a trusted base revision. The protected job uses the PR base SHA after checking the staged revision. Its GitHub Actions summary shows the measurements. A missing measurement or exceeded budget fails the job.

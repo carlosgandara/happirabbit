@@ -712,40 +712,45 @@ def register(app):
 
         lock_activity_writes()
         now = datetime.utcnow()
-        countdown = owned(Countdown).first()
+        # Read all start conditions in one snapshot after taking the owner lock.
+        selected = active_colors().filter_by(color=color).with_entities(ColorMap.activity).limit(1)
+        countdown, running, activity = db.session.query(
+            Countdown, owned(TimerSession).exists(), selected.scalar_subquery()
+        ).select_from(User).outerjoin(Countdown, Countdown.owner_id == User.id).filter(
+            User.id == g.user_id
+        ).first()
         if countdown:
             if countdown.end_time > now or not finish_countdown(countdown, now):
                 return jsonify({"error": "A countdown is already running or waiting to be saved."}), 409
             db.session.flush()
-        if owned(TimerSession).first():
+        if running:
             return jsonify({"error": "A stopwatch is already running."}), 409
-
-        color_map = active_colors().filter_by(color=color).first()
-        if not color_map:
+        if activity is None:
             return jsonify({"error": "Choose one of your saved activities."}), 400
-        activity = color_map.activity
 
         if "minutes" in data:
             minutes = data["minutes"]
-            if type(minutes) is not int or not 1 <= minutes <= 60 or not color_map:
+            if type(minutes) is not int or not 1 <= minutes <= 60:
                 return jsonify({"error": "Choose an activity and a duration from 1 to 60 minutes."}), 400
             countdown = insert_timer(Countdown,
                 owner_id=g.user_id, token=uuid4().hex, color=color, activity=activity,
                 start_time=now, end_time=now + timedelta(minutes=minutes),
             )
+            result = countdown_status(countdown)
             db.session.commit()
-            return jsonify(countdown_status(countdown))
+            return jsonify(result)
 
         # Create new session
         session = insert_timer(TimerSession, owner_id=g.user_id, color=color, activity=activity)
-        db.session.commit()
-
-        return jsonify({
+        # Commit expires ORM objects. Capture RETURNING values before that happens.
+        result = {
             "success": True,
             "start_time": session.start_time.isoformat(),
             "color": session.color,
             "activity": session.activity
-        })
+        }
+        db.session.commit()
+        return jsonify(result)
 
     @app.route("/stop", methods=["POST"])
     def stop_timer():

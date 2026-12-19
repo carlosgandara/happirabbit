@@ -23,7 +23,7 @@ PRs, tests and incident logs can cite a single rule, for example `DB-006`. IDs s
 - <a id="work-010"></a>**WORK-010** Agents MUST get explicit approval for extra features, steps, dependencies, services or release gates.
 - <a id="work-011"></a>**WORK-011** Agents MUST keep unrelated work out of the change.
 - <a id="work-012"></a>**WORK-012** After every code change, agents MUST immediately tell the user which files changed, what changed, why, and which environments were affected.
-- <a id="work-013"></a>**WORK-013** Agents MUST report which checks passed, failed or remain unverified and disclose any unintended changes.
+- <a id="work-013"></a>**WORK-013** Agents MUST report which checks passed, failed or remain unverified and disclose any unintended changes. Agents MUST explain results in plain language, including what changed, what it means for the user and what remains unverified.
 
 <a id="plat"></a>
 ## PLAT — Platform
@@ -309,7 +309,7 @@ Select the checks for the current task before starting. Development scope is def
 - <a id="test-007"></a>**TEST-007** Agents MUST reproduce reported failures and keep automated tests for the original trigger, recovery and rejected invalid requests.
 - <a id="test-008"></a>**TEST-008** Application storage MUST use PostgreSQL in development, tests, staging and production, with SQLite reserved for portable import and export files.
 - <a id="test-009"></a>**TEST-009** Tests MUST start disposable PostgreSQL and stop on setup failure without falling back to another database.
-- <a id="test-010"></a>**TEST-010** Agents MUST run only affected checks during edits and reserve one full PostgreSQL suite per release candidate for the existing final release workflow.
+- <a id="test-010"></a>**TEST-010** Agents MUST run affected checks during edits and use the release workflow to select affected tests or one full PostgreSQL suite for shared or uncertain changes.
 - <a id="test-011"></a>**TEST-011** The source audit MUST reject duplicate full suites, SQLite application storage in CI and missing resource checks.
 - <a id="test-012"></a>**TEST-012** Before adding a dependency or parallel implementation, agents MUST document the existing alternative, why reuse fails and the user's approval in APPROVED-DIFFERENCES.md.
 - <a id="test-013"></a>**TEST-013** Agents MUST preserve the shared architecture and enforce measured resource budgets under DEV-008 through DEV-017.
@@ -337,7 +337,7 @@ Select the checks for the current task before starting. Development scope is def
 - <a id="rel-007"></a>**REL-007** Agents MUST NOT push directly to main or upload production through the Railway CLI.
 - <a id="rel-008"></a>**REL-008** For authentication changes and final releases, agents MUST follow [AUTH-P2](#auth-p2).
 - <a id="rel-009"></a>**REL-009** Agents MUST start a final release only on an explicit “final release” command for the current work.
-- <a id="rel-010"></a>**REL-010** A final release MUST include reference review, full automated checks, production deployment and live workflow verification.
+- <a id="rel-010"></a>**REL-010** A final release MUST include reference review, all checks selected under TEST-010, production deployment and live workflow verification.
 - <a id="rel-011"></a>**REL-011** Agents MUST record an independent review against each non-cosmetic final candidate and repeat it if the candidate changes.
 - <a id="rel-012"></a>**REL-012** Agents MUST NOT bypass required checks.
 - <a id="rel-013"></a>**REL-013** After deployment, agents MUST verify the target environment, revision, affected workflows and [data integrity](#db).
@@ -350,7 +350,7 @@ The last column maps each ID in ascending order to its original line in the pre-
 
 | Area | System | Rule IDs | Original lines in ID order |
 | --- | --- | --- | --- |
-| [WORK](#work) | Working rules | WORK-001–WORK-013 | Revision 12 |
+| [WORK](#work) | Working rules | WORK-001–WORK-013 | Revision 14 |
 | [PLAT](#plat) | Platform | PLAT-001–PLAT-009 | 29, 31, 33, 35, 37, 39, 41, 42, 43 |
 | [PLAT](#plat) | Item management | PLAT-010 through PLAT-012 | Added in revision 3 |
 | [DB](#db) | Database | DB-001–DB-042 | 51, 52, 53, 54, 55, 59, 60, 61, 62, 63, 64, 65, 66, 67, 71, 72, 73, 74, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 104, 105, 106, 107 |
@@ -407,5 +407,7 @@ The last column maps each ID in ascending order to its original line in the pre-
 | 2026-12-18 | 11 | Enforce PostgreSQL isolation, a single release suite and reuse checks. |
 | 2026-12-18 | 12 | Report every code change and its verification to the user. |
 | 2026-12-18 | 13 | Reuse one authorized account throughout each lifecycle test. |
+| 2026-12-18 | 14 | Explain results in plain language. |
+| 2026-12-18 | 15 | Select release checks from the complete change. |
 
 Pre-edit AGENTS.md SHA-256: `48FC0068830828AC1BD3934B5FC17CCC640531FF756E65B8F17AFEF155E81957`.

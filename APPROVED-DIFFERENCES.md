@@ -133,3 +133,5 @@ Rabbit Insights: approved one-tap sidebar dashboard with rabbit artwork, daily r
 Rabbit Insights revision requested by user: move after Gym Rabbit and replace the four cards with only Time & dots, grouped by activity for the local day. Keep existing journals, timer state and login unchanged.
 
 Release integrity check for the approved timer workflow: preserve same-account event links across RabbitDot restore and use the same dot completion on background countdown expiry. No new controls.
+
+RabbitDot hourly rates. Use the linked timer duration, allow a session override at Finish and preserve the default for the next linked stop.

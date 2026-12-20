@@ -84,7 +84,17 @@ if (checklist) {
     const form = checklist.querySelector('form');
     const boxes = [...form.querySelectorAll('[name=checked]')];
     const alertBox = form.querySelector('[role=alert]');
+    const rate = form.elements.namedItem('rate');
+    if (rate) {
+        const total = document.getElementById('dot-earned');
+        rate.addEventListener('input', () => {
+            const cents = Math.round(rate.valueAsNumber * 100);
+            const earned = Math.round(cents * Number(rate.dataset.seconds) / 3600);
+            total.textContent = rate.validity.valid ? '$' + (earned / 100).toFixed(2) : '—';
+        });
+    }
     const count = () => {
+        if (!boxes.length) return;
         form.querySelector('output').textContent =
             boxes.filter(box => box.checked).length + ' of ' + boxes.length + ' items';
     };
@@ -99,7 +109,7 @@ if (checklist) {
             alertBox.textContent = '';
         }).catch(() => { alertBox.textContent = 'Checks not saved. Try again before closing.'; });
     }
-    form.addEventListener('change',saveDraft);
+    boxes.forEach(box => box.addEventListener('change',saveDraft));
     async function closeList() {
         await saving;
         if (alertBox.textContent) return;

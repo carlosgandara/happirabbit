@@ -27,7 +27,7 @@ def dots():
             lock(db)
             manage(db)
             return redirect("/dots/dots", 303)
-        rows = db.execute("SELECT d.*,c.items FROM dots d LEFT JOIN dot_checklists c ON c.dot=d.id WHERE owner=? ORDER BY archived,id", (context.uid,)).fetchall()
+        rows = db.execute("SELECT d.*,c.items,r.cents FROM dots d LEFT JOIN dot_checklists c ON c.dot=d.id LEFT JOIN dot_rates r ON r.dot=d.id WHERE owner=? ORDER BY archived,id", (context.uid,)).fetchall()
     for row in rows:
         row["items"] = json.loads(row["items"] or "[]")
     return render_template("dots/dots.html", dots=rows, colors=COLORS, mode="Dots")
@@ -118,7 +118,8 @@ def home():
             page = request.args.get("page", 1, type=int)
             if not 1 <= page <= 100000:
                 abort(400)
-            rows = db.execute("""SELECT e.id,e.occurred,d.name,d.color,x.completed,x.duration FROM events e
+            rows = db.execute("""SELECT e.id,e.occurred,d.name,d.color,x.completed,x.duration,r.cents,r.earned FROM events e
+                LEFT JOIN dot_earnings r ON r.event=e.id
                 LEFT JOIN dot_event_details x ON x.event=e.id
                 JOIN dots d ON d.id=e.dot WHERE d.owner=? AND e.occurred>=? AND e.occurred<?
                 ORDER BY e.occurred DESC,e.id DESC LIMIT 51 OFFSET ?""", (*bounds,(page-1)*50)).fetchall()

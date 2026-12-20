@@ -1,6 +1,8 @@
 """Reusable per-dot lists. A stopped session stays pending until Finish."""
 import json
 import secrets
+import re
+from decimal import Decimal
 from datetime import UTC
 from flask import abort, g, request, session
 from models import db as orm, Countdown, TimerSession
@@ -15,7 +17,25 @@ def items_from_form():
     return list(dict.fromkeys(values))
 
 
+def hourly_rate(value):
+    if not re.fullmatch(r"[0-9]{1,6}(?:[.][0-9]{1,2})?", value):
+        abort(400,"Enter an hourly rate from $0 to $999,999.99 with up to two decimal places.")
+    return int(Decimal(value)*100)
+
+
 def configure(db, dot, creating=False):
+    if "rate" in request.form:
+        value = request.form["rate"].strip()
+        cents = hourly_rate(value) if value else None
+        pending = db.execute("""SELECT r.cents FROM dot_checklists c LEFT JOIN dot_rates r ON r.dot=c.dot
+                                WHERE c.dot=? AND c.stopped IS NOT NULL""",(dot,)).fetchone()
+        if pending and pending["cents"] != cents:
+            abort(409,"Finish the stopped session before changing the default rate.")
+        if cents is None:
+            db.execute("DELETE FROM dot_rates WHERE dot=?",(dot,))
+        else:
+            db.execute("""INSERT INTO dot_rates(dot,cents) VALUES(?,?)
+                          ON CONFLICT(dot) DO UPDATE SET cents=excluded.cents""",(dot,cents))
     items = items_from_form()
     if not creating:
         if "item" not in request.form:
@@ -88,14 +108,19 @@ def stopped_from_timer(timer, log):
 
 
 def complete_dot(db,dot,row,receipt,stamp,duration,log_id):
-    if row["cycle"]:
-        if duration is not None:
-            db.execute("UPDATE dot_checklists SET stopped=?,duration=?,cycle=? WHERE dot=?",
-                       (stamp,duration,receipt,dot))
-            db.execute("INSERT INTO timer_dots(pending,log_id) VALUES(?,?)",(dot,log_id))
-        return dot
-    record(db,dot,row["name"],receipt,stamp,[],duration,log_id)
-    return None
+    # Rate-only sessions use the same pending state until Finish.
+    if duration is not None and not row["cycle"] and db.execute(
+            "SELECT 1 FROM dot_rates WHERE dot=?", (dot,)).fetchone():
+        db.execute("INSERT INTO dot_checklists(dot,items,checked,cycle) VALUES(?,'[]','[]',?)",
+                   (dot,receipt))
+    elif not row["cycle"]:
+        record(db,dot,row["name"],receipt,stamp,[],duration,log_id)
+        return None
+    if duration is not None:
+        db.execute("UPDATE dot_checklists SET stopped=?,duration=?,cycle=? WHERE dot=?",
+                   (stamp,duration,receipt,dot))
+        db.execute("INSERT INTO timer_dots(pending,log_id) VALUES(?,?)",(dot,log_id))
+    return dot
 
 
 def record(db,dot,name,key,stamp,checked,duration,log_id=None):
@@ -120,7 +145,8 @@ def record(db,dot,name,key,stamp,checked,duration,log_id=None):
 
 
 def current(db,dot):
-    row = db.execute("""SELECT c.*,d.name FROM dot_checklists c JOIN dots d ON d.id=c.dot
+    row = db.execute("""SELECT c.*,d.name,r.cents FROM dot_checklists c JOIN dots d ON d.id=c.dot
+        LEFT JOIN dot_rates r ON r.dot=c.dot AND c.stopped IS NOT NULL
         WHERE d.owner=? AND d.archived=0 AND c.dot=?""",(g.uid,dot)).fetchone()
     if not row:
         abort(404)
@@ -139,8 +165,16 @@ def update(db,now,finish):
         db.execute("UPDATE dot_checklists SET checked=? WHERE dot=?",(json.dumps(checked),row["dot"]))
         return
     stamp = row["stopped"] or int(now.timestamp()*1000)
-    if not record(db,row["dot"],row["name"],row["cycle"],stamp,checked,row["duration"]):
+    cents = hourly_rate(request.form.get("rate","").strip()) if row["cents"] is not None else None
+    event = record(db,row["dot"],row["name"],row["cycle"],stamp,checked,row["duration"])
+    if not event:
         abort(409)
+    if cents is not None:
+        earned = (row["duration"] * cents + 1800) // 3600
+        db.execute("INSERT INTO dot_earnings(event,cents,earned) VALUES(?,?,?)",(event[0],cents,earned))
+    if not row["items"]:
+        db.execute("DELETE FROM dot_checklists WHERE dot=?",(row["dot"],))
+        return
     db.execute("""UPDATE dot_checklists SET checked='[]',cycle=?,stopped=NULL,duration=NULL
                   WHERE dot=?""",(secrets.token_hex(16),row["dot"]))
 

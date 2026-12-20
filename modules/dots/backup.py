@@ -21,10 +21,10 @@ def signature(data):
 
 
 def snapshot(db):
-    dots = db.execute("SELECT id,name,color,archived,c.items FROM dots LEFT JOIN dot_checklists c ON c.dot=dots.id WHERE owner=? ORDER BY id LIMIT ?",
+    dots = db.execute("SELECT id,name,color,archived,NULLIF(c.items,'[]'),r.cents FROM dots LEFT JOIN dot_checklists c ON c.dot=dots.id LEFT JOIN dot_rates r ON r.dot=dots.id WHERE owner=? ORDER BY id LIMIT ?",
                       (g.uid,LIMIT+1)).fetchall()
-    logs = db.execute("""SELECT e.dot,e.occurred,x.completed,x.duration,t.log_id,t.stopwatch,t.countdown
-                      FROM events e LEFT JOIN dot_event_details x ON x.event=e.id
+    logs = db.execute("""SELECT e.dot,e.occurred,x.completed,x.duration,t.log_id,t.stopwatch,t.countdown,r.cents,r.earned
+                      FROM events e LEFT JOIN dot_earnings r ON r.event=e.id LEFT JOIN dot_event_details x ON x.event=e.id
                       LEFT JOIN timer_dots t ON t.event=e.id JOIN dots d ON e.dot=d.id
                       WHERE d.owner=? ORDER BY e.id LIMIT ?""",(g.uid,LIMIT+1)).fetchall()
     if len(dots)>LIMIT or len(logs)>LIMIT:
@@ -120,6 +120,8 @@ def replace_dates(db, dots, logs, existing, matching):
             if items and items[0]:
                 db.execute("INSERT INTO dot_checklists(dot,items,checked,cycle) VALUES(?,?,'[]',?)",
                            (by_name[key],items[0],secrets.token_hex(16)))
+            if len(items)>1 and items[1] is not None:
+                db.execute("INSERT INTO dot_rates(dot,cents) VALUES(?,?)",(by_name[key],items[1]))
         ids[old] = by_name[key]
     for old,stamp,*detail in logs:
         event = db.execute("INSERT INTO events(dot,occurred,receipt) VALUES(?,?,?) RETURNING id",
@@ -127,6 +129,9 @@ def replace_dates(db, dots, logs, existing, matching):
         if detail and detail[0] is not None:
             db.execute("INSERT INTO dot_event_details(event,completed,duration) VALUES(?,?,?)",
                        (event,*detail[:2]))
+            if len(detail)>=7 and detail[5] is not None:
+                db.execute("INSERT INTO dot_earnings(event,cents,earned) VALUES(?,?,?)",
+                           (event,*detail[5:7]))
         # Older signed snapshots lack links. Never recreate removed timers.
         for field,table,key in zip(("log_id","stopwatch","countdown"),
                                    ("logs","timer_sessions","countdowns"),detail[2:]):

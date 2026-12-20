@@ -156,3 +156,5 @@ Release integrity check for the approved timer workflow: preserve same-account e
 ### 0.2.3 release comparison
 
 Production 280e01b and its second parent ba931a0 have identical trees. Independent review approved b0924f4 against 280e01b after timer restore, countdown and empty-write corrections. Run 50572059425 passed performance comparison. Staging verified email delivery, recovery, timer and linked dot persistence across sign-out, deployment and returning login. The merge brings the production parent into the release branch. Repeat protected verification on the merge revision.
+
+RabbitDot hourly rates. Compared the tap and timer stop paths at f9c13df. Both use complete_dot and the existing pending checklist transaction. Ordinary taps retain their original behavior.

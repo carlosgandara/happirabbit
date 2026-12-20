@@ -14,28 +14,41 @@ body:has(>.hr-rail){--rail-width:68px;margin-left:var(--rail-width)}
 .hr-rail .hr-item span{display:none;font:600 14px Arial,sans-serif;white-space:nowrap}
 @media(hover:hover){.hr-rail .hr-item:is(:hover,:focus-visible) span{display:block;position:absolute;left:55px;padding:9px 13px;background:#392439;color:white;border-radius:9px;box-shadow:0 4px 15px #39243920;pointer-events:none}}
 .hr-home{background:#fff6ec;margin:0}
-.suite.hr-home{width:min(940px,90%);margin:auto;padding:clamp(36px,9vh,110px) 0}
+.suite.hr-home{width:min(1100px,94%);margin:auto;padding:20px 0 36px}
 .hr-heading,.hr-open,.hr-tabs{display:flex;align-items:center;gap:16px}
-.hr-heading{margin-bottom:36px}
-.hr-heading svg{width:78px;height:78px}
-.hr-heading h1{font-size:clamp(30px,4vw,44px);letter-spacing:-1.7px;line-height:1.15;margin:0}
-.hr-home p{margin:6px 0 0;color:#725e70}
-.hr-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
-.hr-cards article{background:white;border:1px solid #ebdfd7;border-radius:22px;padding:26px;box-shadow:0 3px 0 #39243909}
+.hr-heading{
+  aspect-ratio:3.85;border-radius:24px;padding:0 4%;margin-bottom:18px;
+  background:linear-gradient(90deg,#fff5df99 25%,transparent 56%),url("../home-kindness.jpg") center 33%/cover;
+}
+.hr-heading>div{width:50%}
+.suite.hr-home .hr-heading h1{font-size:clamp(33px,5vw,58px);line-height:1.06;margin:0}
+.suite.hr-home .hr-heading p{font:italic clamp(18px,2vw,26px)/1.2 Georgia,serif;color:#69203b;margin:10px 0 0;text-wrap:balance}
+.hr-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.hr-cards article{
+  position:relative;padding:18px 18px 14px 105px;background:#fffdfa;border:1px solid #ebdfd7;
+  border-radius:20px;box-shadow:0 3px 8px #732a1410;
+}
 .hr-home a{color:inherit;text-decoration:none}
-.hr-open{font-weight:bold;font-size:23px;letter-spacing:-.7px;gap:12px}
-.hr-open img{flex:none;background:var(--tint);padding:6px;border-radius:18px}
+.hr-open{font-weight:bold;font-size:23px;gap:8px}
+.hr-open img{position:absolute;left:16px;top:18px;background:var(--tint);padding:8px;border-radius:18px;width:72px;height:72px}
 .hr-open b{margin-left:auto;color:#806e80;font-size:20px}
 .hr-open:hover b{color:#392439}
-.hr-cards p{margin:16px 0 24px}
-.hr-tabs{border-top:1px solid #f2e8e4;gap:4px 15px;padding-top:12px;flex-wrap:wrap}
-.hr-tabs a{padding:6px 0;font-size:14px;font-weight:bold}
+.hr-cards p{margin:3px 0 8px;color:#654b51;font-size:15px}
+.hr-tabs{border-top:1px solid #f2e8e4;gap:2px 14px;padding-top:5px;flex-wrap:wrap}
+.hr-tabs a{padding:5px 0;font-size:14px;font-weight:bold;color:#70213c}
 .hr-tabs a:hover,.hr-open:hover{text-decoration:underline;text-underline-offset:4px}
-@media(max-width:930px){.hr-cards{grid-template-columns:1fr}}
+@media(max-width:960px){.hr-cards{grid-template-columns:1fr}}
+@media(max-width:620px){
+ .suite.hr-home{padding-top:12px}
+ .hr-heading{aspect-ratio:auto;display:block;background:#fff3dd;overflow:hidden;text-align:center}
+ .hr-heading::before{content:"";display:block;margin:0 -5%;height:clamp(126px,38vw,190px);background:url("../home-kindness.jpg") right 32%/155% auto no-repeat}
+ .hr-heading>div{width:100%;padding:12px 0 16px}
+ .suite.hr-home .hr-heading p{margin-top:4px;font-size:17px}
+}
 @media(max-width:760px),(max-height:560px){
  body:has(>.hr-rail){--rail-width:52px}
  .hr-cards article{padding:19px}
- .hr-heading svg{width:54px;height:54px}
+ .hr-open img{position:static;flex:none;width:46px;height:46px;padding:5px;border-radius:12px}
  .hr-open{font-size:20px}
 }
 @media print{body:has(>.hr-rail){margin:0}.hr-rail{display:none!important}}
@@ -100,3 +113,36 @@ dialog.item-confirm{width:min(400px,90vw);margin:auto;padding:22px;border:1px so
 .item-confirm .item-actions{justify-content:space-between}
 .item-confirm button,.activity-toggle{border:0;background:#f5eef4;color:#482c49;border-radius:12px;font:bold 15px Arial;padding:12px;cursor:pointer}
 .item-confirm button.item-danger{background:#a0263f;color:white}
+
+/* Four panoramas per sheet, with the same framing at every screen size. */
+.garden-strip {
+  width:100%;aspect-ratio:4.04;border-radius:20px;
+  background:url("../garden-days.jpg") center var(--scene,0.15%) / 100% 403% no-repeat;
+}
+.garden-dots,.garden-gym {--scene:33.4%}
+.garden-reminders,.garden-insights {--scene:66.6%}
+.garden-food,.garden-timer {--scene:99.9%}
+.garden-forgetful,.garden-gym,.garden-insights,.garden-timer {background-image:url("../garden-time.jpg")}
+.rabbit-idle .rabbit-scene {width:min(100%,720px)}
+.rabbit-page-heading .garden-strip,.account-mascot .garden-strip {aspect-ratio:2;background-size:201% 403%;border-radius:14px}
+@media screen {
+  body:has(>.hr-rail),.suite.hr-home {background:#fff8ed}
+  .hr-rail,body:has(>.hr-rail)>:is(.nav,header) {background:#fffcf5;border-color:#efddcb}
+  body:has(>.hr-rail) :is(.brand,h1,.hr-open) {color:#70213c;font-family:Georgia,serif;letter-spacing:-.03em}
+  body:has(>.hr-rail) .brand {font-weight:700}
+  body:has(>.hr-rail) .nav a {color:#70213c}
+  body:has(>.hr-rail) .hero h1 {font-size:clamp(23px,3vw,32px);line-height:1.15;margin:10px 0}
+  .hero #timer-mode {background:#711e40;color:white;border:0;border-radius:22px;padding:8px 24px}
+  main>.garden-strip {margin:0 auto 16px;max-width:660px}
+  .insights .garden-strip+header {background:none;border:none;padding:12px 0 0;border-radius:0}
+  .insights .garden-strip+header::before,.insights .garden-strip+header::after {display:none}
+  .insights .garden-strip+header h1 {font-size:clamp(26px,3vw,36px)}
+}
+@media(max-width:600px) {
+  .garden-strip {border-radius:14px}
+  .rabbit-idle .garden-strip,main>.garden-strip,.insights .garden-strip {aspect-ratio:3.1;background-size:130% 403%}
+  .container:has(.rabbit-idle) {margin-top:14px}
+  .hero:has(.rabbit-idle) {margin-bottom:16px}
+  .color-grid.compact .color-square {min-width:0;width:100%;overflow-wrap:anywhere}
+}
+@media print {.garden-strip {display:none}}

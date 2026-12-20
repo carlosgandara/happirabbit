@@ -1,27 +1,64 @@
 body {background:#fff7ec;min-height:100svh}
-.nav {justify-content:flex-start;background:none;border:0;padding:24px 0;width:min(1000px,90%);margin:auto}
-.nav .brand {font-size:25px;letter-spacing:-1px}
-.nav .brand img {width:42px}
-.door-scene {display:grid;grid-template-columns:1.15fr 1fr;align-items:center;gap:7%;width:min(1000px,90%);margin:clamp(24px,7vh,90px) auto 38px}
-.intro h2 {font:700 clamp(42px,5vw,66px)/1.04 Georgia,serif;letter-spacing:-.045em;margin:0;color:#422838}
-.intro span {color:#9a3e57;display:block}
-.intro p {font-size:clamp(17px,1.6vw,20px);line-height:1.5;color:#604854;max-width:400px;margin:18px 0}
-.intro svg {display:block;width:95%;max-width:425px}
-.door-scene .rabbit-account {width:100%;max-width:440px;margin:0;padding:clamp(22px,3vw,40px);border:1px solid #ecdcd1;border-radius:24px;background:#fff;box-shadow:0 16px 46px #67312110;box-sizing:border-box}
-.rabbit-account h1 {font-size:32px;letter-spacing:-1px;margin:0 0 22px}
-.account-form {gap:9px;grid-template-columns:minmax(0,1fr)}
-.account-form input {width:100%;border-color:#bdada5;min-height:45px;box-sizing:border-box;font-size:16px}
+.nav {display:none}
+.door-scene {
+  position:relative;isolation:isolate;display:grid;place-items:center;
+  min-height:calc(100svh - 102px);padding:30px 0;box-sizing:border-box;
+}
+.intro {position:absolute;inset:0;width:100%;height:100%;overflow:hidden;pointer-events:none;z-index:-1}
+.door-scene .rabbit-account {
+  width:clamp(350px,35vw,460px);margin:0;padding:clamp(24px,2.6vw,38px);
+  border:1px solid #f4deca;border-radius:32px;background:#fff9ef;
+  box-shadow:0 8px 36px #47200726;box-sizing:border-box;color:#621b3c;text-align:left;
+}
+.door-scene .rabbit-account h1 {text-align:center;font:bold clamp(38px,3.7vw,52px)/1.08 Georgia,serif;letter-spacing:-.05em;margin:0;color:#621b3c}
+.door-scene .login-slogan {text-align:center;color:#621b3c;font:italic clamp(20px,1.7vw,25px)/1.25 Georgia,serif;margin:12px 0 20px}
+.account-form {gap:8px;grid-template-columns:minmax(0,1fr)}
+.account-form label {font-size:15px;color:#621b3c}
+.account-form input {width:100%;border:1px solid #bb9da8;border-radius:13px;min-height:48px;box-sizing:border-box;font-size:16px;background:white}
 .rabbit-account :focus-visible {outline:3px solid #236962;outline-offset:2px}
-.account-form button {min-height:46px;font:bold 16px Arial;cursor:pointer}
-.account-links {font-size:14px;gap:8px 16px}
-.policy-footer {font-size:14px;padding:12px}
-@media(max-width:760px){
- .nav {justify-content:center;padding:14px 0}
- .door-scene {grid-template-columns:100%;justify-items:center;margin:8px auto 12px;gap:18px}
- .intro {text-align:center;max-width:420px}
- .intro h2 {font-size:clamp(26px,7vw,34px)}
- .intro span {display:inline}
- .intro p {font-size:16px;line-height:1.35;margin:10px auto 0}
- .intro svg {width:156px;margin:8px auto 0}
- .rabbit-account h1 {font-size:25px;margin-bottom:14px}
+.account-form button.countdown-start {margin-top:10px;min-height:52px;font:bold 19px Arial;cursor:pointer;background:#681d40;border-radius:14px;color:white}
+.account-form button.countdown-start:hover {background:#50142f}
+.account-links {font-size:14px;gap:8px 16px;justify-content:center}
+.garden-earth {
+  position:relative;margin-top:-12px;padding:25px 0 10px;
+  background:url("../garden-roots.svg") center/100% 100% no-repeat;
+}
+.garden-earth .policy-footer {font-size:13px;margin:6px auto 0;padding:0;gap:6px 18px;width:65%}
+.garden-earth .policy-footer a {color:#542e20;text-decoration:underline;text-underline-offset:3px}
+.garden-earth .policy-footer a:focus-visible {outline:2px solid #522618;outline-offset:3px}
+@media(max-width:920px), (max-aspect-ratio: 6/5){
+  .door-scene {display:flex;flex-direction:column;min-height:0;padding:0 0 6px}
+  .garden-earth {margin-top:0}
+  .intro {position:relative;width:100%;height:clamp(180px,29svh,330px)}
+  .intro img {object-position:left 49%}
+  .door-scene .rabbit-account {width:min(94%,420px);padding:18px 22px;margin-top:-24px;border-radius:24px}
+  .door-scene .rabbit-account h1 {font-size:clamp(30px,9vw,38px)}
+  .door-scene .login-slogan {font-size:18px;margin:6px 0 12px}
+}
+.login-verse {max-width:640px;width:62%;margin:0 auto;text-align:center;color:#49291e;font:14px/1.45 Georgia,serif;text-wrap:balance}
+.login-verse span {display:block}
+
+.intro img {display:block;width:100%;height:100%;object-fit:cover}
+.garden-flock,.garden-butterfly {position:absolute;pointer-events:none}
+.garden-flock {width:clamp(52px,7vw,112px);top:14%;left:71%;opacity:.55}
+.garden-butterfly {width:clamp(14px,1.55vw,26px);top:35%;left:26%;opacity:.88;transform:rotate(-24deg)}
+@media (prefers-reduced-motion:no-preference){
+  .garden-flock {animation:garden-glide 22s linear infinite}
+  .garden-butterfly {animation:garden-hover 9s ease-in-out infinite}
+  .garden-butterfly g {transform-origin:center;animation:garden-flutter 1.7s ease-in-out infinite}
+}
+@keyframes garden-glide {
+  0% {opacity:0;transform:translate(-35%,14%)}
+  15%,65% {opacity:.55}
+  42% {transform:translate(49%,-19%) scale(.86)}
+  92%,100% {opacity:0;transform:translate(143%,19%) scale(.58)}
+}
+@keyframes garden-hover {
+  0%,100% {transform:rotate(-24deg)}
+  38% {transform:translate(65%,-65%) rotate(18deg)}
+  68% {transform:translate(90%,15%) rotate(-12deg)}
+}
+@keyframes garden-flutter {
+  0%,24%,53%,100% {transform:scaleX(1)}
+  12%,38% {transform:scaleX(.36)}
 }

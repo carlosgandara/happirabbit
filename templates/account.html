@@ -2,7 +2,7 @@
 {% from "_rabbit_scene.html" import rabbit_scene %}
 {% set review = mode == 'Review account terms' %}
 {% set doorway = mode == 'Sign in' %}
-{% block page_styles %}{% if review %}<link rel="stylesheet" href="/static/css/review.css">{% elif doorway %}<link rel="stylesheet" href="/static/css/doorway.css?v=2">{% endif %}{% endblock %}
+{% block page_styles %}{% if review %}<link rel="stylesheet" href="/static/css/review.css">{% elif doorway %}<link rel="stylesheet" href="/static/css/doorway.css?v=7">{% endif %}{% endblock %}
 {% block content %}
 {% if review %}
     {% include "_review.html" %}
@@ -22,7 +22,12 @@
         {% endif %}
     </div>
     {% endif %}
+    {% if doorway %}
+    <h1>Happi Rabbit</h1>
+    <p class="login-slogan">Organize your life.<br>Make room for love.</p>
+    {% else %}
     <h1>{{ mode }}</h1>
+    {% endif %}
     {% if message %}<p class="account-message" role="{{ 'alert' if form_status >= 400 else 'status' }}">{{ message }}</p>{% endif %}
     {% set actions = {'Register':'auth.register', 'Sign in':'auth.login', 'Forgot password':'auth.forgot_password',
                       'Reset password':'auth.reset_password', 'Verify email':'auth.verify_email'} %}
@@ -64,7 +69,10 @@
 </div>
 {% if mode == 'Sign in' %}
 </div>
+<div class="garden-earth">
+<blockquote class="login-verse"><em>“Teach us to number our days, that we may gain a heart of wisdom.”</em> <span>— Psalm 90:12</span></blockquote>
 <footer class="policy-footer"><a href="{{ url_for('auth.terms') }}">Terms of Service</a><a href="{{ url_for('auth.privacy') }}">Privacy Policy</a></footer>
+</div>
 {% endif %}
 {% endif %}
 {% endblock %}

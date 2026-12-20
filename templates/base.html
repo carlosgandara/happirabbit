@@ -20,7 +20,7 @@
     <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='rabbit.svg') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/'+module+'.css' if feature else 'css/style.css') }}">
     {% block page_styles %}{% endblock %}
-    <link rel="stylesheet" href="/static/css/family.css">
+    <link rel="stylesheet" href="/static/css/family.css?v=2">
     {% if event_page %}<meta name="event-page" content="{{event_page}}">
     {% if config.USAGE_ANALYTICS %}<script id="control-names" type="application/json">{{controls|tojson}}</script>{% endif %}
     <script src="/static/js/activity.js?v=2" defer></script>{% endif %}
@@ -40,6 +40,9 @@
     {% if g.can_admin %}<a href="/choose">Switch mode</a>{% endif %}</div>{% endif %}</nav>
     {% endif %}
     <main {% if g.user_id %}data-private-history{% endif %} {% if feature %}data-zone="{{g.user.zone}}"{% endif %}>
+        {% if feature and request.endpoint == module+'.home' %}
+        <div class="garden-strip garden-{{module}}" aria-hidden="true"></div>
+        {% endif %}
         {% block body %}{% endblock %}
         {% block content %}{% endblock %}
     </main>
@@ -48,14 +51,21 @@
         <div class="navigation-loading-card" role="status">
             <svg viewBox="0 0 120 112" aria-hidden="true" focusable="false">
                 <g stroke="#392439" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M23 66Q23 21 60 9q37 12 37 57Z" fill="#554560"/>
-                    <path d="M39 47q4-20 21-23 18 4 21 23-2 17-21 17T39 47Z" fill="#e7e0ed"/>
-                    <path d="M48 43h6m12 0h6m-16 8h8" fill="none"/>
+                    <ellipse cx="60" cy="68" rx="47" ry="31" fill="#849150"/>
+                    <path d="M22 54q38 13 76 0M16 78l24-14m64 14L80 64" fill="none"/>
+                    <path d="M33 30C33 1 87 1 87 30Q98 54 60 54T33 30Z" fill="#bfd481"/>
+                    <g fill="#fff5" stroke-width="2">
+                        <circle cx="48" cy="29" r="10"/><circle cx="72" cy="29" r="10"/>
+                        <path d="M58 28q2-3 4 0M54 43q6 5 12 0" fill="none"/>
+                    </g>
+                    <path d="M45 30q3-5 6 0m18 0q3-5 6 0" fill="none"/>
+                    <path d="M30 50q30 13 60 0l-2 10q-28 13-56 0Z" fill="#ce6544"/>
                     <circle cx="60" cy="76" r="31" fill="#efa991"/>
                     <circle cx="60" cy="76" r="25" fill="#fff9ed"/>
                     <path d="M60 55v4m0 34v4M39 76h4m34 0h4" fill="none" stroke-width="2"/>
                     <path d="M60 76l-8 7" fill="none"/>
                     <path class="navigation-loading-hand" d="M60 76V61" fill="none" stroke="#a0263f"/>
+                    <path d="M21 68c15-9 26 8 13 15-12 7-23-6-13-15Zm78 0c-15-9-26 8-13 15 12 7 23-6 13-15Z" fill="#bfd481"/>
                     <circle cx="60" cy="76" r="2" fill="#392439"/>
                 </g>
             </svg>

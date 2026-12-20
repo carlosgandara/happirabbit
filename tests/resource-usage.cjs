@@ -103,3 +103,26 @@ test('paused analytics sends only errors, without active time',async()=>{
   assert.equal(events[0].action,'Browser error');
   assert.equal(events[0].seconds,0);
 });
+
+test('checklist draft and close use the URL even with a named action input',async()=>{
+  const handlers={}, paths=[];
+  const listen=(name,fn)=>{handlers[name]=fn;};
+  const box={checked:true,addEventListener:listen};
+  const form={
+    action:{name:'action',value:'finish'},
+    getAttribute:key=>key==='action'?'/dots/':null,
+    elements:{namedItem:()=>null},querySelectorAll:()=>[box],
+    querySelector:()=>({}),addEventListener:listen
+  };
+  const dialog={querySelector:()=>form,addEventListener:listen,showModal(){},close(){}};
+  vm.runInNewContext(fs.readFileSync('static/js/dots.js','utf8'),{
+    document:{addEventListener(){},querySelectorAll:()=>[],
+      getElementById:id=>id==='dot-checklist'?dialog:{addEventListener:listen}},
+    FormData:class {set(key,value){assert.equal(key,'action');assert.equal(value,'draft');}},
+    fetch:async path=>{paths.push(path);return {status:204};},
+    history:{replaceState:(_,title,path)=>paths.push(path)}
+  });
+  handlers.change();
+  await handlers.click();
+  assert.deepEqual(paths,['/dots/','/dots/']);
+});

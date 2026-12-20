@@ -1,22 +1,25 @@
-{% extends "base.html" %}{% block content %}<div class="suite hr-home"><div class="hr-heading"><svg aria-hidden="true" width="40" height="40" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
-  <g stroke="#392439" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
-    <path fill="#fff4e7" d="M60 62C37 44 30 13 43 10c13-3 30 23 35 42M106 51c-3-25 6-47 18-45 14 3 12 39-1 56"/>
-    <path fill="none" stroke="#e88499" stroke-width="6" d="M48 23c4 11 9 21 17 29m54-32c2 9-1 18-4 27"/>
-    <path fill="#fff4e7" d="M47 92c0-31 20-46 46-46 29 0 52 16 52 45 0 25-18 37-48 37-31 0-50-12-50-36Z"/>
-    <path fill="none" d="M66 70c5-6 11-7 17-5m22 30c7 3 13 0 16-6"/>
-    <circle cx="76" cy="83" r="3" fill="#392439"/>
-    <circle cx="114" cy="78" r="3" fill="#392439"/>
-    <path fill="#e88499" stroke="none" d="M90 87q6-5 12 0l-6 6Z"/>
-    <path fill="#edaa91" d="M89 107v-8h14v8m32 4 6-6"/>
-    <rect x="20" y="110" width="152" height="69" rx="34" fill="#f6ae96"/>
-    <rect x="31" y="120" width="130" height="49" rx="24" fill="#fff9ed"/>
-    <path fill="#fff4e7" d="M31 110c-8-9-20-3-20 7 0 8 10 14 19 10 7-3 7-12 1-17Zm130 0c8-9 20-3 20 7 0 8-10 14-19 10-7-3-7-12-1-17Z"/>
-    <path fill="none" stroke-width="3" d="M96 133v13l8 5"/>
-    <circle cx="96" cy="145" r="17" fill="none" stroke-width="3"/>
-  </g>
-</svg>
-<div><h1>Happi Rabbit</h1><p>Simple tools for everyday life.</p></div></div>
-<div class="hr-cards"><article style="--tint:#ffd2be"><a class="hr-open" href="/timer"><img width="62" height="62" alt="" src="/static/timer.svg">Time Tracker<b aria-hidden="true">↗</b></a><p>Start a timer for an activity.</p><div class="hr-tabs"><a href="/timer">Timer</a><a href="/dashboard">Journal</a><a href="/settings">Activities</a></div></article><article style="--tint:#c6eddd"><a class="hr-open" href="/weekly/"><img width="62" height="62" alt="" src="/static/weekly.svg">Weekly Rabbit<b aria-hidden="true">↗</b></a><p>Set weekly goals and log your progress.</p><div class="hr-tabs"><a href="/weekly/">Dashboard</a><a href="/weekly/week">Goals</a><a href="/weekly/journal">Journal</a><a href="/weekly/accomplishments">Accomplishments</a></div></article><article style="--tint:#e2cefa"><a class="hr-open" href="/dots/"><img width="62" height="62" alt="" src="/static/dots.svg">RabbitDot<b aria-hidden="true">↗</b></a><p>Tap a dot each time something happens.</p><div class="hr-tabs"><a href="/dots/">Dashboard</a><a href="/dots/dots">Dots</a><a href="/dots/journal">Journal</a><a href="/dots/patterns">Patterns</a></div></article><article style="--tint:#ffe69c"><a class="hr-open" href="/reminders/"><img width="62" height="62" alt="" src="/static/reminders.svg">Rabbit Reminder<b aria-hidden="true">↗</b></a><p>Pick a time to be reminded.</p><div class="hr-tabs"><a href="/reminders/">Dashboard</a><a href="/reminders/reminders">Reminders</a><a href="/reminders/calendar">Calendar</a><a href="/reminders/history">History</a></div></article>
-<article style="--tint:#ffdfb3"><a class="hr-open" href="/food/"><img width="62" height="62" alt="" src="/static/food.svg">RabbitFood<b aria-hidden="true">↗</b></a><p>Log food, drinks and spending with one tap.</p><div class="hr-tabs"><a href="/food/">Dashboard</a><a href="/food/foods">Foods</a><a href="/food/journal">Journal</a><a href="/food/patterns">Patterns</a></div></article>
-<article style="--tint:#cbe9ff"><a class="hr-open" href="/forgetful/"><img width="62" height="62" alt="" src="/static/forgetful.svg">Forgetful Rabbit<b aria-hidden="true">↗</b></a><p>Save links, numbers, addresses, notes and people.</p><div class="hr-tabs"><a href="/forgetful/">Dashboard</a><a href="/forgetful/saved">Saved</a><a href="/forgetful/archive">Archive</a></div></article>
-<article style="--tint:#daf0b3"><a class="hr-open" href="/gym/"><img width="62" height="62" alt="" src="/static/gym.svg">Gym Rabbit<b aria-hidden="true">↗</b></a><p>Log sets, reps and weight. See your personal records.</p><div class="hr-tabs"><a href="/gym/">Dashboard</a><a href="/gym/exercises">Exercises</a><a href="/gym/journal">Journal</a><a href="/gym/progress">Progress</a></div></article></div></div>{% endblock %}
+{% extends "base.html" %}
+{% block content %}
+<div class="suite hr-home">
+  <div class="hr-heading">
+    <div>
+      <h1>Happi Rabbit</h1>
+      <p>Make time for someone you love today.</p>
+    </div>
+  </div>
+  <div class="hr-cards">
+    <article style="--tint:#ffd2be"><a class="hr-open" href="/timer"><img width="62" height="62" alt="" src="/static/timer.svg">Time Tracker<b aria-hidden="true">↗</b></a><p>Track how you spend your time.</p><div class="hr-tabs"><a href="/timer">Timer</a><a href="/dashboard">Journal</a><a href="/settings">Activities</a></div></article>
+    <article style="--tint:#c6eddd"><a class="hr-open" href="/weekly/"><img width="62" height="62" alt="" src="/static/weekly.svg">Weekly Rabbit<b aria-hidden="true">↗</b></a><p>Set weekly goals and track progress.</p><div class="hr-tabs"><a href="/weekly/">Dashboard</a><a href="/weekly/week">Goals</a><a href="/weekly/journal">Journal</a><a href="/weekly/accomplishments">Accomplishments</a></div></article>
+    <article style="--tint:#e2cefa"><a class="hr-open" href="/dots/"><img width="62" height="62" alt="" src="/static/dots.svg">RabbitDot<b aria-hidden="true">↗</b></a><p>Record recurring events and habits.</p><div class="hr-tabs"><a href="/dots/">Dashboard</a><a href="/dots/dots">Dots</a><a href="/dots/journal">Journal</a><a href="/dots/patterns">Patterns</a></div></article>
+    <article style="--tint:#ffe69c"><a class="hr-open" href="/reminders/"><img width="62" height="62" alt="" src="/static/reminders.svg">Rabbit Reminder<b aria-hidden="true">↗</b></a><p>Remember what matters.</p><div class="hr-tabs"><a href="/reminders/">Dashboard</a><a href="/reminders/reminders">Reminders</a><a href="/reminders/calendar">Calendar</a><a href="/reminders/history">History</a></div></article>
+    <article style="--tint:#ffdfb3"><a class="hr-open" href="/food/"><img width="62" height="62" alt="" src="/static/food.svg">RabbitFood<b aria-hidden="true">↗</b></a><p>Track food, drinks, nutrition and spending.</p><div class="hr-tabs"><a href="/food/">Dashboard</a><a href="/food/foods">Foods</a><a href="/food/journal">Journal</a><a href="/food/patterns">Patterns</a></div></article>
+    <article style="--tint:#cbe9ff"><a class="hr-open" href="/forgetful/"><img width="62" height="62" alt="" src="/static/forgetful.svg">Forgetful Rabbit<b aria-hidden="true">↗</b></a><p>Save notes, links, contacts and places.</p><div class="hr-tabs"><a href="/forgetful/">Dashboard</a><a href="/forgetful/saved">Saved</a><a href="/forgetful/archive">Archive</a></div></article>
+    <article style="--tint:#daf0b3"><a class="hr-open" href="/gym/"><img width="62" height="62" alt="" src="/static/gym.svg">Gym Rabbit<b aria-hidden="true">↗</b></a><p>Log exercises, sets, reps and weight.</p><div class="hr-tabs"><a href="/gym/">Dashboard</a><a href="/gym/exercises">Exercises</a><a href="/gym/journal">Journal</a><a href="/gym/progress">Progress</a></div></article>
+    <article style="--tint:#ffe59b">
+      <a class="hr-open" href="/insights/"><img width="62" height="62" alt="" src="/static/insights.svg">Rabbit Insights<b aria-hidden="true">&#8599;</b></a>
+      <p>Discover patterns in your daily life.</p>
+      <div class="hr-tabs"><a href="/insights/">Today</a><a href="{{url_for('insights.year')}}" data-dashboard-link>Activity History</a></div>
+    </article>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,83 @@
+{% macro link(metric,day=0,page=1) -%}
+{{url_for('insights.year',period=period,pick=picks,mode=metric,day=day,page=page,**zone)}}
+{%- endmacro %}
+<section class="year-dots" style="--ink:{{color}}">
+<div class="line">
+<a href="{{url_for('insights.year',period=period+1,**zone)}}" aria-label="Previous three months">‹ Earlier</a>
+<b>{{start.strftime('%b %d, %Y')}} – {{end.strftime('%b %d, %Y')}}</b>
+{% if period %}<a href="{{url_for('insights.year',period=period-1,**zone)}}">Later ›</a>{% endif %}
+</div>
+<nav class="year-modes" aria-label="Activities">
+<a href="{{url_for('insights.year',period=period,**zone)}}" {% if not picks %}aria-current="page"{% endif %}>All activities</a>
+{% for key,choice in choices.items() %}
+{% set toggled = picks|reject('equalto',key)|list if key in picks else picks+[key] %}
+<a href="{{url_for('insights.year',period=period,pick=toggled,**zone)}}" {% if key in picks %}aria-current="true"{% endif %}>{{'✓ ' if key in picks}}{{choice[0]}}</a>
+{% endfor %}
+</nav>
+{% if not choices %}
+<p>No saved timers or dot events in these three months.</p>
+<a href="/dots/dots">Create a dot &rarr;</a>
+{% else %}
+{% for chart in charts %}
+<div class="activity-chart" style="--ink:{{chart.color}}">
+<h2>{{chart.title}}</h2>
+{% if mode=='all' %}<p>Each timer activity and each dot counts once per day.</p>
+{% elif chart.mode=="time" and not dot %}<p>Time recorded per day</p>{% endif %}
+{% if modes|length>1 %}<nav class="year-modes" aria-label="Calendar measure">
+{% for key,choice in modes.items() %}<a href="{{link(key)}}" {% if key==mode %}aria-current="page"{% endif %}>{{choice[0]}}</a>{% endfor %}
+</nav>{% endif %}
+<div class="history" style="--weeks:{{columns}}">
+<div class="history-months">{% for label,col in months %}<small style="grid-column:{{col}}">{{label}}</small>{% endfor %}</div>
+<div class="weekdays">{% for label in ['Mon','','Wed','','Fri','','Sun'] %}<small>{{label}}</small>{% endfor %}</div>
+<div class="heat">
+{% for _ in range(start.weekday()) %}<i></i>{% endfor %}
+{% for day,level,caption in chart.cells %}
+{% set text = day.strftime('%B %d') ~ ', ' ~ caption %}
+<a class="level{{level}}" href="{{link(mode,loop.index)}}#day-detail" title="{{text}}" aria-label="{{text}}" {% if loop.index==number %}aria-current="date"{% endif %}></a>
+{% endfor %}
+</div></div>
+<div class="year-key">
+{% if chart.mode in ['count','all'] %}
+{% for text in ['0','1','2','3','4+'] %}<span><i class="level{{loop.index0}}"></i>{{text}}</span>{% endfor %} {{'activities' if mode=='all' else 'events'}}
+{% else %}<span><i class="level0"></i>None</span><span><i class="level1"></i><i class="level2"></i><i class="level3"></i><i class="level4"></i>Peak {{chart.peak}}</span>{% endif %}
+</div>
+{% if dot and mode=='time' %}<p>Each linked timer counts once, on its first recorded day for this dot.</p>{% endif %}
+</div>
+{% endfor %}
+{% if selected %}
+<div class="year-detail" id="day-detail" tabindex="-1">
+<b>{{selected.strftime('%A, %B %d, %Y')}}</b>
+{% if dot %}
+{% for entry in entries[:25] %}
+<div><b>{{entry.time}}</b>
+{% if entry.duration %}<br>Timer &middot; {{entry.duration}}{% endif %}
+{% if entry.checks %}<br>{{entry.checks|join(' / ')}}{% endif %}
+{% if entry.earned %}<br>{{entry.rate}}/hr &middot; {{entry.earned}} earned{% endif %}</div>
+{% else %}<p>No events recorded.</p>{% endfor %}
+{% if page>1 %}<a href="{{link(mode,number,page-1)}}#day-detail">Previous</a>{% endif %}
+{% if entries|length>25 %}<a href="{{link(mode,number,page+1)}}#day-detail">Next</a>{% endif %}
+{% else %}
+{% for name,value in details %}<div>{{name}} <b>{{value}}</b></div>
+{% else %}<p>No activity recorded.</p>{% endfor %}
+{% endif %}
+</div>
+{% else %}<p class="stamp">Tap a square for that day’s details.</p>{% endif %}
+{% if dot %}
+<div class="year-stats">
+{% for label,value in summary %}<div>{{label}}<b>{{value}}</b></div>{% endfor %}
+
+</div>
+{% if findings %}
+<div class="discoveries">
+<h3><img src="/static/insights.svg" width="38" alt="">Rabbit discovered</h3>
+{% for title,text in findings[:2] %}<p><b>{{title}}</b> {{text}}</p>{% endfor %}
+{% if findings|length>2 %}
+<details><summary>More patterns ({{findings|length-2}})</summary>
+{% for title,text in findings[2:] %}<p><b>{{title}}</b> {{text}}</p>{% endfor %}
+</details>
+{% endif %}
+</div>
+{% endif %}
+{% endif %}
+{% endif %}
+</section>

@@ -131,3 +131,17 @@ class LinkedDots(Case):
         self.assertIn("Stretch",self.client.get("/insights/?tz=UTC").text)
         with engine.connect() as c:
             self.assertEqual(c.exec_driver_sql("select count(*) from timer_dots where log_id is not null").scalar(),1)
+
+    def test_empty_stop_skips_dot_write(self):
+        from sqlalchemy import event
+        self.assertEqual(self.json_post("/start",color="blue").status_code,200)
+        writes=[]
+        def capture(conn,cursor,statement,*args):
+            if statement.strip().lower().startswith("update timer_dots"):
+                writes.append(statement)
+        event.listen(engine,"before_cursor_execute",capture)
+        try:
+            self.assertEqual(self.json_post("/stop",color="blue").status_code,200)
+        finally:
+            event.remove(engine,"before_cursor_execute",capture)
+        self.assertFalse(writes)

@@ -55,8 +55,11 @@ def finish_timer(timer, now):
     db.session.add(log_entry)
     db.session.flush()
     field = "stopwatch" if isinstance(timer, TimerSession) else "countdown"
-    db.session.execute(text(f"UPDATE timer_dots SET {field}=NULL,log_id=:log WHERE {field}=:timer"),
-                       dict(log=log_entry.id,timer=timer.id))
+    # The owner lock keeps the indexed check and transfer atomic with dot taps.
+    if db.session.scalar(text(f"SELECT 1 FROM timer_dots WHERE {field}=:timer LIMIT 1"),
+                         dict(timer=timer.id)):
+        db.session.execute(text(f"UPDATE timer_dots SET {field}=NULL,log_id=:log WHERE {field}=:timer"),
+                           dict(log=log_entry.id,timer=timer.id))
     db.session.delete(timer)
     return log_entry
 

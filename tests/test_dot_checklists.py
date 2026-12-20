@@ -121,3 +121,13 @@ class LinkedDots(Case):
         self.assertLess(journal.index("Closet"),journal.index("Car</div>"))
         self.assertNotIn("Outside",journal)
         self.assertIn("Outside",self.client.get("/dots/journal").text)
+
+    def test_background_expiry(self):
+        dot=self.dot("Stretch",[])
+        self.json_post("/start",color="blue",dot_id=dot,minutes=1)
+        with engine.begin() as c:
+            c.exec_driver_sql("UPDATE countdowns SET start_time=start_time-interval '2 minutes',end_time=end_time-interval '2 minutes'")
+        self.assertFalse(self.client.get("/active-timer").json["active"])
+        self.assertIn("Stretch",self.client.get("/insights/?tz=UTC").text)
+        with engine.connect() as c:
+            self.assertEqual(c.exec_driver_sql("select count(*) from timer_dots where log_id is not null").scalar(),1)

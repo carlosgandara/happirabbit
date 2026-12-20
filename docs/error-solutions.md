@@ -126,3 +126,7 @@ Four alternating local batches per implementation, 300 requests each with zero f
 ### 2026-12-18 Staging 862b016 registration delivery open
 
 Railway deployment ef3d099f-03b0-4f6c-9a0a-1a5252f73afd passed revision and storage checks. GitHub production-audit 155591385840 passed 69 tests, the browser resource checks, comparison and container startup. The startup Brevo probe rejected 152.55.182.20. After reported authorization, registration at 17:45:30 and retry at 17:46:08 Pacific returned 503. Each send logged HTTP 401 ip_restriction and the disposable mailbox was empty. Send IP remains unconfirmed. Check the exact rejected address in Brevo and retry the pending registration without redeploying. Keep delivery and callback verification open. Browser permissions prevented inspection of Google sign-in. Preserve the existing disposable lifecycle and check each new deployment from its own runtime.
+
+### 2026-12-19 Linked timer integrity before release
+
+Review of 2525919 found that replacing RabbitDot events cascaded their timer links away and background expiry deleted the selected stop dot link before completion. Signed snapshots now carry links and restore them only against the owner's existing timer records. Expiry uses the manual stop completion helper before deletion. Ten local PostgreSQL tests passed including test_restore_timer_link and test_background_expiry. Retain both regression cases. Live verification pending.

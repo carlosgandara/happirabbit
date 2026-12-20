@@ -131,3 +131,5 @@ Approved local Timer change: move the existing switch into Activities, retain on
 Rabbit Insights: approved one-tap sidebar dashboard with rabbit artwork, daily reminders and goals, timed accomplishments, weekly pacing and matched week comparisons. Reuse the signed-in module context, weekly targets and timer links. Read only, no change to sign-in or Timer landing.
 
 Rabbit Insights revision requested by user: move after Gym Rabbit and replace the four cards with only Time & dots, grouped by activity for the local day. Keep existing journals, timer state and login unchanged.
+
+Release integrity check for the approved timer workflow: preserve same-account event links across RabbitDot restore and use the same dot completion on background countdown expiry. No new controls.

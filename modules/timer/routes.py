@@ -718,11 +718,19 @@ def register(app):
             if owned(Countdown).filter(Countdown.end_time <= now).first():
                 finalize_expired(now)
 
+    def finish_expired(countdown, now):
+        from modules.dots.checklists import stopped_from_timer
+        log = finish_timer(countdown,now)
+        if not log:
+            return False
+        stopped_from_timer(countdown,log)
+        return True
+
     def finalize_expired(now):
         db.session.rollback()
         lock_activity_writes()
         countdown = owned(Countdown).filter(Countdown.end_time <= now).first()
-        if countdown and finish_timer(countdown, now):
+        if countdown and finish_expired(countdown, now):
             db.session.commit()
         else:
             db.session.rollback()
@@ -757,7 +765,7 @@ def register(app):
             User.id == g.user_id
         ).first()
         if countdown:
-            if countdown.end_time > now or not finish_timer(countdown, now):
+            if countdown.end_time > now or not finish_expired(countdown, now):
                 return jsonify({"error": "A countdown is already running or waiting to be saved."}), 409
             db.session.flush()
         if running:

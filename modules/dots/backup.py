@@ -23,7 +23,9 @@ def signature(data):
 def snapshot(db):
     dots = db.execute("SELECT id,name,color,archived,c.items FROM dots LEFT JOIN dot_checklists c ON c.dot=dots.id WHERE owner=? ORDER BY id LIMIT ?",
                       (g.uid,LIMIT+1)).fetchall()
-    logs = db.execute("""SELECT e.dot,e.occurred,x.completed,x.duration FROM events e LEFT JOIN dot_event_details x ON x.event=e.id JOIN dots d ON e.dot=d.id
+    logs = db.execute("""SELECT e.dot,e.occurred,x.completed,x.duration,t.log_id,t.stopwatch,t.countdown
+                      FROM events e LEFT JOIN dot_event_details x ON x.event=e.id
+                      LEFT JOIN timer_dots t ON t.event=e.id JOIN dots d ON e.dot=d.id
                       WHERE d.owner=? ORDER BY e.id LIMIT ?""",(g.uid,LIMIT+1)).fetchall()
     if len(dots)>LIMIT or len(logs)>LIMIT:
         abort(413,"Backup exceeds the online restore limit.")
@@ -124,7 +126,14 @@ def replace_dates(db, dots, logs, existing, matching):
                            (ids[old],stamp,secrets.token_hex(24))).fetchone()[0]
         if detail and detail[0] is not None:
             db.execute("INSERT INTO dot_event_details(event,completed,duration) VALUES(?,?,?)",
-                       (event,*detail))
+                       (event,*detail[:2]))
+        # Older signed snapshots lack links. Never recreate removed timers.
+        for field,table,key in zip(("log_id","stopwatch","countdown"),
+                                   ("logs","timer_sessions","countdowns"),detail[2:]):
+            if key is not None:
+                db.execute(f"""INSERT INTO timer_dots(event,{field})
+                    SELECT ?,id FROM {table} WHERE owner_id=? AND id=?""",(event,g.uid,key))
+                break
 
 
 @backups.route("/import", methods=["GET","POST"])

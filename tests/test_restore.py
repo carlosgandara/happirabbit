@@ -60,3 +60,18 @@ class Restore(Case):
         self.register("other-backups@example.invalid")
         for path,payload in snapshots.items():
             self.assertEqual(self.upload(path,payload).status_code,400,path)
+
+    def test_restore_timer_link(self):
+        self.register(self.email)
+        form=self.rendered_fields("/dots/dots","create")
+        self.client.post("/dots/dots",data=dict(form,name="Closet",color="#99e1c6"))
+        self.json_post("/start",color="blue")
+        self.client.post("/dots/",data=self.rendered_fields("/dots/","log"))
+        self.json_post("/stop",color="blue")
+        path="/dots/import"
+        data=self.client.get("/dots/backup").data
+        token=self.upload(path,data).json["preview_token"]
+        backup=self.post(path+"/backup",preview_token=token)
+        self.assertEqual(self.upload(path,data,action="import",preview_token=token,
+            replace_confirmed="1",backup_token=backup.headers["X-Import-Backup"]).status_code,200)
+        self.assertIn("Closet",self.client.get("/insights/?tz=UTC").text)

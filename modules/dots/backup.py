@@ -21,9 +21,9 @@ def signature(data):
 
 
 def snapshot(db):
-    dots = db.execute("SELECT id,name,color,archived FROM dots WHERE owner=? ORDER BY id LIMIT ?",
+    dots = db.execute("SELECT id,name,color,archived,c.items FROM dots LEFT JOIN dot_checklists c ON c.dot=dots.id WHERE owner=? ORDER BY id LIMIT ?",
                       (g.uid,LIMIT+1)).fetchall()
-    logs = db.execute("""SELECT e.dot,e.occurred FROM events e JOIN dots d ON e.dot=d.id
+    logs = db.execute("""SELECT e.dot,e.occurred,x.completed,x.duration FROM events e LEFT JOIN dot_event_details x ON x.event=e.id JOIN dots d ON e.dot=d.id
                       WHERE d.owner=? ORDER BY e.id LIMIT ?""",(g.uid,LIMIT+1)).fetchall()
     if len(dots)>LIMIT or len(logs)>LIMIT:
         abort(413,"Backup exceeds the online restore limit.")
@@ -108,17 +108,23 @@ def replace_dates(db, dots, logs, existing, matching):
             db.execute(f"DELETE FROM events WHERE id IN ({marks})",tuple(batch))
     ids = {row[0]:row[0] for row in existing}
     by_name = {row[1].casefold():row[0] for row in existing}
-    for old,name,color,archived in dots:
+    for old,name,color,archived,*items in dots:
         if old in ids:
             continue
         key = name.casefold()
         if key not in by_name:
             by_name[key] = db.execute("""INSERT INTO dots(owner,name,color,archived)
                 VALUES(?,?,?,?) RETURNING id""",(g.uid,name,color,archived)).fetchone()[0]
+            if items and items[0]:
+                db.execute("INSERT INTO dot_checklists(dot,items,checked,cycle) VALUES(?,?,'[]',?)",
+                           (by_name[key],items[0],secrets.token_hex(16)))
         ids[old] = by_name[key]
-    for old,stamp in logs:
-        db.execute("INSERT INTO events(dot,occurred,receipt) VALUES(?,?,?)",
-                   (ids[old],stamp,secrets.token_hex(24)))
+    for old,stamp,*detail in logs:
+        event = db.execute("INSERT INTO events(dot,occurred,receipt) VALUES(?,?,?) RETURNING id",
+                           (ids[old],stamp,secrets.token_hex(24))).fetchone()[0]
+        if detail and detail[0] is not None:
+            db.execute("INSERT INTO dot_event_details(event,completed,duration) VALUES(?,?,?)",
+                       (event,*detail))
 
 
 @backups.route("/import", methods=["GET","POST"])

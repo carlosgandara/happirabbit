@@ -65,6 +65,7 @@
 <label>Goal name<input name="name" autofocus required maxlength="60" pattern=".*\S.*"></label>
 <label>Measure by<select name="unit">
 {% for value, title in units.items() %}<option value="{{value}}">{{title}}</option>{% endfor %}</select></label>
+<input type="hidden" name="target_unit" value="minutes">
 <label id="targetRow"><span id="targetLabel">Target</span><input name="target" id="targetValue" type="number" min="1" step="1" inputmode="numeric" max="1000000000" required></label>
 {% with actions=[] %}{% include "weekly/plan.html" %}{% endwith %}
 <fieldset class="schedule">
@@ -73,7 +74,7 @@
 </fieldset>
 <output id="preview" aria-live="polite">No days selected · Flexible weekly target</output>
 <label><input name="repeat" type="checkbox" checked> Repeat every week</label>
-<script src="/static/schedule.js" defer></script>
+<script src="/static/schedule.js?v=minutes" defer></script>
 <div class="row"><button class="light" type="button" onclick="this.closest('dialog').close()">Cancel</button><button>Add goal</button></div>
 </form></dialog>
 {% endif %}

@@ -4,7 +4,14 @@
 <label>Dot name<input name="name" maxlength="60" value="{{dot.name if dot else ''}}" placeholder="Coffee" required pattern=".*\S.*"></label>
 <fieldset class="swatches"><legend>Color</legend>
 {% for color,label in colors.items() %}<label title="{{label}}"><input type="radio" name="color" value="{{color}}" aria-label="{{label}}" style="--dot:{{color}}" {% if (dot and dot.color==color) or (not dot and loop.first) %}checked{% endif %}></label>{% endfor %}
-</fieldset><button>{{"Save changes" if dot else "Create dot"}}</button></form>
+</fieldset>
+<details class="list-editor" {% if dot and dot['items'] %}open{% endif %}>
+<summary>Checklist (optional)</summary>
+<div>{% for item in (dot['items'] if dot else []) or [''] %}
+<input name="item" maxlength="120" aria-label="Checklist item" placeholder="Item" value="{{item}}">
+{% endfor %}</div>
+<button type="button" class="light add-item">+ Add item</button>
+</details><button>{{"Save changes" if dot else "Create dot"}}</button></form>
 {% endmacro %}
 <h1>Dots</h1><section>{{editor()}}</section>
 {% for archived,label in [(0,"On your dashboard"),(1,"Archived dots")] %}

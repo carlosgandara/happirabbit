@@ -11,6 +11,21 @@
         <button type="button" id="timer-mode" class="change-color">Timer</button>
     </div>
 
+    {% if link_dots %}
+    <dialog id="link-picker" aria-labelledby="link-activity">
+        <form method="dialog">
+            <h2 id="link-activity"></h2>
+            <label for="link-dot">Stop timer with a specific Dot</label>
+            <select id="link-dot" required>
+                <option value="">Choose a dot</option>
+                {% for dot in link_dots %}<option value="{{dot.id}}">{{dot.name}}</option>{% endfor %}
+            </select>
+            <p>Only this dot stops the timer. Other dots record progress.</p>
+            <button type="button" class="change-color">Cancel</button>
+            <button type="submit" class="countdown-start">Start</button>
+        </form>
+    </dialog>
+    {% endif %}
     <!-- Color Grid -->
     <div class="color-grid compact">
         {% for color in colors %}

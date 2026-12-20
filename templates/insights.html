@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block page_styles %}<link rel="stylesheet" href="/static/css/insights.css">{% endblock %}
+{% block content %}
+{% if locating %}
+<a href="/insights/" data-dashboard-link data-dashboard-loading>Loading your local day&hellip;</a>
+{% else %}
+<div class="insights">
+<header><div><small>{{now.strftime('%A, %B %d')}}</small><h1>Rabbit Insights</h1></div><img src="/static/insights.svg" alt="" width="144"></header>
+<section>
+<h2><img src="/static/timer.svg" width="42" alt="">Time &amp; dots</h2>
+{% if groups %}
+{% if leaders %}
+<p class="story">You tracked <b>{{total}}</b> today.
+{% if leaders|length==1 %}
+<b>{{leaders[0]}}</b> took {{groups[0].duration}}{% if groups[0].sessions|length>1 %} across {{groups[0].sessions|length}} sessions{% endif %}{% if groups|length>1 %}, the most of any activity{% endif %}.
+{% else %}{{leaders|join(' and ')}} tied at {{groups[0].duration}} each.{% endif %}</p>
+{% endif %}
+<p class="stamp">Tracked time only &middot; As of {{now.strftime('%I:%M %p').lstrip('0')}}</p>
+{% for group in groups %}
+<article>
+<div class="line"><h3>{{group.name}}</h3><b>{{group.duration}}</b></div>
+{% if leaders %}<div class="share"><progress value="{{group.share}}" max="100" aria-label="{{group.name}} share of tracked time"></progress>{{'%g'|format(group.share)}}%</div>{% endif %}
+{% for item in group.sessions %}
+<div class="session">
+<div class="line"><span>{{item.start}} &ndash; {{'Running' if item.running else item.end}}</span>{% if group.sessions|length>1 %}<span>{{item.duration}}</span>{% endif %}</div>
+{% for dot,items in item.dots %}
+<div class="achievement"><span aria-hidden="true">&#10003;</span><div>{{dot}}{% if items %}<p>{{items|join(' / ')}}</p>{% endif %}</div></div>
+{% endfor %}
+</div>
+{% endfor %}
+</article>
+{% endfor %}
+<a href="/dashboard">Open timer journal &rarr;</a>
+{% else %}
+<p>No time tracked today. Start a timer, then tap dots in RabbitDot to see what you accomplished during that activity.</p>
+<a href="/timer">Start a timer &rarr;</a>
+{% endif %}
+</section></div>
+{% endif %}
+{% endblock %}

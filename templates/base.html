@@ -2,7 +2,7 @@
 <html lang="en">
 {% set module = (request.blueprint or '').split('.')[0] %}
 {% set feature = module in ['weekly','dots','reminders','food','forgetful','gym'] %}
-{% set active = module if feature else 'home' if request.endpoint=='home' else 'admin' if request.endpoint in ['admin_dashboard','admin_refresh'] else 'account' if request.endpoint in ['profile','change_password','delete_profile','import_profile'] else 'timer' %}
+{% set active = module if feature or module=="insights" else 'home' if request.endpoint=='home' else 'admin' if request.endpoint in ['admin_dashboard','admin_refresh'] else 'account' if request.endpoint in ['profile','change_password','delete_profile','import_profile'] else 'timer' %}
 {% macro progress_text(value,target,unit) -%}
 {{value|fmt(unit if unit in ('hours','dollars') else 'count')}} of {{target|fmt({'visits':'visit','pages':'page','times':'time'}.get(unit,unit) if target==100 else unit)}}
 {%- endmacro %}
@@ -33,7 +33,7 @@
     {% set tabs={'gym':[('home','Dashboard'),('exercises','Exercises'),('journal','Journal'),('progress','Progress')], 'forgetful':[('home','Dashboard'),('saved','Saved'),('archive','Archive')], 'food':[('home','Dashboard'),('foods','Foods'),('journal','Journal'),('patterns','Patterns')], 'weekly':[('home','Dashboard'),('week','Goals'),('journal','Journal'),('accomplishments','Accomplishments')], 'dots':[('home','Dashboard'),('dots','Dots'),('journal','Journal'),('patterns','Patterns')], 'reminders':[('home','Dashboard'),('reminders','Reminders'),('calendar','Calendar'),('history','History')]} %}
     {% for key,title in tabs[module] %}<a href="{{url_for(module+'.'+key)}}{% if module=='weekly' and key=='journal' and week %}?week={{week}}{% endif %}" {% if key in ['history','journal'] %}data-dashboard-link{% endif %} {% if request.endpoint==module+'.'+key %}aria-current="page"{% endif %}>{{title}}</a>{% endfor %}
     </nav></header>
-    {% elif not review and (active!='home' or not g.user_id) %}
+    {% elif not review and (active not in ('home','insights') or not g.user_id) %}
     <nav class="nav" data-loading-navigation><a href="/home" class="brand">{% if g.user_id and active=="timer" and request.endpoint!="choose_mode" %}<img src="/static/timer.svg" width="36" alt=""> Time Tracker{% else %}<img src="/static/rabbit.svg" width="34" alt=""> Happi Rabbit{% endif %}</a>
     {% if g.user_id and request.endpoint!='choose_mode' %}<div class="nav-links">
     <a href="/timer">Timer</a><a href="/dashboard" data-dashboard-link>Journal</a><a href="/settings">Activities</a>

@@ -67,6 +67,11 @@
         {% endfor %}
         {% endfor %}
     </div>
+    <details class="timer-advanced">
+        <summary>Advanced</summary>
+        <label class="link-toggle"><input type="checkbox" role="switch" id="finish-with-dot"{% if stop_dot %} checked{% endif %}> Stop timer with a specific Dot</label>
+        <div id="dot-setting-status" role="status"></div>
+    </details>
 </div>
 
 <script>

@@ -17,4 +17,19 @@
 {% else %}<section class="empty"><img src="/static/dots.svg" alt="" width="100">
 <h2>What would you like to track?</h2><p>Give it a name and a color. Tap once each time it happens.</p>
 <a class="cta" href="/dots/dots">Create a dot</a></section>{% endfor %}
-</div>{% endblock %}
+</div>
+{% if checklist %}
+<dialog id="dot-checklist" aria-labelledby="checklist-name">
+<form method="post" action="/dots/">{{fields("finish",checklist.dot)}}
+<input type="hidden" name="cycle" value="{{checklist.cycle}}">
+<div class="row"><h2 id="checklist-name">{{checklist.name}}</h2>
+<button class="light" type="button" aria-label="Close checklist" id="close-list">&times;</button></div>
+{% if checklist.duration is not none %}<p>Timer stopped · {{checklist.duration|dot_duration}}</p>{% endif %}
+<output aria-live="polite"></output>
+{% for item in checklist['items'] %}
+<label><input type="checkbox" name="checked" value="{{item}}" {% if item in checklist.checked %}checked{% endif %}>{{item}}</label>
+{% endfor %}
+<div role="alert"></div>
+<button type="submit">Finish</button>
+</form></dialog>
+{% endif %}{% endblock %}

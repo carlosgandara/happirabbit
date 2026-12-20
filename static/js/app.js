@@ -64,6 +64,20 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
+    const linkToggle = document.getElementById('finish-with-dot');
+    linkToggle?.addEventListener('change', async () => {
+        document.getElementById('dot-setting-status').textContent = '';
+        linkToggle.disabled = true;
+        try {
+            await request('/timer/finish-with-dot', {enabled: linkToggle.checked});
+        } catch (error) {
+            linkToggle.checked = !linkToggle.checked;
+            document.getElementById('dot-setting-status').textContent = error.message;
+        } finally {
+            linkToggle.disabled = false;
+        }
+    });
     const colorGrid = document.querySelector('.color-grid');
     if (!colorGrid) return;
 
@@ -83,7 +97,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const resultDuration = document.getElementById('result-duration');
     const activityColors = new Map(Array.from(colorGrid.querySelectorAll('.color-square'), square =>
         [square.dataset.color, square.style.background]));
-    const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
     let countdownMode = false;
     let selectedColor;
     let pointerStart;
@@ -205,7 +218,27 @@ document.addEventListener('DOMContentLoaded', () => {
         startSession({ color: selectedColor, minutes: Number(minutes.value) });
     });
 
-    async function startSession(payload) {
+    const picker = document.getElementById('link-picker');
+    let pendingStart;
+    function startSession(payload) {
+        if (!picker) return beginSession(payload);
+        document.getElementById('link-dot').value = '';
+        pendingStart = payload;
+        document.getElementById('link-activity').textContent =
+            [...colorGrid.querySelectorAll('.color-square')].find(s => s.dataset.color === payload.color).title;
+        picker.showModal();
+    }
+    if (picker) {
+        picker.querySelector('button[type=button]').onclick = () => picker.close();
+        picker.querySelector('form').onsubmit = event => {
+            event.preventDefault();
+            const dot_id = Number(document.getElementById('link-dot').value);
+            picker.close();
+            beginSession({...pendingStart, dot_id});
+        };
+    }
+
+    async function beginSession(payload) {
         busy = true;
         status.textContent = 'Starting…';
         try {
@@ -284,7 +317,8 @@ document.addEventListener('DOMContentLoaded', () => {
         stop.disabled = true;
         status.textContent = 'Saving…';
         try {
-            const { duration_seconds: seconds } = await request('/stop', pendingSave);
+            const { duration_seconds: seconds, checklist_url } = await request('/stop', pendingSave);
+            if (checklist_url) return window.location.assign(checklist_url);
             const activity = session.activity || session.color;
             const color = activityColors.get(session.color) || '#f6ae96';
             showSelection();

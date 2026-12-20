@@ -68,3 +68,47 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
 });
+
+document.querySelectorAll('.add-item').forEach(button => {
+    button.addEventListener('click', () => {
+        const list = button.previousElementSibling;
+        const item = list.firstElementChild.cloneNode();
+        item.value = '';
+        list.append(item);
+        button.disabled = list.children.length >= 100;
+        item.focus();
+    });
+});
+const checklist = document.getElementById('dot-checklist');
+if (checklist) {
+    const form = checklist.querySelector('form');
+    const boxes = [...form.querySelectorAll('[name=checked]')];
+    const alertBox = form.querySelector('[role=alert]');
+    const count = () => {
+        form.querySelector('output').textContent =
+            boxes.filter(box => box.checked).length + ' of ' + boxes.length + ' items';
+    };
+    let saving = Promise.resolve();
+    function saveDraft() {
+        count();
+        const data = new FormData(form);
+        data.set('action','draft');
+        saving = saving.then(async () => {
+            const response = await fetch(form.action, {method:'POST',body:data,keepalive:true});
+            if (response.status !== 204) throw new Error();
+            alertBox.textContent = '';
+        }).catch(() => { alertBox.textContent = 'Checks not saved. Try again before closing.'; });
+    }
+    form.addEventListener('change',saveDraft);
+    async function closeList() {
+        await saving;
+        if (alertBox.textContent) return;
+        checklist.close();
+        history.replaceState(null,'',form.action);
+    }
+    checklist.addEventListener('cancel', event => { event.preventDefault(); closeList(); });
+    document.getElementById('close-list').addEventListener('click',closeList);
+    form.addEventListener('submit', () => { form.querySelector('[type=submit]').disabled = true; });
+    count();
+    checklist.showModal();
+}

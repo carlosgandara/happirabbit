@@ -1,0 +1,26 @@
+.insights{width:min(760px,94%);margin:22px auto 50px;font:16px/1.42 Arial,sans-serif;color:#392439;overflow-wrap:anywhere}
+.insights header{display:flex;align-items:center;justify-content:space-between;position:relative;isolation:isolate;padding:8px 6% 0;border-radius:32px;background:radial-gradient(circle at 90% 10%,#fff9 2%,transparent 2.2%),linear-gradient(120deg,#ffedbb,#ffe3ad);overflow:hidden}
+.insights header:before,.insights header:after{content:"";position:absolute;z-index:-1;bottom:-85px;right:8%;width:58%;height:140px;border-radius:50%;background:#a9d9ad;transform:rotate(-6deg)}
+.insights header:after{right:-25%;background:#7cc6a2;bottom:-65px;transform:rotate(9deg)}
+.insights header img{width:clamp(90px,18vw,152px);margin-bottom:6px}
+.insights h1{font-size:clamp(28px,5vw,52px);line-height:1.04;letter-spacing:-.05em;margin-top:6px}
+.insights small{font-weight:bold;color:#704326}
+.insights section{margin-top:16px;background:white;border-radius:26px;border:1px solid #ecdfd7;padding:clamp(16px,4vw,32px)}
+.insights h2,.insights .line,.insights .share,.insights .achievement{display:flex;align-items:center;gap:10px}
+.insights h2{font-size:23px;margin-bottom:14px}
+.insights p{color:#584455;margin:0 0 12px}
+.insights .story{font-size:19px}
+.insights .stamp,.insights .session,.insights .share{font-size:14px;color:#67596b}
+.insights article{padding:18px 0;border-top:1px dashed #dacbd9}
+.insights .line{justify-content:space-between;flex-wrap:wrap;gap:3px 12px}
+.insights h3{font-size:18px}
+.insights .share{margin:6px 0;font-weight:bold;white-space:nowrap}
+.insights progress{flex:1;width:0;min-width:0;height:11px;border:0;border-radius:12px;overflow:hidden;accent-color:#218268}
+.insights progress::-webkit-progress-bar{background:#efebf2}
+.insights progress::-webkit-progress-value{background:#218268;border-radius:12px}
+.insights .session{margin-top:10px}
+.insights .achievement{align-items:flex-start;padding-top:7px;font-size:16px;color:#392439}
+.insights .achievement span{display:grid;place-items:center;background:#d8f5e4;color:#155c49;min-width:22px;height:22px;border-radius:50%}
+.insights .achievement p{font-size:14px;margin:2px 0}
+.insights a{color:#593962;font-weight:bold}
+@media(max-width:600px){.insights header{padding:14px 5%}.insights header:before{right:-5%}.insights header:after{right:-33%}.insights{margin-top:12px}.insights small{font-size:12px}.insights .story{font-size:17px}}

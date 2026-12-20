@@ -4,8 +4,8 @@ from flask import abort, g
 from models import db
 
 class Connection:
-    def __init__(self):
-        self.conn=db.engine.raw_connection()
+    def __init__(self, connection=None):
+        self.conn=connection if connection is not None else db.engine.raw_connection()
 
     def execute(self,sql,args=()):
         cursor=self.conn.cursor()

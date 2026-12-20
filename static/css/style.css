@@ -298,3 +298,17 @@ p { color: #4a5568; margin-bottom: 1.5rem; }
 
 .policy-document { max-width: 46rem; overflow-wrap: anywhere; }
 .policy-document a { color: #78354f; }
+
+.link-toggle{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:15px;margin-right:10px}
+.timer-advanced{margin:8px 0 8px auto;width:fit-content;max-width:100%;text-align:right}
+.timer-advanced summary{cursor:pointer;padding:12px 4px;font-size:13px}
+.timer-advanced .link-toggle{margin:0;min-height:44px}
+.link-toggle input{appearance:none;width:40px;height:24px;border-radius:20px;background:#746e76;padding:3px;border:0;cursor:pointer;box-sizing:border-box}
+.link-toggle input::before{content:"";display:block;width:18px;height:18px;border-radius:50%;background:white}
+.link-toggle input:checked{background:#15755c}
+.link-toggle input:checked::before{transform:translateX(16px)}
+.link-toggle input:focus-visible{outline:2px solid #482c49;outline-offset:3px}
+#link-picker{width:min(90vw,360px);border:1px solid #ebdfd7;border-radius:20px;color:#392439;padding:22px;margin:auto}
+#link-picker::backdrop{background:#39243970}
+#link-picker select{display:block;width:100%;padding:12px;border-radius:10px;font:inherit;margin-top:6px}
+#link-picker p{margin:12px 0}

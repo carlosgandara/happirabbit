@@ -20,7 +20,7 @@ bp.register_blueprint(reports)
 
 units = {
     "count": "Count",
-    "hours": "Hours",
+    "hours": "Minutes",
     "dollars": "Dollars",
     "pages": "Pages",
     "visits": "Visits",
@@ -72,16 +72,19 @@ def as_hundredths(minutes):
 MINUTE_SUM = "SUM((amount * 3::bigint + 2) / 5)"
 
 
-def amount(field, unit, scheduled=False):
+def amount(field, unit):
     if unit == "once":
         return 100
-    minutes = unit == "hours" and field == "amount"
-    raw = request.form.get("minutes" if minutes else field, "")
+    # Keep the storage unit for historical goals and backups.
+    minutes = unit == "hours"
+    if minutes and field == "target" and request.form.get("target_unit") != "minutes":
+        abort(400, "Reload the goal form and enter the target in minutes.")
+    raw = request.form.get("minutes" if minutes and field == "amount" else field, "")
     try:
         n = Decimal(raw)
         if not n.is_finite() or not 0 < n <= 1000000000 or n.as_tuple().exponent < -2:
             abort(400)
-        fractional = (scheduled and unit == "hours") if field == "target" else unit == "dollars"
+        fractional = field == "amount" and unit == "dollars"
         if not fractional and n != n.to_integral_value():
             abort(400)
         return as_hundredths(n) if minutes else int(n * 100)
@@ -206,7 +209,7 @@ def home():
                 if any(d not in tuple("0123456") for d in selected):
                     abort(400)
                 schedule = "".join(sorted(set(selected)))
-                target = amount("target", unit, bool(schedule))
+                target = amount("target", unit)
                 goal_id = db.execute("INSERT INTO goals(owner,name,unit,target,start,repeats) VALUES(?,?,?,?,?,?) RETURNING id",
                                      (context.uid, name, unit, target, str(week), int("repeat" in request.form))).fetchone()[0]
                 save_plan(db, goal_id)

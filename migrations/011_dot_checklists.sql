@@ -1,0 +1,14 @@
+CREATE TABLE IF NOT EXISTS dot_checklists(
+ dot INTEGER PRIMARY KEY REFERENCES dots(id) ON DELETE CASCADE,
+ items TEXT NOT NULL, checked TEXT NOT NULL, cycle TEXT NOT NULL,
+ stopped BIGINT, duration INTEGER);
+
+CREATE TABLE IF NOT EXISTS dot_timer_links(
+ dot INTEGER PRIMARY KEY REFERENCES dots(id) ON DELETE CASCADE,
+ stopwatch INTEGER UNIQUE REFERENCES timer_sessions(id) ON DELETE CASCADE,
+ countdown INTEGER UNIQUE REFERENCES countdowns(id) ON DELETE CASCADE,
+ CHECK ((stopwatch IS NULL) <> (countdown IS NULL)));
+
+CREATE TABLE IF NOT EXISTS dot_event_details(
+ event INTEGER PRIMARY KEY REFERENCES events(id) ON DELETE CASCADE,
+ completed TEXT NOT NULL, duration INTEGER);

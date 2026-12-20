@@ -152,3 +152,7 @@ Rabbit Insights: approved one-tap sidebar dashboard with rabbit artwork, daily r
 Rabbit Insights revision requested by user: move after Gym Rabbit and replace the four cards with only Time & dots, grouped by activity for the local day. Keep existing journals, timer state and login unchanged.
 
 Release integrity check for the approved timer workflow: preserve same-account event links across RabbitDot restore and use the same dot completion on background countdown expiry. No new controls.
+
+### 0.2.3 release comparison
+
+Production 280e01b and its second parent ba931a0 have identical trees. Independent review approved b0924f4 against 280e01b after timer restore, countdown and empty-write corrections. Run 50572059425 passed performance comparison. Staging verified email delivery, recovery, timer and linked dot persistence across sign-out, deployment and returning login. The merge brings the production parent into the release branch. Repeat protected verification on the merge revision.

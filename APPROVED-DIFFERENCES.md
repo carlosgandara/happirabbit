@@ -115,3 +115,21 @@ The user approved the following changes to the main branch workflows.
 - RabbitDot replaces the empty daily count with the last occurrence or Never logged. Verify recency and undo in tests/test_platform.py.
 - Forgetful Rabbit supersedes the five rabbit face picker with 20 human faces in a dialog. Preserve older selections and meeting details. Verify in tests/test_forgetful.py.
 - Rabbit Reminder keeps idle scheduling and retry protection alongside the new calendar tests in tests/test_reminders.py. The user authorized final release of the staged application through the protected pull request.
+
+### Weekly Rabbit minute targets
+
+User requested minute targets for Weekly Rabbit with the dashboard unchanged. Local development only.
+
+### RabbitDot checklists and linked timers
+
+User approved independent reusable checklists and optional Finish with a Dot. Stop a linked timer at the tap and exclude checklist time. Keep one-tap dots and ordinary timer controls.
+
+User requested the original one-tap Timer by default, with a persistent Advanced switch. Reuse RabbitDot tap completion on explicit Timer Stop so linked checklists open after time is saved.
+
+Approved local Timer change: move the existing switch into Activities, retain one stop dot, and list multiple recorded dots under their actual timer in Journal. Reuse the owner lock and dot event transaction.
+
+Rabbit Insights: approved one-tap sidebar dashboard with rabbit artwork, daily reminders and goals, timed accomplishments, weekly pacing and matched week comparisons. Reuse the signed-in module context, weekly targets and timer links. Read only, no change to sign-in or Timer landing.
+
+Rabbit Insights revision requested by user: move after Gym Rabbit and replace the four cards with only Time & dots, grouped by activity for the local day. Keep existing journals, timer state and login unchanged.
+
+Release integrity check for the approved timer workflow: preserve same-account event links across RabbitDot restore and use the same dot completion on background countdown expiry. No new controls.

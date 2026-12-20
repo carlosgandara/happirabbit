@@ -68,7 +68,7 @@ def manage(db, action, week, amount):
     color = request.form["color"]
     if not 1 <= len(name) <= 60 or color not in COLORS:
         abort(400)
-    target = amount("target",row["unit"],bool(row["weekdays"]))
+    target = amount("target", row["unit"])
     repeat = int("repeat" in request.form)
     if row["start"] < start:
         db.execute("UPDATE goals SET until_day=? WHERE id=?", (start,key))

@@ -26,6 +26,53 @@ import csv
 from urllib.parse import urlsplit
 
 
+def log_bounds(log):
+    end = log.timestamp.replace(microsecond=0)
+    return end - timedelta(seconds=max(0, log.duration)), end
+
+
+def overlaps_saved_log(start, end, owner_id=None):
+    if start >= end:
+        return False
+    logs = Log.query.filter(Log.owner_id == (owner_id if owner_id is not None else g.user_id),
+                            Log.timestamp > start, Log.duration > 0)
+    return any(
+        log_start < end and log_end > start
+        for log_start, log_end in map(log_bounds, logs)
+    )
+
+
+def finish_timer(timer, now):
+    start = timer.start_time.replace(microsecond=0)
+    end = (min(now, timer.end_time) if isinstance(timer, Countdown) else now).replace(microsecond=0)
+    if overlaps_saved_log(start, end, timer.owner_id):
+        return False
+    log_entry = Log(
+        owner_id=timer.owner_id,
+        color=timer.color, activity=timer.activity,
+        duration=max(0, int((end - start).total_seconds())), timestamp=end,
+    )
+    db.session.add(log_entry)
+    db.session.flush()
+    field = "stopwatch" if isinstance(timer, TimerSession) else "countdown"
+    # The owner lock keeps the indexed check and transfer atomic with dot taps.
+    if db.session.scalar(text(f"SELECT 1 FROM timer_dots WHERE {field}=:timer LIMIT 1"),
+                         dict(timer=timer.id)):
+        db.session.execute(text(f"UPDATE timer_dots SET {field}=NULL,log_id=:log WHERE {field}=:timer"),
+                           dict(log=log_entry.id,timer=timer.id))
+    db.session.delete(timer)
+    return log_entry
+
+
+def link_dot(dot, timer):
+    if dot is None:
+        return
+    db.session.execute(text("""INSERT INTO dot_timer_links(dot,stopwatch,countdown)
+        VALUES(:dot,:stopwatch,:countdown)"""), dict(dot=dot,
+        stopwatch=timer.id if isinstance(timer, TimerSession) else None,
+        countdown=timer.id if isinstance(timer, Countdown) else None))
+
+
 def register(app):
     def owned(model):
         return model.query.filter_by(owner_id=g.user_id)
@@ -52,7 +99,9 @@ def register(app):
     @app.route("/timer")
     def index():
         colors = active_colors().all()
-        return render_template("index.html", colors=colors)
+        dots = db.session.execute(text("SELECT d.id,d.name FROM dots d             JOIN timer_preferences p ON p.owner=d.owner AND p.finish_with_dot=1             WHERE d.owner=:owner AND d.archived=0 ORDER BY d.name,d.id"),
+                                  {"owner":g.user_id}).all()
+        return render_template("index.html", colors=colors, link_dots=dots)
 
 
     @app.get("/export-database")
@@ -97,11 +146,6 @@ def register(app):
         db.session.commit()
 
         return jsonify({"success": True, "log_id": log_entry.id})
-
-
-    def log_bounds(log):
-        end = log.timestamp.replace(microsecond=0)
-        return end - timedelta(seconds=max(0, log.duration)), end
 
 
     @app.get("/profile/time-report")
@@ -338,17 +382,6 @@ def register(app):
         return signed_out_response()
 
 
-    def overlaps_saved_log(start, end, owner_id=None):
-        if start >= end:
-            return False
-        logs = Log.query.filter(Log.owner_id == (owner_id if owner_id is not None else g.user_id),
-                                Log.timestamp > start, Log.duration > 0)
-        return any(
-            log_start < end and log_end > start
-            for log_start, log_end in map(log_bounds, logs)
-        )
-
-
     def overlaps_active_timer(start, end):
         stopwatch = owned(TimerSession).first()
         countdown = owned(Countdown).first()
@@ -442,6 +475,26 @@ def register(app):
                     "duration_min": round(seconds / 60, 1),
                 })
                 summary[log.color] += seconds
+
+        # One query for the displayed week, including sessions split across midnight.
+        segments = defaultdict(list)
+        for day in days_data.values():
+            for entry in day["logs"]:
+                entry["dots"] = []
+                segments[entry["id"]].append((day,entry))
+        if segments:
+            logs_end = {log.id:log.timestamp for log in logs}
+            events = db.session.execute(text("""SELECT t.log_id,d.name,e.occurred FROM timer_dots t
+                JOIN events e ON e.id=t.event JOIN dots d ON d.id=e.dot
+                WHERE d.owner=:owner AND t.log_id=ANY(:ids) ORDER BY e.occurred/1000,e.id"""),
+                dict(owner=g.user_id,ids=list(segments)))
+            for log_id,name,stamp in events:
+                when = datetime.fromtimestamp(stamp/1000,UTC).replace(tzinfo=None)
+                for day,entry in segments[log_id]:
+                    at_midnight = when == day["end"] == logs_end[log_id]
+                    if day["start"] <= when < day["end"] or at_midnight:
+                        entry["dots"].append((to_local(when,zone).strftime(day["time_format"]),name))
+                        break
 
         for day in days_data.values():
             day["logs"].sort(key=lambda log: log["timestamp"])
@@ -633,7 +686,9 @@ def register(app):
         colors = owned(ColorMap).order_by(ColorMap.id).all()
         archived = set(db.session.execute(text("""SELECT a.activity FROM activity_archives a
                         JOIN color_maps c ON c.id=a.activity WHERE c.owner_id=:uid"""), {"uid":g.user_id}).scalars())
-        return render_template("settings.html", colors=colors, archived=archived)
+        enabled = db.session.scalar(text("SELECT finish_with_dot FROM timer_preferences WHERE owner=:owner"),
+                                    dict(owner=g.user_id))
+        return render_template("settings.html", colors=colors, archived=archived, stop_dot=enabled)
 
     @app.route("/api/logs/<date>")
     def get_logs_by_date(date):
@@ -659,21 +714,6 @@ def register(app):
 
     # ========== PERSISTENT TIMER ROUTES ==========
 
-    def finish_countdown(countdown, now):
-        start = countdown.start_time.replace(microsecond=0)
-        end = min(now, countdown.end_time).replace(microsecond=0)
-        if overlaps_saved_log(start, end, countdown.owner_id):
-            return False
-        log_entry = Log(
-            owner_id=countdown.owner_id,
-            color=countdown.color, activity=countdown.activity,
-            duration=max(0, int((end - start).total_seconds())), timestamp=end,
-        )
-        db.session.add(log_entry)
-        db.session.delete(countdown)
-        return log_entry
-
-
     @app.before_request
     def save_expired_countdown():
         if request.endpoint in {"index", "dashboard", "get_logs_by_date"}:
@@ -681,11 +721,19 @@ def register(app):
             if owned(Countdown).filter(Countdown.end_time <= now).first():
                 finalize_expired(now)
 
+    def finish_expired(countdown, now):
+        from modules.dots.checklists import stopped_from_timer
+        log = finish_timer(countdown,now)
+        if not log:
+            return False
+        stopped_from_timer(countdown,log)
+        return True
+
     def finalize_expired(now):
         db.session.rollback()
         lock_activity_writes()
         countdown = owned(Countdown).filter(Countdown.end_time <= now).first()
-        if countdown and finish_countdown(countdown, now):
+        if countdown and finish_expired(countdown, now):
             db.session.commit()
         else:
             db.session.rollback()
@@ -720,13 +768,26 @@ def register(app):
             User.id == g.user_id
         ).first()
         if countdown:
-            if countdown.end_time > now or not finish_countdown(countdown, now):
+            if countdown.end_time > now or not finish_expired(countdown, now):
                 return jsonify({"error": "A countdown is already running or waiting to be saved."}), 409
             db.session.flush()
         if running:
             return jsonify({"error": "A stopwatch is already running."}), 409
         if activity is None:
             return jsonify({"error": "Choose one of your saved activities."}), 400
+
+        dot = data.get("dot_id")
+        if dot is not None:
+            if type(dot) is not int or not 0 < dot <= 2147483647:
+                return jsonify(error="Choose an active dot."), 400
+            found = db.session.execute(text("""SELECT d.id,c.stopped FROM dots d
+                LEFT JOIN dot_checklists c ON c.dot=d.id
+                WHERE d.owner=:owner AND d.id=:dot AND d.archived=0"""),
+                dict(owner=g.user_id,dot=dot)).first()
+            if not found:
+                return jsonify(error="Choose an active dot."), 400
+            if found.stopped is not None:
+                return jsonify(error="Finish the previous checklist in RabbitDot first."), 409
 
         if "minutes" in data:
             minutes = data["minutes"]
@@ -736,12 +797,14 @@ def register(app):
                 owner_id=g.user_id, token=uuid4().hex, color=color, activity=activity,
                 start_time=now, end_time=now + timedelta(minutes=minutes),
             )
+            link_dot(dot, countdown)
             result = countdown_status(countdown)
             db.session.commit()
             return jsonify(result)
 
         # Create new session
         session = insert_timer(TimerSession, owner_id=g.user_id, color=color, activity=activity)
+        link_dot(dot, session)
         # Commit expires ORM objects. Capture RETURNING values before that happens.
         result = {
             "success": True,
@@ -750,6 +813,28 @@ def register(app):
             "activity": session.activity
         }
         db.session.commit()
+        return jsonify(result)
+
+    @app.post("/timer/finish-with-dot")
+    def save_dot_preference():
+        data = request.get_json()
+        if not isinstance(data,dict) or not isinstance(data.get("enabled"),bool):
+            return jsonify(error="Choose on or off."),400
+        db.session.execute(text("""INSERT INTO timer_preferences(owner,finish_with_dot)
+            VALUES(:owner,:enabled) ON CONFLICT(owner) DO UPDATE
+            SET finish_with_dot=excluded.finish_with_dot"""),dict(owner=g.user_id,enabled=int(data["enabled"])))
+        db.session.commit()
+        return jsonify(success=True)
+
+    def save_stop(timer, log_entry):
+        from modules.dots.checklists import stopped_from_timer
+        dot = stopped_from_timer(timer,log_entry)
+        db.session.commit()
+        result = dict(success=True,duration_seconds=log_entry.duration)
+        if isinstance(timer,TimerSession):
+            result["log_id"] = log_entry.id
+        if dot:
+            result["checklist_url"] = url_for("dots.home",checklist=dot)
         return jsonify(result)
 
     @app.route("/stop", methods=["POST"])
@@ -763,11 +848,10 @@ def register(app):
                 return jsonify({"error": "Invalid countdown token."}), 400
             countdown = owned(Countdown).filter_by(token=token).first()
             if countdown:
-                log_entry = finish_countdown(countdown, datetime.utcnow())
+                log_entry = finish_timer(countdown, datetime.utcnow())
                 if not log_entry:
                     return jsonify({"error": "Another activity already covers this time."}), 409
-                db.session.commit()
-                return jsonify(success=True, duration_seconds=log_entry.duration)
+                return save_stop(countdown,log_entry)
             return jsonify({"success": True})
 
         color = data.get("color")
@@ -776,19 +860,10 @@ def register(app):
             "start_time" in data and data["start_time"] != session.start_time.isoformat()
         ):
             return jsonify({"error": "This stopwatch is no longer active."}), 409
-        start = session.start_time.replace(microsecond=0)
-        end = datetime.utcnow().replace(microsecond=0)
-        if overlaps_saved_log(start, end):
+        log_entry = finish_timer(session, datetime.utcnow())
+        if not log_entry:
             return jsonify({"error": "Another activity already covers this time."}), 409
-        log_entry = Log(
-            owner_id=g.user_id, color=session.color, activity=session.activity, timestamp=end,
-            duration=max(0, int((end - start).total_seconds())),
-        )
-        db.session.add(log_entry)
-        db.session.delete(session)
-        db.session.commit()
-
-        return jsonify(success=True, log_id=log_entry.id, duration_seconds=log_entry.duration)
+        return save_stop(session,log_entry)
 
     def timer_state():
         return (db.session.query(Countdown, TimerSession)

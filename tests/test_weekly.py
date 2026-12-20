@@ -8,7 +8,7 @@ class Weekly(Case):
     def test_minutes(self):
         self.register("minutes@example.invalid")
         path = "/weekly/"
-        create = dict(self.rendered_fields(path, "create"), name="Walk", unit="hours", target=3)
+        create = dict(self.rendered_fields(path, "create"), name="Walk", unit="hours", target=180)
         self.assertEqual(self.client.post(path, data=create).status_code, 303)
         self.assertIn(b"Amount in minutes", self.client.get(path).data)
         for minutes, expected in [(20,"20 min"), (20,"40 min"), (20,"1 hr"), (80,"2 hr 20 min")]:
@@ -20,6 +20,23 @@ class Weekly(Case):
         edit = dict(self.rendered_fields(journal,"edit-entry"), minutes=60)
         self.assertEqual(self.client.post(journal, data=edit).status_code, 303)
         self.assertIn(b"2 hr of 3 hr", self.client.get(path).data)
+
+    def test_minute_targets(self):
+        self.register("targets@example.invalid")
+        path = "/weekly/week"
+        form = dict(self.rendered_fields(path, "create"), name="Walk", unit="hours")
+        self.assertEqual(self.client.post(path, data=dict(form,target=1.5)).status_code,400)
+        self.assertEqual(self.client.post(path, data=dict(form,target=30)).status_code,303)
+        self.assertIn("0 min of 30 min",self.client.get("/weekly/").text)
+        self.assertIn('inputmode="numeric" value="30"',self.client.get(path).text)
+        edit = dict(self.rendered_fields(path, "edit"),name="Walk",target=60,color="")
+        self.assertEqual(self.client.post(path,data=edit).status_code,303)
+        log = dict(self.rendered_fields("/weekly/", "log"),minutes=20)
+        self.assertEqual(self.client.post("/weekly/",data=log).status_code,303)
+        self.assertIn("20 min of 1 hr",self.client.get("/weekly/").text)
+        scheduled = dict(form,weekday=["1","4","6"],name="Drills",target=10)
+        self.assertEqual(self.client.post(path,data=scheduled).status_code,303)
+        self.assertIn("0 min of 30 min",self.client.get("/weekly/").text)
 
     def test_optional_plan(self):
         import json

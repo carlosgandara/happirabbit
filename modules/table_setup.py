@@ -7,7 +7,7 @@ from sqlalchemy import inspect, text
 
 ROOT = Path(__file__).resolve().parents[1] / "migrations"
 FILES = sorted(ROOT.glob("[0-9][0-9][0-9]_*.sql"))
-if not {"002_rabbitfood.sql", "003_forgetful.sql", "004_gym.sql", "005_activity_archives.sql", "007_consent_receipts.sql", "008_saved_people.sql", "009_weekly_plans.sql", "010_reminder_icons.sql"} <= {p.name for p in FILES}:
+if not {"002_rabbitfood.sql", "003_forgetful.sql", "004_gym.sql", "005_activity_archives.sql", "007_consent_receipts.sql", "008_saved_people.sql", "009_weekly_plans.sql", "010_reminder_icons.sql", "011_dot_checklists.sql", "012_timer_preferences.sql", "013_timer_dots.sql"} <= {p.name for p in FILES}:
     raise RuntimeError("Missing packaged table migrations")
 
 # Existing installations require owner-managed indexes, never DDL during web startup.

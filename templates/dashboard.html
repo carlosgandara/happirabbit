@@ -103,6 +103,9 @@
                             <button type="submit" class="log-delete" aria-label="Remove {{ log.activity }} entry at {{ log.time }}" title="Remove entry">×</button>
                         </form>
                     </div>
+                    {% for time,name in log.dots %}
+                    <div class="journal-dot">{{ time }} · {{ name }}</div>
+                    {% endfor %}
                     {% endfor %}
                 {% else %}
                     <div class="empty-day">—</div>
@@ -255,6 +258,7 @@
         font-size: 0.7rem;
     }
 
+    .journal-dot { padding: 2px 4px 3px 8px; overflow-wrap: anywhere; color: #482c49; }
     .log-entry {
         display: flex;
         align-items: center;

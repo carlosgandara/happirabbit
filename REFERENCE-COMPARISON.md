@@ -134,3 +134,25 @@ The user approved the following changes to the main branch workflows.
 - RabbitDot replaces the empty daily count with the last occurrence or Never logged. Verify recency and undo in tests/test_platform.py.
 - Forgetful Rabbit supersedes the five rabbit face picker with 20 human faces in a dialog. Preserve older selections and meeting details. Verify in tests/test_forgetful.py.
 - Rabbit Reminder keeps idle scheduling and retry protection alongside the new calendar tests in tests/test_reminders.py. The user authorized final release of the staged application through the protected pull request.
+
+### Weekly Rabbit minute targets
+
+Replace hour input on goal creation and editing with whole minutes. Reuse duration formatting and the existing storage conversion. Check daily and weekly targets, edits, and dashboard progress without migrating data.
+
+### RabbitDot checklists and linked timers
+
+Reuse the existing timer session, owner lock, interval validation, dot receipt, dashboard and journal. Add optional checklist state, timer links and event details. Verify account isolation, retries, saved progress, backup compatibility and both journals on disposable PostgreSQL.
+
+User requested the original one-tap Timer by default, with a persistent Advanced switch. Reuse RabbitDot tap completion on explicit Timer Stop so linked checklists open after time is saved.
+
+Approved local Timer change: move the existing switch into Activities, retain one stop dot, and list multiple recorded dots under their actual timer in Journal. Reuse the owner lock and dot event transaction.
+
+Rabbit Insights: approved one-tap sidebar dashboard with rabbit artwork, daily reminders and goals, timed accomplishments, weekly pacing and matched week comparisons. Reuse the signed-in module context, weekly targets and timer links. Read only, no change to sign-in or Timer landing.
+
+Rabbit Insights revision requested by user: move after Gym Rabbit and replace the four cards with only Time & dots, grouped by activity for the local day. Keep existing journals, timer state and login unchanged.
+
+Release integrity check for the approved timer workflow: preserve same-account event links across RabbitDot restore and use the same dot completion on background countdown expiry. No new controls.
+
+### 0.2.3 release comparison
+
+Production 280e01b and its second parent ba931a0 have identical trees. Independent review approved b0924f4 against 280e01b after timer restore, countdown and empty-write corrections. Run 50572059425 passed performance comparison. Staging verified email delivery, recovery, timer and linked dot persistence across sign-out, deployment and returning login. The merge brings the production parent into the release branch. Repeat protected verification on the merge revision.

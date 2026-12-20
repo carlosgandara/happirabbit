@@ -11,6 +11,8 @@
 {% if loop.changed(local.date()) %}<h2>{{local.strftime("%A, %B %d")}}</h2>{% endif %}
 <section class="event"><div class="row dot-row"><b><i style="--dot:{{row.color}}"></i>{{row.name}}</b>
 <time>{{local.strftime("%I:%M %p").lstrip("0")}}</time></div>
+{% if row.duration is not none %}<p>{{row.duration|dot_duration}}</p>{% endif %}
+{% if row.completed %}<p class="completed-items">{{row.completed|join(' · ')}}</p>{% endif %}
 <div class="row"><details><summary>Edit</summary><form method="post">{{fields("edit",row.id)}}{{when(local)}}<button>Save changes</button></form></details>
 <form method="post" onsubmit="return confirm('Delete this entry?')">{{fields("delete",row.id)}}<button class="text-danger">Delete</button></form></div></section>
 {% else %}<section>No entries this week.</section>{% endfor %}

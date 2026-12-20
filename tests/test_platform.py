@@ -72,7 +72,7 @@ class Platform(Case):
 
     def test_interface_direct_sidebar(self):
         self.register("sidebar@example.invalid")
-        links = [("Time Tracker", "/timer"), ("Weekly Rabbit", "/weekly/"),
+        links = [("Rabbit Insights", "/insights/"), ("Time Tracker", "/timer"), ("Weekly Rabbit", "/weekly/"),
                  ("RabbitDot", "/dots/"), ("Rabbit Reminder", "/reminders/"), ("RabbitFood", "/food/"), ("Forgetful Rabbit", "/forgetful/"), ("Gym Rabbit", "/gym/")]
         for path in ["/"] + [url for _, url in links]:
             with self.subTest(path=path):
@@ -82,6 +82,8 @@ class Platform(Case):
                 self.assertNotIn("popover", rails[0])
                 self.assertFalse(re.search(r'<button[^>]*(?:popovertarget="hr-drawer"|aria-label="Open app menu")', html))
                 actual = Interface(rails[0]).links
+                self.assertEqual(actual.index(("Rabbit Insights","/insights/")),
+                                 actual.index(("Gym Rabbit","/gym/"))+1)
                 for link in links:
                     self.assertEqual(actual.count(link), 1)
 

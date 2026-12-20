@@ -2,7 +2,8 @@
 <form method="post">{{fields('edit',g.id)}}
 <label>Goal name<input name="name" maxlength="60" required value="{{g.name}}"></label>
 {% if not once %}<label>{{'Daily' if g.schedule else 'Weekly'}} target · {{units.get(g.unit,g.unit)}}
-<input type="number" name="target" step="{{'0.01' if g.schedule and g.unit=='hours' else '1'}}" value="{{g.per_day/100}}" required></label>{% endif %}
+<input type="hidden" name="target_unit" value="minutes">
+<input type="number" name="target" min="1" step="1" inputmode="numeric" value="{{g.per_day|as_minutes if g.unit=='hours' else g.per_day//100}}" required></label>{% endif %}
 {% with actions=g.plan %}{% include "weekly/plan.html" %}{% endwith %}
 <label>Color<select name="color">{% for value,title in colors.items() %}<option value="{{value}}" {% if g.color==value %}selected{% endif %}>{{title}}</option>{% endfor %}</select></label>
 <label><input type="checkbox" name="repeat" {% if g.repeats %}checked{% endif %}> Repeat every week</label>

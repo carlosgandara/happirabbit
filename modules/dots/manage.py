@@ -1,3 +1,4 @@
+from .checklists import configure
 from flask import abort, g, request
 
 COLORS = {"#ffb49c":"Peach", "#dfc5fa":"Lavender", "#99e1c6":"Mint", "#abcffa":"Blue",
@@ -15,10 +16,14 @@ def manage(db):
                       (g.uid,name,dot_id if action=="edit" else 0)).fetchone():
             abort(409,"That name is already in use. Check archived dots too.")
         if action == "create":
-            db.execute("INSERT INTO dots(owner,name,color) VALUES(?,?,?)",(g.uid,name,color))
+            dot_id = db.execute("INSERT INTO dots(owner,name,color) VALUES(?,?,?) RETURNING id",(g.uid,name,color)).fetchone()[0]
+            configure(db,dot_id,creating=True)
             return
         result = db.execute("UPDATE dots SET name=?,color=? WHERE owner=? AND id=?",
                             (name,color,g.uid,dot_id))
+        if result.rowcount:
+            configure(db,dot_id)
+            return
     elif action in ("archive","restore"):
         result = db.execute("UPDATE dots SET archived=? WHERE owner=? AND id=?",
                             (int(action=="archive"),g.uid,dot_id))
@@ -28,3 +33,5 @@ def manage(db):
         abort(400)
     if not result.rowcount:
         abort(404)
+    if action == "archive":
+        db.execute("DELETE FROM dot_timer_links WHERE dot=?", (dot_id,))

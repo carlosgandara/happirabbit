@@ -35,9 +35,9 @@ class Platform(Case):
         checks = ["age_confirmed", "policy_agreed"]
         credentials = ["email", "password"]
         expected = {
-            "/login": (["Your daily life,", "organized.",
-                        "Track your time, goals, meals, workouts and reminders in one place.", "Sign in", "Email", "Password", "Sign in", "Continue with Google",
+            "/login": (["Happi Rabbit", "Organize your life.", "Make room for love.", "Email", "Password", "Sign in", "Continue with Google",
                         "Create an account", "Forgot password?",
+                        "“Teach us to number our days, that we may gain a heart of wisdom.”", "— Psalm 90:12",
                         "Terms of Service", "Privacy Policy"], credentials),
             "/register": (["Give me my time back.", "Register", "Email", "Password"] + consent +
                           ["Register", "Sign up with Google", "Sign in", "Forgot password?"], credentials + checks),

@@ -231,6 +231,7 @@ details[open]{width:100%}
 .list-editor button{margin-top:8px}
 #dot-checklist label{display:flex;align-items:center;gap:12px;min-height:44px;margin:4px 0;overflow-wrap:anywhere;cursor:pointer}
 #dot-checklist input{width:22px;height:22px;flex-shrink:0;accent-color:#482c49}
+#dot-checklist input[name=rate]{width:10em;max-width:55%;height:44px}
 #dot-checklist output{display:block;margin:12px 0;color:#70536b}
 #dot-checklist [type=submit]{width:100%;margin-top:12px}
 .completed-items{overflow-wrap:anywhere}

@@ -2,6 +2,10 @@
 {% macro editor(dot=none) %}
 <form method="post">{{fields("edit" if dot else "create",dot.id if dot else 0)}}
 <label>Dot name<input name="name" maxlength="60" value="{{dot.name if dot else ''}}" placeholder="Coffee" required pattern=".*\S.*"></label>
+<label>Hourly rate in USD (optional)
+<input type="number" inputmode="decimal" name="rate" min="0" max="999999.99" step="0.01"
+       value="{{'%.2f'|format(dot.cents / 100) if dot and dot.cents is not none else ''}}"
+       placeholder="Leave blank to skip earnings"></label>
 <fieldset class="swatches"><legend>Color</legend>
 {% for color,label in colors.items() %}<label title="{{label}}"><input type="radio" name="color" value="{{color}}" aria-label="{{label}}" style="--dot:{{color}}" {% if (dot and dot.color==color) or (not dot and loop.first) %}checked{% endif %}></label>{% endfor %}
 </fieldset>

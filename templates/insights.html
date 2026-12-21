@@ -5,7 +5,14 @@
 <a href="/insights/" data-dashboard-link data-dashboard-loading>Loading your local day&hellip;</a>
 {% else %}
 <div class="insights">
-<header><div><small>{{now.strftime('%A, %B %d')}}</small><h1>Rabbit Insights</h1></div><img src="/static/insights.svg" alt="" width="144"></header>
+<div class="garden-strip garden-insights" aria-hidden="true"></div>
+<header><div><small>{{now.strftime('%A, %B %d')}}</small><h1>Rabbit Insights</h1></div></header>
+{% set zone = session.get('browser_zone',{}) %}
+<nav class="ins-tabs" aria-label="Insights">
+<a href="{{url_for('insights.home',**zone)}}" {% if not annual %}aria-current="page"{% endif %}>Today</a>
+<a href="{{url_for('insights.year',**zone)}}" {% if annual %}aria-current="page"{% endif %}>Activity History</a>
+</nav>
+{% if annual %}{% include 'year_dots.html' %}{% else %}
 <section>
 <h2><img src="/static/timer.svg" width="42" alt="">Time &amp; dots</h2>
 {% if groups %}
@@ -35,6 +42,6 @@
 <p>No time tracked today. Start a timer, then tap dots in RabbitDot to see what you accomplished during that activity.</p>
 <a href="/timer">Start a timer &rarr;</a>
 {% endif %}
-</section></div>
+</section>{% endif %}</div>
 {% endif %}
 {% endblock %}

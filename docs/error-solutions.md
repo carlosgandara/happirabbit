@@ -134,3 +134,19 @@ Review of 2525919 found that replacing RabbitDot events cascaded their timer lin
 ### 2026-12-19 Unnecessary timer writes
 
 GitHub run 50571674604 blocked 89a02f3 on write statements at 1, 10 and 50 concurrent users. The 10-user case issued 202 statements versus 181 previously, with 140 rows changed in both runs. Every timer stop updated timer_dots even for an empty session. Check the indexed timer key under the existing owner lock before transferring links. All eight local linked-timer tests passed including test_empty_stop_skips_dot_write. Repeat the protected benchmark before promotion.
+
+### 2026-12-19 Production 280e01b and staging ba931a0 Brevo access
+
+Open. The protected PR 7 checks passed, but GitHub run 50516476567 failed the post-deployment email check. Production deployment 1580bed7-2926-4ddb-af98-1c0dab87d092 returned the expected health revision and all seven signed-out app redirects. The startup probe received HTTP 401 for 152.55.181.246 in production and 152.55.181.243 in staging. Production sender, enable flag and key were present. Account verification and recovery mail are at risk. Reminder mail is separately paused by design.
+
+Authorize the exact current outbound IP in Brevo. Verify delivery with the authorized disposable account, wait for the maintenance retry and rerun the failed verification job. Keep this incident open until confirmed. Check outbound IP rejection on each deployment before changing authentication code. No production rollback or unrelated key rotation.
+
+### 2026-12-20 RabbitDot checklist autosave
+
+The local 0.2.4 browser preview showed Checks not saved after selecting an item. Finish still saved the event. The hidden action field masked form.action, so draft fetch and history navigation received an input instead of the URL. Read getAttribute("action") for both calls. Regression test and disposable PostgreSQL browser verification passed: check, close, reload, reopen, change rate and finish. No hosted changes.
+
+## 2026-12-20 Activity History navigation
+
+PR #9 identified that Earlier and Later reset comparisons because both links omitted pick and mode. Carry both values and test a comparison and earnings round trip. Hosted verification pending.
+
+PR #9 follow-up. Empty windows excluded selected timers and caused a 404. Check missing timer names against the signed-in account’s logs. Test navigation in both directions and rejection for another account.

@@ -156,3 +156,35 @@ Release integrity check for the approved timer workflow: preserve same-account e
 ### 0.2.3 release comparison
 
 Production 280e01b and its second parent ba931a0 have identical trees. Independent review approved b0924f4 against 280e01b after timer restore, countdown and empty-write corrections. Run 50572059425 passed performance comparison. Staging verified email delivery, recovery, timer and linked dot persistence across sign-out, deployment and returning login. The merge brings the production parent into the release branch. Repeat protected verification on the merge revision.
+
+RabbitDot hourly rates. Compared the tap and timer stop paths at f9c13df. Both use complete_dot and the existing pending checklist transaction. Ordinary taps retain their original behavior.
+
+Local 0.2.4 preview of the requested earnings feature from a04e148. Preserve the existing checklist form and draft handler. Read the action attribute explicitly for autosave and close because the hidden action input shadows the DOM property. Verify draft reopening and earnings in the journal.
+
+Year in Dots: user approved a second Rabbit Insights tab. Keep Today and the timer landing intact. Read existing owner-scoped dots, events, linked timers, checklist details and earnings by local calendar year. Verify leap days, filters, privacy, totals and mobile layout.
+
+Rabbit discovered: user requested seven descriptive patterns for Year in Dots. Reuse its daily totals, local dates and selected dot. Test sparse years, comparisons, attribution and gaps. No new storage or polling.
+
+Activity History — User approved the supplied GitHub calendar reference in place of Year in Dots. Reuse /insights/year, browser dates and existing dot details. Show distinct daily timer activities and dots, per-activity duration or count and selectable day details. Limit each view to three months as requested. Verify year boundaries, permissions, mobile and desktop locally. Today, authentication, deployment and storage remain unchanged.
+
+Activity History comparison — User approved tap-to-add and tap-to-remove aligned three-month heatmaps in selection order. Reuse Insights daily aggregation, date links and single-dot detail view. Check mixed selections, account isolation, toggle links and layouts locally. No deployment or database schema changes.
+
+Sign-in design — User approved the rabbit phone and hooded green turtle mockup and requested the local login form change. Replace only the sign-in illustration, heading, slogan and styling. Preserve account.html form actions, CSRF, Google launch, recovery, registration and policy links. Compare the rendered login with the mockup on desktop and mobile and run interface checks.
+
+Login follow-up: user requested "Life is short. Get organized.", 11:11 on the illustrated phone and a small John 3:16 quotation below sign-in. Preserve form actions and policy links. Check mobile and desktop.
+
+Login garden concept: user approved the scarf-sharing garden mockup, love slogan and Psalm 90:12. Reuse the working login and footer, with a centered card and responsive illustration. Verify locally with interface tests and desktop/mobile rendering. No auth or storage changes.
+
+Login footer — User approved an illustrated soil cross-section with grass and roots confined to the edges. Keep Psalm 90:12 and both existing links readable as HTML. Check desktop and mobile. No changes to authentication.
+
+Garden scene: user requested a comforting turtle, distracted rabbit, distant birds and a subtle butterfly. Preserve sign-in controls, soil footer and verse. Use decorative CSS motion only with motion preferences and check both layouts.
+
+Garden theme — User approved the Timer preview, distinct landscape illustrations for each app and a turtle holding the moving navigation clock. Replace the shared Reaper art in Timer, Journal, Activities and account screens. Preserve the base sidebar, activity icon picker, data colors, controls, clock pivot and reduced motion. Verify local interface tests and desktop and mobile screens. No new scripts, authentication changes or deployment.
+
+Home — User approved the flower-giving banner, kindness message and corrected eight descriptions. Preserve the seven existing card destinations and add the existing Insights Today and Activity History routes. Scope styles to Home. Verify local desktop and mobile links.
+
+## 2026-12-20 Activity History navigation
+
+Compared with 2d8ad1d, Earlier and Later now carry the same activity selections as the day links. Changing periods clears day and pagination. No account or storage changes.
+
+PR #9 follow-up. Empty windows excluded selected timers and caused a 404. Check missing timer names against the signed-in account’s logs. Test navigation in both directions and rejection for another account.

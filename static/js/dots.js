@@ -82,9 +82,20 @@ document.querySelectorAll('.add-item').forEach(button => {
 const checklist = document.getElementById('dot-checklist');
 if (checklist) {
     const form = checklist.querySelector('form');
+    const destination = form.getAttribute('action');
     const boxes = [...form.querySelectorAll('[name=checked]')];
     const alertBox = form.querySelector('[role=alert]');
+    const rate = form.elements.namedItem('rate');
+    if (rate) {
+        const total = document.getElementById('dot-earned');
+        rate.addEventListener('input', () => {
+            const cents = Math.round(rate.valueAsNumber * 100);
+            const earned = Math.round(cents * Number(rate.dataset.seconds) / 3600);
+            total.textContent = rate.validity.valid ? '$' + (earned / 100).toFixed(2) : '—';
+        });
+    }
     const count = () => {
+        if (!boxes.length) return;
         form.querySelector('output').textContent =
             boxes.filter(box => box.checked).length + ' of ' + boxes.length + ' items';
     };
@@ -94,17 +105,17 @@ if (checklist) {
         const data = new FormData(form);
         data.set('action','draft');
         saving = saving.then(async () => {
-            const response = await fetch(form.action, {method:'POST',body:data,keepalive:true});
+            const response = await fetch(destination, {method:'POST',body:data,keepalive:true});
             if (response.status !== 204) throw new Error();
             alertBox.textContent = '';
         }).catch(() => { alertBox.textContent = 'Checks not saved. Try again before closing.'; });
     }
-    form.addEventListener('change',saveDraft);
+    boxes.forEach(box => box.addEventListener('change',saveDraft));
     async function closeList() {
         await saving;
         if (alertBox.textContent) return;
         checklist.close();
-        history.replaceState(null,'',form.action);
+        history.replaceState(null,'',destination);
     }
     checklist.addEventListener('cancel', event => { event.preventDefault(); closeList(); });
     document.getElementById('close-list').addEventListener('click',closeList);

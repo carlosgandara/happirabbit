@@ -8,9 +8,9 @@ class LinkedDots(Case):
         super().setUp()
         self.register("dotlink@example.invalid")
 
-    def dot(self,name,items):
+    def dot(self,name,items,rate=""):
         form=self.rendered_fields("/dots/dots","create")
-        response=self.client.post("/dots/dots",data=dict(form,name=name,color="#99e1c6",item=items))
+        response=self.client.post("/dots/dots",data=dict(form,name=name,color="#99e1c6",item=items,rate=rate))
         self.assertEqual(response.status_code,303)
         with engine.connect() as c:
             return c.exec_driver_sql("SELECT id FROM dots WHERE name=%s",(name,)).scalar_one()
@@ -145,3 +145,39 @@ class LinkedDots(Case):
         finally:
             event.remove(engine,"before_cursor_execute",capture)
         self.assertFalse(writes)
+
+    def test_hourly_review(self):
+        self.review_rate([])
+
+    def test_hourly_checklist(self):
+        self.review_rate(["Invoice"])
+
+    def review_rate(self,items):
+        dot = self.dot("Work",items,"25.00")
+        self.assertEqual(self.json_post("/start",color="blue",dot_id=dot).status_code,200)
+        with app.app_context():
+            TimerSession.query.one().start_time=datetime.now(UTC).replace(tzinfo=None)-timedelta(minutes=150)
+            db.session.commit()
+        url = self.tap(dot).location
+        with app.app_context():
+            self.assertEqual(TimerSession.query.count(),0)
+        self.assertIn('value="25.00"',self.client.get(url).text)
+        form = self.rendered_fields(self.tap(dot).location,"finish")
+        for bad in ("", "-3", "3.123", "NaN", "1e5"):
+            self.assertEqual(self.client.post("/dots/",data=dict(form,rate=bad)).status_code,400)
+        finish = dict(form,rate="40",checked=items)
+        self.assertEqual(self.client.post("/dots/",data=finish).status_code,303)
+        self.assertIn(self.client.post("/dots/",data=finish).status_code,(404,409))
+        with engine.connect() as c:
+            row = c.exec_driver_sql("""SELECT r.cents,x.cents,x.earned,d.duration FROM events e
+                JOIN dot_earnings x ON x.event=e.id JOIN dot_event_details d ON d.event=e.id
+                JOIN dot_rates r ON r.dot=e.dot WHERE e.dot=%s""",(dot,)).one()
+            self.assertEqual(tuple(row[:2]),(2500,4000))
+            self.assertEqual(row.earned,(row.duration*4000+1800)//3600)
+        journal = self.client.get("/dots/journal").text
+        self.assertIn("$40.00/hr",journal)
+        if items:
+            self.assertIn("Invoice",journal)
+        self.assertIn('value="25.00"',self.client.get("/dots/dots").text)
+        if not items:
+            self.assertNotIn("checklist",self.tap(dot).location)

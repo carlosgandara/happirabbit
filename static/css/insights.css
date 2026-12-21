@@ -24,3 +24,46 @@
 .insights .achievement p{font-size:14px;margin:2px 0}
 .insights a{color:#593962;font-weight:bold}
 @media(max-width:600px){.insights header{padding:14px 5%}.insights header:before{right:-5%}.insights header:after{right:-33%}.insights{margin-top:12px}.insights small{font-size:12px}.insights .story{font-size:17px}}
+
+.ins-tabs,.year-modes,.year-key,.year-stats{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ins-tabs{margin:16px 0}
+.ins-tabs a,.year-modes a{padding:11px 16px;border-radius:20px;text-decoration:none;background:#f1e8ef;color:#482c49;font:bold 15px Arial;border:0;cursor:pointer}
+.ins-tabs a[aria-current],.year-modes a[aria-current]{background:#482c49;color:white}
+.year-stats{margin-bottom:16px;align-items:stretch}
+.year-stats div{flex:1 1 120px;border-radius:16px;background:color-mix(in srgb,var(--ink) 25%,white);padding:12px;font-size:14px}
+.year-stats b{display:block;font-size:20px}
+.year-key{font-size:14px;margin:16px 0 6px;gap:12px}
+.year-key span{display:inline-flex;gap:4px;align-items:center}
+.year-key i{width:15px;height:15px;border-radius:50%}
+.year-detail{scroll-margin-top:20px;background:#fff6ec;margin-top:10px;padding:12px;border-radius:14px;font-size:14px}
+.year-detail div{padding:8px 0;border-top:1px solid #e3ccc0;margin-top:6px}
+@media(max-width:540px){.year-stats div{flex-basis:42%;font-size:13px;padding:8px}.year-stats b{font-size:16px}.year-modes a,.ins-tabs a{font-size:14px;padding:12px}}
+
+.discoveries{background:#fff3d5;border-radius:18px;padding:14px 16px;margin:14px 0}
+.discoveries h3{display:flex;align-items:center;gap:9px;margin-bottom:8px}
+.discoveries p{font-size:15px;margin:8px 0;color:#493545}
+.discoveries p b{display:block;color:#392439}
+.discoveries summary{font-weight:bold;font-size:15px;cursor:pointer;padding:10px 0}
+
+.year-dots .year-modes{margin:14px 0;max-height:144px;overflow:auto}
+.year-dots .line{font-size:14px}
+.history{display:grid;grid-template-columns:32px 1fr;gap:6px;margin-top:18px}
+.history-months,.heat{display:grid;grid-template-columns:repeat(var(--weeks),minmax(0,1fr));gap:3px}
+.history-months{grid-column:2}
+.history-months small{white-space:nowrap}
+.history small{font-size:12px;color:#685768}
+.weekdays,.heat{grid-template-rows:repeat(7,1fr);gap:3px;display:grid}
+.weekdays small{align-self:center;line-height:1}
+.heat{grid-auto-flow:column}
+.heat a{border-radius:4px;min-height:clamp(16px,3vw,34px);box-shadow:inset 0 0 0 1px #30203112}
+.heat a:is(:hover,:focus-visible,[aria-current]){outline:2px solid #392439;outline-offset:1px}
+.year-key i{border-radius:3px}
+.year-dots .level0{background:#eeedf0}
+.year-dots .level1{background:color-mix(in srgb,var(--ink) 38%,white)}
+.year-dots .level2{background:var(--ink)}
+.year-dots .level3{background:color-mix(in srgb,var(--ink) 74%,#142535)}
+.year-dots .level4{background:color-mix(in srgb,var(--ink) 44%,#142535)}
+@media(max-width:540px){.heat,.history-months{gap:2px}.heat a{border-radius:3px;min-height:23px}.year-key{gap:6px;font-size:12px}.year-key i{width:12px;height:12px}.year-dots .line b{order:-1;width:100%}}
+
+.activity-chart + .activity-chart{border-top:1px solid #ecdfd7;padding-top:18px;margin-top:18px}
+.year-modes a[aria-current="true"]{background:#482c49;color:white}

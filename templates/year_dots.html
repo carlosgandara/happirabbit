@@ -2,10 +2,11 @@
 {{url_for('insights.year',period=period,pick=picks,mode=metric,day=day,page=page,**zone)}}
 {%- endmacro %}
 <section class="year-dots" style="--ink:{{color}}">
+{% set period_mode = request.args.get('mode') if request.args.get('mode') in ('time','earnings') else mode %}
 <div class="line">
-<a href="{{url_for('insights.year',period=period+1,**zone)}}" aria-label="Previous three months">‹ Earlier</a>
+<a href="{{url_for('insights.year',period=period+1,pick=picks,mode=period_mode,**zone)}}" aria-label="Previous three months">‹ Earlier</a>
 <b>{{start.strftime('%b %d, %Y')}} – {{end.strftime('%b %d, %Y')}}</b>
-{% if period %}<a href="{{url_for('insights.year',period=period-1,**zone)}}">Later ›</a>{% endif %}
+{% if period %}<a href="{{url_for('insights.year',period=period-1,pick=picks,mode=period_mode,**zone)}}">Later ›</a>{% endif %}
 </div>
 <nav class="year-modes" aria-label="Activities">
 <a href="{{url_for('insights.year',period=period,**zone)}}" {% if not picks %}aria-current="page"{% endif %}>All activities</a>

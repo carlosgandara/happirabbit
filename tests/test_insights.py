@@ -1,3 +1,6 @@
+from html import unescape
+import re
+from urllib.parse import parse_qs, urlsplit
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -72,7 +75,17 @@ class Insights(Case):
         self.assertIn("Learning · Dot <b>2 events",overview)
         self.assertIn("February 29, 30 min",self.client.get(url+"&timer=Reading").text)
         mixed=url+f"&pick=d:{dot}&pick=t:Reading&day={number}"
+        def period_link(html, label):
+            href = re.search(r'<a href="([^"]+)"[^>]*>[^<]*' + label, html)
+            self.assertIsNotNone(href)
+            return unescape(href[1])
+
         comparison=self.client.get(mixed).text
+        earlier = period_link(comparison, "Earlier")
+        query = parse_qs(urlsplit(earlier).query)
+        self.assertEqual(query["pick"], [f"d:{dot}", "t:Reading"])
+        self.assertNotIn("day", query)
+        self.assertEqual(query["period"], [str(period+1)])
         self.assertEqual(comparison.count('class="heat"'),2)
         self.assertLess(comparison.index("<h2>Learning · Dot"),comparison.index("<h2>Reading · Timer"))
         self.assertIn("Reading · Timer <b>30 min",comparison)
@@ -84,6 +97,9 @@ class Insights(Case):
         page=self.client.get(url+f"&day={number}&mode=earnings").text
         for value in ("February 29, $20.00","Book","$40.00/hr","Linked time<b>30 min","Occurrences<b>2","Days recorded<b>1</b>"):
             self.assertIn(value,page)
+        previous = period_link(page, "Earlier")
+        later = period_link(self.client.get(previous).text, "Later")
+        self.assertIn("February 29, $20.00", self.client.get(later).text)
         self.assertEqual(page.count('<a class="level'),(stop-start).days)
         self.assertIn("February 29, 2 events",self.client.get(url).text)
         empty=self.client.get(url.replace(f"period={period}",f"period={period+1}")).text

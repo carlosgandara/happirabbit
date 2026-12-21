@@ -159,3 +159,7 @@ Garden scene: user requested a comforting turtle, distracted rabbit, distant bir
 Garden theme — User approved the Timer preview, distinct landscape illustrations for each app and a turtle holding the moving navigation clock. Replace the shared Reaper art in Timer, Journal, Activities and account screens. Preserve the base sidebar, activity icon picker, data colors, controls, clock pivot and reduced motion. Verify local interface tests and desktop and mobile screens. No new scripts, authentication changes or deployment.
 
 Home — User approved the flower-giving banner, kindness message and corrected eight descriptions. Preserve the seven existing card destinations and add the existing Insights Today and Activity History routes. Scope styles to Home. Verify local desktop and mobile links.
+
+## 2026-12-20 Activity History navigation
+
+The user requested the PR #9 fix and deployment. Preserve selections and the requested measure across three-month windows, including a return from an empty window.

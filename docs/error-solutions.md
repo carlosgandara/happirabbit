@@ -144,3 +144,7 @@ Authorize the exact current outbound IP in Brevo. Verify delivery with the autho
 ### 2026-12-20 RabbitDot checklist autosave
 
 The local 0.2.4 browser preview showed Checks not saved after selecting an item. Finish still saved the event. The hidden action field masked form.action, so draft fetch and history navigation received an input instead of the URL. Read getAttribute("action") for both calls. Regression test and disposable PostgreSQL browser verification passed: check, close, reload, reopen, change rate and finish. No hosted changes.
+
+## 2026-12-20 Activity History navigation
+
+PR #9 identified that Earlier and Later reset comparisons because both links omitted pick and mode. Carry both values and test a comparison and earnings round trip. Hosted verification pending.

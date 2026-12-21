@@ -86,6 +86,12 @@ class Insights(Case):
         self.assertEqual(query["pick"], [f"d:{dot}", "t:Reading"])
         self.assertNotIn("day", query)
         self.assertEqual(query["period"], [str(period+1)])
+        prior = self.client.get(earlier)
+        self.assertEqual(prior.status_code, 200)
+        self.assertEqual(prior.text.count('class="heat"'), 2)
+        returned = self.client.get(period_link(prior.text, "Later")).text
+        self.assertIn("February 29, 30 min", returned)
+        self.assertIn("February 29, 2 events", returned)
         self.assertEqual(comparison.count('class="heat"'),2)
         self.assertLess(comparison.index("<h2>Learning · Dot"),comparison.index("<h2>Reading · Timer"))
         self.assertIn("Reading · Timer <b>30 min",comparison)
@@ -109,6 +115,7 @@ class Insights(Case):
         self.client=app.test_client()
         self.register("other-year@example.invalid")
         self.assertEqual(self.client.get(mixed).status_code,404)
+        self.assertEqual(self.client.get("/insights/year?tz=UTC&period=1&pick=t:Reading").status_code,404)
         self.assertNotIn("Learning",self.client.get(url+"&dot="+str(dot)).text)
 
     def test_overnight_history(self):

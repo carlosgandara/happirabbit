@@ -163,3 +163,5 @@ Home — User approved the flower-giving banner, kindness message and corrected 
 ## 2026-12-20 Activity History navigation
 
 The user requested the PR #9 fix and deployment. Preserve selections and the requested measure across three-month windows, including a return from an empty window.
+
+PR #9 follow-up. Empty windows excluded selected timers and caused a 404. Check missing timer names against the signed-in account’s logs. Test navigation in both directions and rejection for another account.

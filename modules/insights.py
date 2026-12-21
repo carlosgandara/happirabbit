@@ -243,6 +243,14 @@ def history_rows(db, edges, names, number):
             durations[name][n] = int(seconds)
         elif n==number:
             details.append((name+" · Timer",span(int(seconds))))
+    missing = [name for name in names if name not in timers]
+    if missing:
+        # Keep selected timers through empty windows without loading older sessions.
+        for row in db.execute("""
+            SELECT DISTINCT coalesce(activity,color) FROM logs
+            WHERE owner_id=? AND duration>0 AND coalesce(activity,color)=ANY(?)
+            """, (g.uid, missing)):
+            timers[row[0]] = None
     return timers,values,details,durations
 
 

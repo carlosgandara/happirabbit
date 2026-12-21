@@ -148,3 +148,5 @@ The local 0.2.4 browser preview showed Checks not saved after selecting an item.
 ## 2026-12-20 Activity History navigation
 
 PR #9 identified that Earlier and Later reset comparisons because both links omitted pick and mode. Carry both values and test a comparison and earnings round trip. Hosted verification pending.
+
+PR #9 follow-up. Empty windows excluded selected timers and caused a 404. Check missing timer names against the signed-in account’s logs. Test navigation in both directions and rejection for another account.

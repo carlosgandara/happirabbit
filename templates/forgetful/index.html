@@ -3,7 +3,7 @@
 {% if icon in person_emojis %}<svg viewBox="0 0 64 64" aria-hidden="true"><use href="{{url_for('static',filename='people-faces.svg')}}#face-{{(person_emojis|list).index(icon)}}"></use></svg>{% elif icon in person_icons %}<svg viewBox="0 0 64 64" aria-hidden="true"><use href="{{url_for('static',filename='people-rabbits.svg')}}#{{icon}}"></use></svg>{% else %}{{icon}}{% endif %}
 {%- endmacro %}
 {% macro editor(i=none) %}
-<dialog id="edit{{i.id if i else 0}}" aria-label="Save item"><form method="post">
+<dialog id="edit{{i.id if i else 0}}" aria-label="Save item"><form method="post" enctype="multipart/form-data">
 {{fields('edit' if i else 'create',i.id if i else 0)}}
 {% if not i %}<input type="hidden" name="receipt" value="{{new_entry_id()}}">{% endif %}
 <h2>{{'Edit' if i else 'Add'}} item</h2>
@@ -24,7 +24,8 @@ Emoji<button type="button" class="face-trigger" aria-label="Choose face" aria-ha
 <label>Something unique<input name="detail" maxlength="300" placeholder="Has a dragon tattoo" value="{{i.detail if person else ''}}"></label>
 <label>Date met<input type="date" name="met_on" value="{{i.met_on if person else ''}}"></label>
 </div>
-<label><span data-content-label>{{'Notes' if person else 'Content'}}</span><textarea name="content" rows="{{2 if person else 5}}" {% if not person %}required{% endif %} maxlength="20000">{{i.content if i else ''}}</textarea></label>
+<label><span data-content-label>{{'Notes' if person else 'Content'}}</span><textarea name="content" rows="{{2 if person else 5}}" {% if not person %}required{% endif %} data-note-limit="{{note_limit}}" data-other-limit="{{other_limit}}" aria-describedby="count{{i.id if i else 0}}">{{i.content if i else ''}}</textarea></label>
+<small id="count{{i.id if i else 0}}" data-count></small>
 <div class="row"><button type="button" class="light" data-close>Cancel</button><button>Save</button></div>
 </form></dialog>
 {% endmacro %}

@@ -13,6 +13,26 @@ class SavedItems(platform.Case):
         self.assertEqual(response.status_code, status)
         return response.text
 
+    def test_multiline_note_limit(self):
+        self.register("long@example.invalid")
+        self.assertIn('data-note-limit="100000"', self.client.get(self.path).text)
+        def save(action, value, kind):
+            path = self.path + "saved" if action == "edit" else self.path
+            fields = self.rendered_fields(path, action)
+            return self.client.post(path, data=dict(fields, name="Prompt", kind=kind,
+                content=value.replace("\n", "\r\n")), content_type="multipart/form-data")
+
+        text = ("abc\n" * 24999) + "done"
+        self.assertEqual(save("create", text, "auto").status_code, 303)
+        self.assertIn(text, self.client.get(self.path).text)
+        rejected = save("edit", text + "x", "note")
+        self.assertEqual(rejected.status_code, 400)
+        self.assertIn("100,000", rejected.text)
+        self.assertIn(text, self.client.get(self.path).text)
+        self.assertEqual(save("edit", "🐇" * 100000, "note").status_code, 303)
+        self.assertIn("🐇" * 100000, self.client.get(self.path).text)
+        self.assertEqual(save("create", "x" * 20001, "address").status_code, 400)
+
     def test_forgetful_lifecycle(self):
         path = self.path
         archive = path+"archive"

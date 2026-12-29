@@ -188,3 +188,5 @@ Home — User approved the flower-giving banner, kindness message and corrected 
 Compared with 2d8ad1d, Earlier and Later now carry the same activity selections as the day links. Changing periods clears day and pagination. No account or storage changes.
 
 PR #9 follow-up. Empty windows excluded selected timers and caused a 404. Check missing timer names against the signed-in account’s logs. Test navigation in both directions and rejection for another account.
+
+Reviewed the Forgetful Rabbit create and edit forms, saved items and note validation. Preserve ownership, search, CSRF and receipt handling.

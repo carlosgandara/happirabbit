@@ -189,7 +189,7 @@ def infrastructure():
         raise ValueError("Unexpected project")
     yield "Secure production settings", all(config.get(k) == v for k,v in {
         "REQUIRE_EXISTING_DATABASE":"1","INITIALIZE_DATABASE":"0","COOKIE_SECURE":"1",
-        "BASE_URL":ORIGIN}.items()) and bool(config.get("DATABASE_URL"))
+        "BASE_URL":"https://happirabbit.com"}.items()) and bool(config.get("DATABASE_URL"))
     yield "Policy operator configured", bool(config.get("POLICY_OPERATOR", "CG Group").strip())
     deployed = railway("deployment", "list", *opts)[0]
     yield "Production matches remote main", (deployed["status"] == "SUCCESS" and

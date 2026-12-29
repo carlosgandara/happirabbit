@@ -36,6 +36,23 @@ finder.addEventListener('submit', event => {
     refresh();
 });
 
+function countContent(content) {
+    const kind = content.form.elements.kind.value;
+    const note = ['note', 'person', 'auto'].includes(kind);
+    const limit = Number(note ? content.dataset.noteLimit : content.dataset.otherLimit);
+    // The browser normalizes textarea newlines to LF. Count Unicode code points as Python does.
+    const count = Array.from(content.value.trim()).length;
+    const excess = count - limit;
+    const error = excess > 0 ? `Remove ${excess.toLocaleString()} ${excess === 1 ? 'character' : 'characters'} to save.` : '';
+    content.setCustomValidity(error);
+    content.form.querySelector('[data-count]').textContent =
+        `${count.toLocaleString()} / ${limit.toLocaleString()} characters ${error}`;
+}
+
+document.addEventListener('input', event => {
+    if (event.target.matches('textarea[data-note-limit]')) countContent(event.target);
+});
+
 function showFields(form) {
     const person = form.elements.kind.value === 'person';
     form.querySelectorAll('[data-person]').forEach(group => {
@@ -43,6 +60,7 @@ function showFields(form) {
         group.querySelectorAll('input,select').forEach(field => field.disabled = !person);
     });
     const content = form.elements.content;
+    countContent(content);
     content.required = !person;
     content.rows = person ? 2 : 5;
     content.placeholder = person ? 'Anything else to remember' : 'Link, number, address or note';

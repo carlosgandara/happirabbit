@@ -14,6 +14,8 @@ bp = Blueprint("forgetful", __name__, url_prefix="/forgetful",
                static_url_path="/assets")
 KINDS = dict(link="Links", phone="Phones", address="Addresses", note="Notes", person="People")
 LIMIT = 24
+NOTE_LIMIT = 100_000
+OTHER_LIMIT = 20_000
 PERSON_ICONS = {"bear": "Bear hood", "beard": "Beard", "hearts": "Heart eyes",
                 "curls": "Curly hair", "glasses": "Glasses"}
 PERSON_EMOJIS = {
@@ -29,7 +31,10 @@ PERSON_EMOJIS = {
 
 
 def normalize(name, content, kind):
-    if not name or (not content and kind != "person") or len(name) > 100 or len(content) > 20000 or "\0" in name + content:
+    content = content.replace("\r\n", "\n").replace("\r", "\n")
+    if len(content) > NOTE_LIMIT:
+        abort(400, f"Notes can contain up to {NOTE_LIMIT:,} characters.")
+    if not name or (not content and kind != "person") or len(name) > 100 or "\0" in name + content:
         abort(400, "Enter a name and content within the size limits.")
     phone = re.sub(r"[\s().-]", "", content)
     number = re.fullmatch(r"\+?[0-9]{7,15}", phone)
@@ -43,6 +48,8 @@ def normalize(name, content, kind):
         kind = "note"
     if kind not in KINDS:
         abort(400)
+    if kind not in ("note", "person") and len(content) > OTHER_LIMIT:
+        abort(400, f"Links, addresses and phones can contain up to {OTHER_LIMIT:,} characters.")
     if kind == "phone" and not number:
         abort(400, "Enter a phone number with 7 to 15 digits.")
     if kind == "link":
@@ -186,5 +193,6 @@ def home():
         elif row["kind"] == "prompt":
             row["kind"] = "note"
     return render_template("forgetful/index.html", page=page, archive=archive, dashboard=dashboard,
+                           note_limit=NOTE_LIMIT, other_limit=OTHER_LIMIT,
                            kinds=KINDS, person_icons=PERSON_ICONS, person_emojis=PERSON_EMOJIS, destination=destination, query=query, category=category,
                            items=rows[:LIMIT], more=len(rows)>LIMIT, offset=offset, limit=LIMIT)
